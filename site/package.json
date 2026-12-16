@@ -1,0 +1,15 @@
+{
+  "name": "cue-site",
+  "private": true,
+  "type": "module",
+  "description": "안내 사이트 빌드 도구: legal/*.md, SECURITY.md 를 site/legal/ 정적 페이지로 만든다",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node tools/build-legal.mjs && node tools/check-links.mjs"
+  },
+  "devDependencies": {
+    "marked": "18.4.2"
+  }
+}
