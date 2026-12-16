@@ -1,5 +1,33 @@
 /* 안내 사이트 스크롤 이야기. 토큰은 index.html :root(design/디자인가이드.md)를 그대로 쓴다 */
 
+/* ===== 명암 리듬: 히어로·무대·직접 눌러 보기는 다크, 정보는 라이트, 마지막은 파랑 ===== */
+.dark{--bg:#0f0f0f;--surface:#1a1a19;--line:#262624;--line-strong:#3d3d3a;--fg:#ededea;--fg-2:#bdbdb8;--fg-3:#93938e;--accent:#6ea8fe;--accent-fg:#0b1220;--accent-weak:#13213a;background:var(--bg);color:var(--fg)}
+.dark .hl{--hl:rgba(110,168,254,.35)}
+.dark .phone{background:#2a2a28}
+.story.dark,.try.dark{border-top:0}
+
+/* 히어로: 첫 화면에서 바로 제품이 움직인다 */
+.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:var(--sp-7);padding:var(--sp-7) max(var(--sp-5),calc((100vw - 1440px) / 2));overflow:hidden}
+.hero .intro{max-width:none;margin:0;padding:0}
+.hero h1{font-size:clamp(44px,5.6vw,84px);line-height:1.06;letter-spacing:-.045em;font-weight:800;max-width:9.5em;margin:0 0 var(--sp-5)}
+.hero .lead{font-size:var(--fs-lg);color:var(--fg-2);max-width:26em}
+.hero .eyebrow{color:var(--fg-3)}
+.hero .link{color:var(--fg)}
+.story-js .stage.hero-stage{position:relative;top:auto;height:auto;overflow:visible;display:block}
+.hero-stage .devices{position:relative;display:block;padding:0 0 9% 0}
+.hero-stage .pc{width:86%}
+.hero-stage .phone{position:absolute;right:0;bottom:0;width:31%;z-index:2}
+.hero-stage .wire,.hero-stage .ann,.hero-stage .ann-l{display:none}
+html:not(.story-js) .hero{grid-template-columns:1fr}
+
+/* 마지막: 화면 폭 전체를 브랜드 파랑으로 */
+.cta{background:#1a73e8;color:#fff;padding:var(--sp-9) 0}
+.cta h2{font-size:clamp(40px,6vw,88px);line-height:1.08;letter-spacing:-.045em;font-weight:800;margin:0 0 var(--sp-4);max-width:11em}
+.cta p{font-size:var(--fs-lg);color:rgba(255,255,255,.88);margin:0 0 var(--sp-6)}
+.cta .btn{background:#fff;color:#1a73e8;border-color:#fff;padding:14px 24px;font-size:var(--fs-md)}
+.cta .link{color:#fff;text-decoration-color:rgba(255,255,255,.6)}
+.cta :focus-visible{outline-color:#fff}
+
 /* 읽기 진행 막대(헤더 아래 2px) */
 .readbar{position:absolute;left:0;right:0;bottom:-1px;height:2px;overflow:hidden}
 .readbar i{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:left}
@@ -20,9 +48,9 @@ html:not(.story-js) .stage{display:none}
 .story-js .beat:last-child{height:125svh}
 .story-js .beat .cap{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-.caption{flex:none;min-height:150px;padding:var(--sp-6) var(--sp-5) var(--sp-4);text-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1)}
+.caption{flex:none;min-height:190px;padding:var(--sp-6) var(--sp-5) var(--sp-4);text-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1)}
 .caption .cn{font:600 var(--fs-xs) var(--mono);color:var(--accent)}
-.caption .ct{font-size:36px;font-weight:700;line-height:1.25;letter-spacing:-.03em}
+.caption .ct{font-size:54px;font-weight:800;line-height:1.12;letter-spacing:-.04em}
 .caption .cnext{margin-top:var(--sp-1);font-size:var(--fs-xs);color:var(--fg-3);opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s}
 .caption.peek .cnext{opacity:1;transform:none}
 .caption .cp{color:var(--fg-2);font-size:var(--fs-md);max-width:36em}
@@ -32,7 +60,7 @@ html:not(.story-js) .stage{display:none}
 .devices{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 var(--sp-5) var(--sp-6)}
 
 /* PC: 실제 앱(app/web/index.html) 밝은 화면을 줄여 다시 그림. 1em = 앱의 16px */
-.pc{flex:none;container-type:inline-size;width:min(760px,58vw,calc((100svh - 330px) * 1.6))}
+.pc{position:relative;z-index:1;flex:none;container-type:inline-size;width:min(760px,58vw,calc((100svh - 370px) * 1.6));transform-origin:center}
 .pc-bar{height:26px;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--surface);border:1px solid var(--line-strong);border-bottom:0;border-radius:var(--r-lg) var(--r-lg) 0 0}
 .pc-bar i{width:8px;height:8px;border-radius:50%;background:var(--line-strong)}
 .pc-bar span{flex:1;text-align:center;font:var(--fs-xs)/1 var(--font);color:var(--fg-3);margin-right:30px}
@@ -54,9 +82,9 @@ html:not(.story-js) .stage{display:none}
 .file{position:absolute;inset:auto;left:44%;top:60%;display:flex;align-items:center;gap:.6em;padding:.6em 1em;background:#fff;border:1px solid #cfcfca;border-radius:.5em;font-weight:600;white-space:nowrap}
 .file span{font:700 .7em var(--mono);color:#fff;background:#b91c1c;border-radius:.3em;padding:.2em .45em}
 
-.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:translateX(3%);transition:opacity .35s ease,transform .45s ease}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:translateX(12%);transition:opacity .3s ease,transform .55s cubic-bezier(.25,1.35,.5,1)}
+.slides img.past{transform:translateX(-12%)}
 .slides img.on{opacity:1;transform:none;transition:opacity .35s ease,transform .55s cubic-bezier(.3,1.5,.5,1)}
-.slides img.on~img{transform:translateX(3%)}
 .blk{background:#000;display:grid;place-items:end center;padding-bottom:1.5em}
 .blk span{color:#3d3d3a;font-size:.9em}
 .qr-card{inset:auto;left:50%;top:50%;transform:translate(-50%,-46%);width:22em;display:flex;flex-direction:column;align-items:flex-start;gap:.3em;padding:1.5em;background:#fff;border:1px solid #e4e4e0;border-radius:.75em}
@@ -107,7 +135,7 @@ html:not(.story-js) .stage{display:none}
 @keyframes sig-r{from{left:0;opacity:1}to{left:calc(100% - 5px);opacity:1}}
 
 /* 폰: app/web/remote.html 시안 B 다크를 줄여 다시 그림. 1em = 폰의 16px(390px 기준) */
-.phone{flex:none;box-sizing:content-box;container-type:inline-size;width:min(260px,calc((100svh - 260px) * .4615));padding:6px;border-radius:36px;background:#1a1a18}
+.phone{flex:none;box-sizing:content-box;container-type:inline-size;width:min(260px,calc((100svh - 300px) * .4615));padding:6px;border-radius:36px;background:#1a1a18}
 .ph-scr{position:relative;aspect-ratio:9/19.5;overflow:hidden;border-radius:30px;background:#0c0c0c;font-size:4.1026cqi;line-height:1.5;color:#ededea;font-variant-numeric:tabular-nums}
 .ph-scr>*{position:absolute;inset:0;opacity:0;transition:opacity .35s}
 .stage[data-ph=cam] .cam,.stage[data-ph=rm] .rm,.stage[data-ph=end] .rm{opacity:1}
@@ -207,7 +235,7 @@ html:not(.story-js) .stage{display:none}
 .nums dl>div:first-child{padding-left:0}
 .nums dl>div+div{border-left:1px solid var(--line)}
 .nums dt{font-size:var(--fs-lg);font-weight:600;color:var(--fg-2)}
-.nums dt b{font-size:72px;line-height:1;font-weight:700;letter-spacing:-.04em;color:var(--fg);margin-right:var(--sp-1);font-variant-numeric:tabular-nums}
+.nums dt b{font-size:clamp(88px,10vw,144px);line-height:1;font-weight:700;letter-spacing:-.04em;color:var(--fg);margin-right:var(--sp-1);font-variant-numeric:tabular-nums}
 .nums dd{margin:var(--sp-2) 0 0;color:var(--fg-2);font-size:var(--fs-sm)}
 
 /* ===== 직접 눌러 보기 ===== */
@@ -277,14 +305,20 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 @keyframes pass{from{opacity:0;transform:translateX(-40%)}}
 
 @media (max-width:860px){
+  .hero{grid-template-columns:1fr;min-height:0;padding:var(--sp-6) var(--sp-5) var(--sp-7);gap:var(--sp-5)}
+  .hero h1{font-size:44px}
+  .hero .lead{font-size:var(--fs-md)}
+  .hero-stage .pc{width:88%}
+  .hero-stage .phone{width:34%}
+  .cta{padding:var(--sp-8) 0}
   .story-h{padding-top:var(--sp-7)}
   .caption{min-height:150px;padding:var(--sp-4) var(--sp-4) var(--sp-2)}
-  .caption .ct{font-size:22px}
+  .caption .ct{font-size:30px}
   .ann-l{top:auto;bottom:8%;transform:none;left:calc(100% + var(--sp-2));white-space:normal;width:5em;line-height:1.3}
   .nums dl{grid-template-columns:1fr}
   .nums dl>div,.nums dl>div:first-child{padding:var(--sp-4) 0;border-left:0}
   .nums dl>div+div{border-top:1px solid var(--line);border-left:0}
-  .nums dt b{font-size:56px}
+  .nums dt b{font-size:96px}
   .caption .cp{font-size:var(--fs-sm);line-height:1.55}
   .devices{flex-direction:column;justify-content:flex-start;padding:0 var(--sp-4) var(--sp-4);gap:0}
   .pc{width:min(100%,300px)}
@@ -315,3 +349,10 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
   .hl{animation:none!important;--p1:100%!important;--k2:0!important}
   .ann path{stroke-dashoffset:0!important}
 }
+
+/* 실사 에셋 자리(assets/media/ 도착 시 사용): 쓰는 자리 카드 위에 큰 사진, 디테일은 클로즈업 칸.
+   마크업 예: <div class="rv"><figure><img src="assets/media/scenes/…" alt="…" loading="lazy" width height></figure><h3>…</h3>… */
+.use-grid figure{margin:0 0 var(--sp-4);aspect-ratio:4/3;overflow:hidden;border-radius:var(--radius-lg,12px);background:var(--surface)}
+.use-grid figure img,.crop img,.crop video{width:100%;height:100%;object-fit:cover;display:block}
+.crop{margin:0;aspect-ratio:3/4;overflow:hidden;border-radius:var(--radius-lg,12px);background:#0f0f0f}
+@media (prefers-reduced-motion:reduce){.crop video{display:none}}

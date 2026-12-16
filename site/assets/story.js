@@ -25,7 +25,7 @@
     }
   });
 
-  var stage = document.querySelector(".stage"), beats = document.querySelectorAll(".beat");
+  var stage = document.querySelector(".story .stage"), beats = document.querySelectorAll(".beat");
   if (!stage || !("IntersectionObserver" in window)) return;
   document.documentElement.classList.add("story-js");
   var q = function (s) { return stage.querySelector(s); };
@@ -78,7 +78,7 @@
       root.dataset.pc = s.pc; root.dataset.ph = s.ph;
       root.dataset.dlg = s.dlg || ""; root.dataset.black = s.black ? "1" : ""; root.dataset.key = s.key ? "1" : "";
       var p = s.p || 1, last = p === 6;
-      root.querySelectorAll(".slides img").forEach(function (im) { im.classList.toggle("on", +im.dataset.p === p); });
+      root.querySelectorAll(".slides img").forEach(function (im) { im.classList.toggle("on", +im.dataset.p === p); im.classList.toggle("past", +im.dataset.p < p); });
       q(".pn").textContent = p;
       q(".r-pg i").style.transform = "scaleX(" + p / 6 + ")";
       if (q(".r-notes").textContent !== N[p - 1]) { q(".r-notes").textContent = N[p - 1]; if (fwd) restart(q(".r-notes"), "in"); }
@@ -121,6 +121,19 @@
   beats.forEach(function (el) { io.observe(el); });
   go(1);
 
+  // 대표 순간(장면 4): 장면 15~45% 동안 PC가 커져 무대를 거의 채우고, 80% 뒤 제자리로
+  var pcEl = q(".pc"), devEl = q(".devices"), fade = [q(".phone"), q(".wire")];
+  function zoom(k) {
+    var z = k < 0 ? 0 : k < 0.15 ? 0 : k < 0.45 ? (k - 0.15) / 0.3 : k < 0.8 ? 1 : Math.max(0, 1 - (k - 0.8) / 0.18);
+    var e = z * z * (3 - 2 * z);
+    if (!e) { pcEl.style.transform = ""; fade.forEach(function (x) { x.style.opacity = ""; }); return; }
+    var w = pcEl.offsetWidth, h = pcEl.offsetHeight;
+    var sc = Math.min((devEl.offsetWidth - 32) / w, (devEl.offsetHeight - 16) / h);
+    var dx = devEl.offsetLeft + devEl.offsetWidth / 2 - (pcEl.offsetLeft + w / 2), dy = devEl.offsetTop + (devEl.offsetHeight - 16) / 2 - (pcEl.offsetTop + h / 2);
+    pcEl.style.transform = "translate(" + dx * e + "px," + dy * e + "px) scale(" + (1 + (sc - 1) * e) + ")";
+    fade.forEach(function (x) { x.style.opacity = 1 - e; });
+  }
+
   // 장면 사이에서도 스크롤하는 만큼 폰 타이머가 흐른다(발표가 진행되는 느낌)
   var tq = false;
   addEventListener("scroll", function () {
@@ -130,11 +143,32 @@
       if (!cur) return;
       var a = S[cur], b = S[cur + 1];
       var r = beats[cur - 1].getBoundingClientRect(), k = Math.min(1, Math.max(0, (innerHeight / 2 - r.top) / r.height));
+      zoom(cur === 4 && !reduce.matches ? k : -1);
       q(".caption").classList.toggle("peek", k > 0.62 && cur < beats.length);
       if (!a || !b || a.t === undefined || b.t === undefined || V.busy()) return;
       V.setT(Math.round(a.t + (b.t - a.t) * k * 0.9));
     });
   }, { passive: true });
+
+  // 히어로: 무대 기기를 복제해 2.8초마다 폰 '다음'을 누르고 PC 장이 넘어가는 루프. 마우스를 올리거나, 탭이 숨거나, 화면 밖이면 멈춤
+  var heroBox = document.getElementById("hero-stage");
+  if (heroBox) {
+    heroBox.append(stage.querySelector(".devices").cloneNode(true));
+    var HV = view(heroBox), hs = { pc: "slide", ph: "rm", p: 1, t: 0 }, hover = false, seen = true;
+    if (reduce.matches) { hs.p = 2; hs.t = 38; HV.show(hs, false); }
+    else {
+      HV.show(hs, false);
+      var sec = heroBox.closest("section");
+      sec.addEventListener("mouseenter", function () { hover = true; });
+      sec.addEventListener("mouseleave", function () { hover = false; });
+      new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }).observe(heroBox);
+      setInterval(function () {
+        if (hover || !seen || document.hidden) return;
+        if (hs.p < 6) { hs.p++; hs.t += 37 + Math.round(Math.random() * 12); hs.press = "next"; hs.sig = ""; HV.show(hs, true); }
+        else { hs.p = 1; hs.t = 0; hs.press = ""; HV.show(hs, false); }
+      }, 2800);
+    }
+  }
 
   // 직접 눌러 보기: 이야기 무대의 기기를 복제해 진짜 버튼을 단다
   var tryBox = document.getElementById("try-stage");

@@ -192,17 +192,21 @@ footer a:hover{color:var(--fg)}
 </header>
 
 <main id="main">
-  <div class="wrap">
-    <div class="intro">
+  <section class="hero dark" aria-labelledby="h-hero">
+    <div class="wrap intro">
       <p class="eyebrow">무료, 회원가입 없음. Windows, macOS, iPhone, Android</p>
-      <h1><mark class="hl">폰에서 누르면</mark>, 발표 화면이 넘어갑니다.</h1>
-      <p class="lead">발표 PC 브라우저에서 PDF를 열고 QR을 한 번 찍으면 폰이 리모컨이 됩니다. 폰에는 노트, 다음 장, 남은 시간이 나옵니다. 발표 파일은 서버로 가지 않습니다.</p>
+      <h1 id="h-hero"><mark class="hl">폰에서 누르면</mark>, 발표 화면이 넘어갑니다.</h1>
+      <p class="lead">발표 PC 브라우저에서 PDF를 열고 QR을 한 번 찍으면 폰이 리모컨이 됩니다. 발표 파일은 서버로 가지 않습니다.</p>
       <div class="actions">
         <a class="btn" href="https://cue.cue-present.workers.dev/">발표 시작하기</a>
         <a class="link" href="#story">한 번의 발표를 따라가 보기</a>
       </div>
     </div>
+    <!-- story.js가 무대 기기를 복제해 넣고 자동으로 넘김. 장식이라 숨김 -->
+    <div class="stage hero-stage" id="hero-stage" aria-hidden="true"></div>
+  </section>
 
+  <div class="wrap">
     <dl class="facts">
       <div><dt>설치 없음</dt><dd>PC는 브라우저, 폰은 카메라만. 학교·행사장 PC처럼 설치 권한이 없어도 됩니다.</dd></div>
       <div><dt>파일은 PC 안에</dt><dd>PDF와 PPTX는 업로드하지 않습니다. 서버는 장 번호와 작은 미리보기만 전달합니다.</dd></div>
@@ -212,7 +216,7 @@ footer a:hover{color:var(--fg)}
   </div>
 
   <!-- 대표 연출: 고정 무대. 글(.beat)은 실제 텍스트이고, 무대는 그 글을 그림으로 보여 주는 장식이다 -->
-  <section class="story" id="story" aria-labelledby="h-story">
+  <section class="story dark" id="story" aria-labelledby="h-story">
     <h2 id="h-story" class="wrap story-h">발표 한 번, 처음부터 끝까지</h2>
     <div class="stage" aria-hidden="true" data-s="4">
       <div class="caption"><span class="cn"></span><b class="ct"></b><span class="cp"></span><span class="cnext"></span></div>
@@ -299,7 +303,7 @@ footer a:hover{color:var(--fg)}
     </div>
   </section>
 
-  <section class="try" id="try" aria-labelledby="h-try">
+  <section class="try dark" id="try" aria-labelledby="h-try">
     <div class="wrap">
       <h2 id="h-try">직접 눌러 보세요</h2>
       <p>폰의 다음·이전·화면 가리기를 누르거나, 이 영역에서 방향키와 B 키를 눌러 보세요. 누르는 순간 발표 화면이 따라 넘어가고, 타이머가 흐르기 시작합니다.</p>
@@ -384,7 +388,7 @@ footer a:hover{color:var(--fg)}
               <span class="ph" aria-hidden="true">assets/screens/02-qr.png · 16:10</span>
             </figure>
             <figure class="shot r-pc" style="margin-top:var(--sp-4)">
-              <img src="assets/screens/03-remote.png" alt="폰 리모컨 화면: 장 번호, 이전·다음 버튼, 노트, 다음 장 미리보기, 타이머, 블랙아웃" loading="lazy" onerror="this.remove()">
+              <img src="assets/screens/03-remote.png" alt="폰 리모컨 화면: 장 번호, 이전·다음 버튼, 노트, 다음 장 미리보기, 타이머, 작게·크게, 화면 가리기" loading="lazy" onerror="this.remove()">
               <span class="ph" aria-hidden="true">assets/screens/03-remote.png · 16:10</span>
             </figure>
           </div></li>
@@ -415,7 +419,7 @@ footer a:hover{color:var(--fg)}
           <tbody>
             <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd></td><td>다음 장</td></tr>
             <tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>이전 장</td></tr>
-            <tr><td><kbd>B</kbd></td><td>화면 가리기(블랙아웃) 켜기·끄기</td></tr>
+            <tr><td><kbd>B</kbd></td><td>화면 가리기 켜기·끄기</td></tr>
           </tbody>
         </table>
         <p class="note">시중 USB 클리커도 대부분 PageUp·PageDown 키를 보내므로 그대로 쓸 수 있습니다.</p>
@@ -470,15 +474,18 @@ footer a:hover{color:var(--fg)}
         <details><summary>무료인가요?</summary><p>지금은 무료입니다. 소스가 공개되어 있어 내 계정에 직접 설치해 쓸 수도 있습니다.</p></details>
       </div>
     </section>
-    <section class="end" aria-labelledby="h-end">
-      <h2 id="h-end">다음 발표는 <mark class="hl sv">폰으로 넘겨</mark> 보세요</h2>
+  </div>
+
+  <section class="cta" aria-labelledby="h-end">
+    <div class="wrap">
+      <h2 id="h-end">다음 발표는 폰으로 넘겨 보세요.</h2>
       <p>발표 PC에서 열고 PDF를 고르면 끝입니다. 가입하지 않아도 됩니다.</p>
       <div class="actions">
         <a class="btn" href="https://cue.cue-present.workers.dev/">지금 PDF 고르기</a>
         <a class="link" href="assets/sample/cue-demo.pdf" download>샘플 PDF 받기</a>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </main>
 
 <footer>
