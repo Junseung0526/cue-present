@@ -232,6 +232,34 @@ test("i. 새 remote가 이전 remote를 대체해도 screen은 off를 받지 않
   screen.close(); r2.close();
 });
 
+test("j. end: remote가 보내면 screen이 받고, screen이 보내면 remote는 4010으로 닫히며 이후 접속도 4010", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  const k = await key(remote);
+  remote.send('{"t":"end"}');
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "end")), { t: "end" });
+  screen.send('{"t":"end"}');
+  assert.equal(await until(() => remote.code, 20000), 4010);
+  const again = await open(room, "remote", rt, k);
+  assert.equal(await until(() => again.code, 20000), 4010);
+  screen.close();
+});
+
+test("k. state goal(리허설 장별 목표 초): 정수 1~86400만 전달, 저장 안 함", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  const ok = { t: "state", page: 1, total: 2, black: false };
+  for (const bad of [0, -1, 1.5, "30", 86401]) screen.send(JSON.stringify({ ...ok, goal: bad }));
+  screen.send(JSON.stringify({ ...ok, goal: 30 }));
+  await until(() => remote.queue.find((m) => m.t === "state"));
+  assert.deepEqual(remote.queue.filter((m) => m.t === "state"), [{ ...ok, goal: 30 }]);
+  const r2 = await open(room, "remote", rt, await key(remote));
+  assert.deepEqual(await until(() => r2.queue.find((m) => m.t === "state")), ok);
+  screen.close(); remote.close(); r2.close();
+});
+
 // 마지막에 둠: 이 IP의 방 생성 한도를 소진함
 test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", async () => {
   const codes = [];
