@@ -1,31 +1,60 @@
 <!doctype html>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<title>리모컨</title>
+<title>Cue 리모컨</title>
 <style>
-  html,body{margin:0;height:100%;background:#111;color:#fff;font:20px sans-serif}
-  body{display:grid;align-content:start;gap:12px;padding:12px;box-sizing:border-box}
-  #st{text-align:center;font-size:32px}
-  #pad{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  button{touch-action:manipulation;font-size:64px;border:0;border-radius:16px;background:#333;color:#fff}
-  #next{background:#1a73e8}
-  #black{font-size:24px;padding:16px}
-  #black.on{background:#c00}
-  #bandw{position:fixed;top:0;left:0;right:0;background:#c00;text-align:center;display:none}
-  #ni{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
-  #thumb{max-width:160px;max-height:90px}
-  #notes{white-space:pre-wrap;overflow:auto;max-height:30vh;font-size:20px}
-  #tm{display:flex;gap:8px;align-items:center;font-size:20px}
-  #tm button,#fs button{font-size:20px;padding:8px 12px;border-radius:8px}
-  #min{width:3em;font-size:20px}
+  :root{
+    --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
+    --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
+    --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
+    --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
+    --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
+    --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
+    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px; --sp-9:104px;
+    --r-sm:4px; --r-md:8px; --r-lg:12px;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#3d3d3a;
+    --fg:#ededea; --fg-2:#bdbdb8; --fg-3:#93938e;
+    --accent:#6ea8fe; --accent-fg:#0b1220; --accent-weak:#13213a;
+    --ok:#4ade80; --warn:#facc15; --bad:#f87171;
+  }}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:var(--fs-md)/1.5 var(--font);word-break:keep-all;-webkit-font-smoothing:antialiased}
+  body{height:100dvh;display:flex;flex-direction:column;gap:var(--sp-3);padding:max(var(--sp-3),env(safe-area-inset-top)) max(var(--sp-4),env(safe-area-inset-right)) max(var(--sp-3),env(safe-area-inset-bottom)) max(var(--sp-4),env(safe-area-inset-left))}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
+  button{touch-action:manipulation;font:600 var(--fs-md) var(--font);border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);color:var(--fg);min-height:44px;padding:0 var(--sp-4)}
+  button:active{border-color:var(--accent)}
+  #bandw{position:fixed;top:0;left:0;right:0;z-index:5;background:#b91c1c;color:#fff;text-align:center;font-size:var(--fs-sm);font-weight:600;padding:max(var(--sp-2),env(safe-area-inset-top)) var(--sp-4) var(--sp-2);display:none}
+  #st{font:700 var(--fs-xl)/1.2 var(--mono);letter-spacing:-.02em}
+  #tm{display:flex;gap:var(--sp-2);align-items:center;font-size:var(--fs-sm);color:var(--fg-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-lg)}
+  #el{font:700 var(--fs-xl)/1.2 var(--mono);color:var(--fg);margin-right:auto}
+  #min{width:3.5em;min-height:36px;font:var(--fs-md) var(--mono);text-align:center;background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r-md)}
+  #rst{min-height:36px;padding:0 var(--sp-3);font-size:var(--fs-sm)}
+  #ni{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-3)}
+  #notes{flex:1;min-height:0;white-space:pre-wrap;overflow:auto;font-size:20px;line-height:1.55;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+  #notes:empty::before{content:"노트 없음";color:var(--fg-3);font-size:var(--fs-sm)}
+  #nx{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3)}
+  #nx:has(#thumb[hidden]){display:none}
+  #thumb{height:68px;aspect-ratio:16/9;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:var(--r-sm)}
+  #pad{display:grid;grid-template-columns:2fr 3fr;gap:var(--sp-3)}
+  #pad button{height:88px;font-size:var(--fs-lg);border-radius:var(--r-lg)}
+  #next{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+  #tools{display:flex;gap:var(--sp-2)}
+  #black{flex:1}
+  #black.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+  #fm,#fp{min-width:56px;padding:0}
 </style>
-<div id="bandw">연결 끊김 - 재연결 중</div>
-<div id="st">연결 중…</div>
-<div id="pad"><button id="prev">◀</button><button id="next">▶</button></div>
-<div id="ni"><div id="notes"></div><img id="thumb" hidden></div>
-<div id="fs"><button id="fm">A-</button> <button id="fp">A+</button></div>
-<div id="tm"><span id="el">00:00</span> 목표 <input id="min" type="number" min="0"> 분 <button id="rst">리셋</button></div>
-<button id="black">블랙아웃 끔</button>
+<div id="bandw" role="alert">연결 끊김 - 재연결 중</div>
+<div id="st" aria-live="polite">연결 중…</div>
+<div id="tm"><span id="el" aria-label="경과 시간">00:00</span> <label for="min">목표</label> <input id="min" type="number" min="0" inputmode="numeric"> 분 <button id="rst" aria-label="타이머 리셋">리셋</button></div>
+<div id="ni">
+  <div id="notes" aria-label="발표 노트" tabindex="0"></div>
+  <div id="nx"><span>다음 장</span><img id="thumb" alt="다음 슬라이드 미리보기" hidden></div>
+</div>
+<div id="pad"><button id="prev" aria-label="이전 슬라이드">이전</button><button id="next" aria-label="다음 슬라이드">다음</button></div>
+<div id="tools"><button id="black" aria-label="블랙아웃 전환">블랙아웃 끔</button><div id="fs" style="display:contents"><button id="fm" aria-label="노트 글자 작게">A-</button><button id="fp" aria-label="노트 글자 크게">A+</button></div></div>
 <script>
 const h = new URLSearchParams(location.hash.slice(1));
 const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
