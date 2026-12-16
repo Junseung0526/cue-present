@@ -7,7 +7,7 @@
 .story.dark,.try.dark{border-top:0}
 
 /* 히어로: 첫 화면에서 바로 제품이 움직인다 */
-.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:var(--sp-7);padding:var(--sp-7) var(--sp-5) var(--sp-7) max(var(--sp-5),calc((100% - var(--w-page)) / 2 + var(--sp-5)));overflow:hidden}
+section.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:var(--sp-7);padding:var(--sp-7) var(--sp-5) var(--sp-7) max(var(--sp-5),calc((100% - var(--w-page)) / 2 + var(--sp-5)));overflow:hidden}
 .hero .intro{max-width:none;margin:0;padding:0}
 .hero h1{font-size:clamp(44px,5.6vw,84px);line-height:1.06;letter-spacing:-.045em;font-weight:800;max-width:9.5em;margin:0 0 var(--sp-5)}
 .hero .lead{font-size:var(--fs-lg);color:var(--fg-2);max-width:26em}
@@ -30,7 +30,7 @@
 header.top{transition:background-color .25s ease,border-color .25s ease}
 header.top.dark{background:#0f0f0f;border-bottom-color:#262624}
 header.top.dark .brand img{border-radius:5px;box-shadow:0 0 0 1px rgba(255,255,255,.28)} /* 검은 로고 네모가 다크 헤더에 묻히지 않게 */
-html:not(.story-js) .hero{grid-template-columns:1fr}
+html:not(.story-js) section.hero{grid-template-columns:1fr}
 
 /* 마지막: 화면 폭 전체를 브랜드 파랑으로 */
 .cta{background:#1a73e8;color:#fff;padding:var(--sp-9) 0}
@@ -317,7 +317,7 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 @keyframes pass{from{opacity:0;transform:translateX(-40%)}}
 
 @media (max-width:860px){
-  .hero{grid-template-columns:1fr;min-height:0;padding:var(--sp-6) var(--sp-5) var(--sp-7);gap:var(--sp-5)}
+  section.hero{grid-template-columns:1fr;min-height:0;padding:var(--sp-6) var(--sp-5) var(--sp-7);gap:var(--sp-5)}
   .hero h1{font-size:44px}
   .hero .lead{font-size:var(--fs-md)}
   .hero-stage .pc{width:80%}
@@ -368,3 +368,4 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 .use-grid figure img,.crop img,.crop video{width:100%;height:100%;object-fit:cover;display:block}
 .crop{margin:0;aspect-ratio:3/4;overflow:hidden;border-radius:var(--radius-lg,12px);background:#0f0f0f}
 @media (prefers-reduced-motion:reduce){.crop video{display:none}}
+section.hero,#try{overflow-x:clip} /* 기기 무대·슬라이드 전환이 화면 밖으로 나가 가로 스크롤 생기는 것 방지 */
