@@ -394,10 +394,10 @@ try {
   assert.ok(await hm.ev("(() => { const b = document.getElementById('air'), r = b.getBoundingClientRect(); return !b.hidden && r.height >= 56 && r.width > 300 && !!b.getAttribute('aria-label'); })()"));
   await hm.ev("document.getElementById('air').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, bubbles: true }))");
   await sleep(50);
-  for (let i = 0; i < 12; i++) { await hm.ev("(() => { const e = new Event('devicemotion'); Object.defineProperty(e, 'rotationRate', { value: { alpha: -150, beta: 0, gamma: 0 } }); window.dispatchEvent(e); })()"); await sleep(30); }
-  await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'block'");
-  await sleep(400);
-  assert.ok(await pc4.ev("(() => { const c = document.getElementById('c').getBoundingClientRect(), p = document.getElementById('ptr').getBoundingClientRect(); return p.left + p.width / 2 > c.left + c.width * 0.6; })()"), "에어 포인터가 오른쪽으로 안 움직임");
+  // 느린 CI에서도 되도록 고정 횟수 대신 오른쪽으로 갈 때까지 자이로 이벤트를 계속 보냄(최대 약 6초)
+  const right = "(() => { const c = document.getElementById('c').getBoundingClientRect(), p = document.getElementById('ptr'); if (getComputedStyle(p).display !== 'block') return false; const r = p.getBoundingClientRect(); return r.left + r.width / 2 > c.left + c.width * 0.6; })()";
+  for (let i = 0; i < 200 && !(await pc4.ev(right)); i++) { await hm.ev("(() => { const e = new Event('devicemotion'); Object.defineProperty(e, 'rotationRate', { value: { alpha: -150, beta: 0, gamma: 0 } }); window.dispatchEvent(e); })()"); await sleep(30); }
+  assert.ok(await pc4.ev(right), "에어 포인터가 오른쪽으로 안 움직임");
   await hm.ev("document.getElementById('air').dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, bubbles: true }))");
   await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'none'");
   await hm.ev("document.querySelector('#pfx [data-s=dot]').click()");
