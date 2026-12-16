@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slide Remote — 설치 없이 폰이 발표 리모컨</title>
+<meta name="description" content="PDF 끌어다 놓고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다. 노트, 다음 장, 타이머까지. 발표 파일은 서버에 올라가지 않습니다.">
+<meta property="og:title" content="Slide Remote">
+<meta property="og:description" content="PDF 끌어다 놓고 QR 한 번. 설치 없이 폰이 발표 리모컨.">
+<!-- OG 이미지·로고는 Antigravity 담당(#13): assets/og.png, assets/logo.png -->
+<style>
+  :root{--fg:#111;--mute:#555;--line:#e5e5e5;--bg:#fff;--acc:#1a73e8}
+  @media (prefers-color-scheme:dark){:root{--fg:#eee;--mute:#aaa;--line:#2a2a2a;--bg:#111;--acc:#6ea8fe}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  main{max-width:760px;margin:auto;padding:56px 20px 80px}
+  h1{font-size:40px;line-height:1.25;margin:0 0 12px;letter-spacing:-.02em}
+  h2{font-size:24px;margin:56px 0 16px;padding-top:24px;border-top:1px solid var(--line)}
+  p.lead{font-size:20px;color:var(--mute);margin:0 0 28px}
+  a{color:var(--acc)}
+  .btn{display:inline-block;padding:12px 22px;border-radius:10px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;margin-right:8px}
+  .btn.ghost{background:none;color:var(--acc);border:1px solid var(--acc)}
+  ol.steps{counter-reset:s;list-style:none;padding:0}
+  ol.steps li{counter-increment:s;position:relative;padding:0 0 20px 48px}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-weight:700}
+  ol.steps b{display:block}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mute);font-weight:600}
+  kbd{border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:14px}
+  details{border-bottom:1px solid var(--line);padding:12px 0}
+  summary{cursor:pointer;font-weight:600}
+  footer{color:var(--mute);font-size:14px;margin-top:64px}
+</style>
+<main>
+  <h1>설치 없이,<br>폰이 발표 리모컨이 됩니다.</h1>
+  <p class="lead">PDF를 끌어다 놓고 QR을 한 번 찍으면 끝. 노트, 다음 장, 타이머까지 폰에서 봅니다. 발표 파일은 서버에 올라가지 않습니다.</p>
+  <p>
+    <!-- 배포 후 workers.dev 주소로 교체 (#7) -->
+    <a class="btn" id="open" href="https://github.com/Junseung0526/slide-remote-product#로컬-실행">발표 시작하기</a>
+    <a class="btn ghost" href="https://github.com/Junseung0526/slide-remote-product">GitHub</a>
+  </p>
+
+  <h2>사용법</h2>
+  <ol class="steps">
+    <li><b>발표 PC에서 사이트를 연다</b>윈도우·맥 어떤 브라우저든 됩니다. 설치할 것은 없습니다.</li>
+    <li><b>PDF를 고른다</b>파워포인트·키노트·구글 슬라이드·한글·Canva 모두 PDF로 내보내면 됩니다. 노트를 보고 싶으면 원본 PPTX도 함께 고르세요.</li>
+    <li><b>"방 만들기"를 누르고 폰으로 QR을 찍는다</b>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 스캐너로 찍으면 리모컨 화면이 열립니다. 연결되면 PC의 QR은 자동으로 사라집니다.</li>
+    <li><b>전체 화면으로 발표한다</b>폰의 ▶ ◀ 버튼으로 넘깁니다. 폰에는 현재 장 노트, 다음 장 미리보기, 경과 시간이 보입니다.</li>
+  </ol>
+
+  <h2>노트를 폰에서 보려면</h2>
+  <table>
+    <tr><th>방법</th><th>하는 법</th></tr>
+    <tr><td>PPTX 함께 고르기</td><td>PDF를 고를 때 원본 .pptx 파일도 같이 선택합니다. 노트는 브라우저 안에서만 읽습니다.</td></tr>
+    <tr><td>노트 페이지 PDF</td><td>파워포인트에서 내보내기 → PDF → 옵션 → "노트 페이지"로 저장합니다. 위쪽 슬라이드는 큰 화면에, 아래쪽 노트는 폰에 나옵니다.</td></tr>
+  </table>
+
+  <h2>단축키 (발표 PC)</h2>
+  <table>
+    <tr><th>키</th><th>동작</th></tr>
+    <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd></td><td>다음 장</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>이전 장</td></tr>
+    <tr><td><kbd>B</kbd></td><td>화면 가리기(블랙아웃) 켜기/끄기</td></tr>
+  </table>
+  <p>폰 연결이 끊겨도 PC 키보드로는 계속 넘길 수 있습니다. 다시 연결되면 PC의 현재 장으로 맞춰집니다.</p>
+
+  <h2>지원 환경</h2>
+  <table>
+    <tr><th>역할</th><th>환경</th><th>비고</th></tr>
+    <tr><td>발표 PC</td><td>Windows · macOS · Linux, 최신 Chrome · Edge · Safari · Firefox</td><td></td></tr>
+    <tr><td>리모컨</td><td>iPhone · iPad (Safari, iOS 16.4 이상)</td><td>진동 대신 화면 깜빡임으로 시간 알림</td></tr>
+    <tr><td>리모컨</td><td>Android (Chrome · 삼성 인터넷)</td><td>진동 알림 지원</td></tr>
+  </table>
+
+  <h2>개인정보와 보안</h2>
+  <table>
+    <tr><th>항목</th><th>처리</th></tr>
+    <tr><td>발표 파일</td><td>PC 브라우저에서만 열림. 서버로 보내지 않음</td></tr>
+    <tr><td>노트·미리보기</td><td>폰으로 전달만 하고 저장하지 않음</td></tr>
+    <tr><td>접속</td><td>방마다 추측할 수 없는 토큰, 4시간 후 만료. 리모컨은 방당 1대</td></tr>
+    <tr><td>회원가입</td><td>없음</td></tr>
+  </table>
+  <p><a href="https://github.com/Junseung0526/slide-remote-product/blob/main/legal/개인정보처리방침.md">개인정보처리방침</a> · <a href="https://github.com/Junseung0526/slide-remote-product/blob/main/legal/이용약관.md">이용약관</a> · <a href="https://github.com/Junseung0526/slide-remote-product/blob/main/SECURITY.md">보안 정책</a></p>
+
+  <h2>자주 묻는 질문</h2>
+  <details><summary>애니메이션이나 영상도 되나요?</summary><p>PDF로 바꾸면 애니메이션과 영상은 빠집니다. 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요.</p></details>
+  <details><summary>학교·회사 와이파이에서도 되나요?</summary><p>일반 웹사이트와 같은 HTTPS로 연결하므로 대부분 됩니다. 막히면 폰을 모바일 데이터로 바꿔도 PC와 연결됩니다.</p></details>
+  <details><summary>다른 사람이 QR을 찍으면요?</summary><p>연결되면 QR은 화면에서 사라집니다. 새 리모컨이 붙으면 이전 리모컨은 끊기므로, 의심되면 "방 만들기"를 다시 눌러 새 QR로 바꾸세요.</p></details>
+  <details><summary>무료인가요?</summary><p>지금은 무료입니다.</p></details>
+
+  <footer>Slide Remote · <a href="https://github.com/Junseung0526/slide-remote-product/issues/new/choose">버그 신고·기능 제안</a></footer>
+</main>
+</html>
