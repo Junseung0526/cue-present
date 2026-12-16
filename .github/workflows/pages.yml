@@ -35,6 +35,7 @@ jobs:
 
   # 옛 주소(github.io)는 같은 경로의 새 주소로 넘겨 주는 안내 페이지만 남긴다
   redirect:
+    if: github.event_name == 'workflow_dispatch' # 넘김 페이지는 이미 올라가 있어 수동 실행 때만 다시 올린다
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
