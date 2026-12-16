@@ -8,4 +8,4 @@ body:
   - type: input
     attributes: { label: 기기·브라우저, placeholder: "예: PC 크롬 131 / 아이폰 Safari" }
   - type: markdown
-    attributes: { value: "⚠ 보안 문제는 여기 말고 SECURITY.md의 비공개 신고로 알려 주세요. 발표 파일이나 토큰이 든 주소는 붙이지 마세요." }
+    attributes: { value: "보안 문제는 여기 말고 SECURITY.md의 비공개 신고로 알려 주세요. 발표 파일이나 토큰이 든 주소는 붙이지 마세요." }
