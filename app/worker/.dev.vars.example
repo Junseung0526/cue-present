@@ -1,2 +1,0 @@
-# 복사해서 .dev.vars로 쓰고 값을 채울 것. 생성: openssl rand -hex 32
-SECRET=여기에_64자_무작위_hex
