@@ -67,7 +67,7 @@ try {
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "pdf-render.png")] });
   await pc.waitFor("document.getElementById('msg').style.display === 'block'");
   assert.equal(await pc.ev(txt("msg")), "PDF만 열 수 있어요. 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기로 저장해서 골라 주세요");
-  assert.ok(await pc.ev("document.body.innerText.includes('파일 → 내보내기 → PDF') && [...document.querySelectorAll('a')].some((a) => a.href.endsWith('/cue-present/#how'))")); // #38
+  assert.ok(await pc.ev("document.body.innerText.includes('파일 → 내보내기 → PDF') && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/#how')")); // #38
   // #21 PDF를 열면 QR이 바로 뜸(방 만들기 버튼 없음), 300px 이상, 툴바는 폰이 붙기 전 숨지 않음
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "fixtures/notes-page.pdf")] });
   await pc.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
