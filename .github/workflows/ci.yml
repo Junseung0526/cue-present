@@ -9,7 +9,7 @@ jobs:
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: npm ci
       # CI 전용 일회용 비밀값. 실제 배포 비밀값과 무관
