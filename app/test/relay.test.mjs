@@ -76,7 +76,7 @@ test("5. 허용 외 메시지 무시", async () => {
   for (const bad of ['{"t":"evil"}', "not json", '{"t":"go","page":"x"}', '{"t":"go","page":-1}', '{"t":"state","page":1,"total":2}']) remote.send(bad);
   remote.send(JSON.stringify({ t: "go", page: 5, extra: "drop" }));
   assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "go")), { t: "go", page: 5 });
-  assert.deepEqual(screen.queue.filter((m) => m.t !== "hello").length, 1);
+  assert.deepEqual(screen.queue.filter((m) => m.t !== "peer").length, 1);
   screen.close(); remote.close();
 });
 
@@ -114,14 +114,14 @@ test("8. 잘못된 state(긴 notes, 잘못된 thumb, black 누락) 무시, 정�
   screen.close(); remote.close();
 });
 
-test("9. 재접속 remote는 저장된 page/total/black만 받고, screen은 hello를 받음", async () => {
+test("9. 재접속 remote는 저장된 page/total/black만 받고, screen은 peer on을 받음", async () => {
   const { room, screen: st, remote: rt } = await newRoom();
   const screen = await open(room, "screen", st);
   screen.send(JSON.stringify({ t: "state", page: 4, total: 9, black: true, notes: "secret", thumb: "data:image/jpeg;base64,AA" }));
   await sleep(300);
   const remote = await open(room, "remote", rt);
   assert.deepEqual(await until(() => remote.queue.find((m) => m.t === "state")), { t: "state", page: 4, total: 9, black: true });
-  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "hello")), { t: "hello" });
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "peer")), { t: "peer", on: true });
   screen.close(); remote.close();
 });
 
@@ -198,6 +198,39 @@ test("g. remote 접속을 20회 채워도 screen 접속은 열림", async () => 
   s.close();
 });
 
+
+test("h. peer 알림: remote 접속·종료 시 screen이, screen 종료 시 remote가 받음. 거부된 4003 소켓은 알리지 않음", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  const k = await key(remote);
+  assert.deepEqual(await until(() => remote.queue.find((m) => m.t === "peer")), { t: "peer", on: true }); // 접속 시 PC 유무
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "peer")), { t: "peer", on: true });
+  const r2 = await open(room, "remote", rt); // 4003으로 거부됨
+  await until(() => r2.code, 20000);
+  await sleep(300);
+  assert.deepEqual(screen.queue.filter((m) => m.t === "peer"), [{ t: "peer", on: true }]);
+  remote.close();
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "peer" && !m.on)), { t: "peer", on: false });
+  const r3 = await open(room, "remote", rt, k);
+  await until(() => screen.queue.filter((m) => m.t === "peer").length >= 3);
+  assert.equal(screen.queue.filter((m) => m.t === "peer").at(-1).on, true);
+  screen.close();
+  assert.deepEqual(await until(() => r3.queue.filter((m) => m.t === "peer").find((m) => !m.on)), { t: "peer", on: false });
+  r3.close();
+});
+
+test("i. 새 remote가 이전 remote를 대체해도 screen은 off를 받지 않음", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const r1 = await open(room, "remote", rt);
+  const k = await key(r1);
+  const r2 = await open(room, "remote", rt, k);
+  assert.equal(await until(() => r1.code, 20000), 4009);
+  await sleep(500);
+  assert.deepEqual(screen.queue.filter((m) => m.t === "peer" && !m.on), []);
+  screen.close(); r2.close();
+});
 
 // 마지막에 둠: 이 IP의 방 생성 한도를 소진함
 test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", async () => {
