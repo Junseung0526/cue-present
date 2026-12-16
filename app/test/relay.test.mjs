@@ -119,3 +119,10 @@ test("9. 재접속 remote는 저장된 page/total/black만 받고, screen은 hel
   assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "hello")), { t: "hello" });
   screen.close(); remote.close();
 });
+
+// 마지막에 둠: 이 IP의 방 생성 한도를 소진함
+test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", async () => {
+  const codes = [];
+  for (let i = 0; i < 40; i++) codes.push((await fetch(`${BASE}/rooms`, { method: "POST" })).status);
+  assert.ok(codes.includes(429), `429 없음: ${codes.join(",")}`);
+});
