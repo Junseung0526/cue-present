@@ -19,6 +19,10 @@ export default {
       return new Response("server misconfigured", { status: 500 });
     const url = new URL(req.url);
     if (req.method === "POST" && url.pathname === "/rooms") {
+      // IP당 1분 30개. 바인딩이 없는 환경(설정 제거 시)에선 건너뜀
+      const ip = req.headers.get("CF-Connecting-IP") || "local";
+      if (env.ROOMS_LIMIT && !(await env.ROOMS_LIMIT.limit({ key: ip })).success)
+        return new Response("too many rooms", { status: 429 });
       const room = hex(crypto.getRandomValues(new Uint8Array(8)));
       const exp = Math.floor(Date.now() / 1000) + TTL;
       return Response.json({ room, token: await makeToken(env, room, exp), exp });
