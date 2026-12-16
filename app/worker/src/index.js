@@ -5,6 +5,12 @@ const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart
 const TTL = 4 * 3600; // 토큰 유효 4시간(초)
 const send = (s, d) => { try { s.send(d); } catch {} }; // 닫히는 중인 소켓이 다른 소켓 전송을 막지 않게
 
+const peer = (on) => JSON.stringify({ t: "peer", on });
+const live = (ctx, role) => ctx.getWebSockets(role).filter((s) => s.readyState === 1);
+// 익명 단계 집계(#26): 단계 이름과 방 생성 뒤 경과 ms만 기록. IP·토큰·방 ID는 넣지 않음. 바인딩이 없으면 건너뜀
+const track = (env, step, ms) => { try { env.STEPS?.writeDataPoint({ blobs: [step], doubles: [ms], indexes: [step] }); } catch {} };
+const since = (exp) => Math.max(0, Date.now() - (exp - TTL) * 1000); // 방 생성 시각 = exp - TTL
+
 // 상수 시간 비교(토큰·세션 키 공용)
 const safeEq = (a, b) => {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
@@ -33,6 +39,7 @@ export default {
         return new Response("too many rooms", { status: 429 });
       const room = hex(crypto.getRandomValues(new Uint8Array(8)));
       const exp = Math.floor(Date.now() / 1000) + TTL;
+      track(env, "room", 0);
       return Response.json({ room, exp, screen: await makeToken(env, room, exp, "screen"), remote: await makeToken(env, room, exp, "remote") });
     }
     const m = url.pathname.match(/^\/rooms\/([0-9a-f]{16})\/ws$/);
@@ -76,7 +83,8 @@ export class Room extends DurableObject {
     } else for (const o of this.ctx.getWebSockets("screen")) { try { o.close(4009, "replaced"); } catch {} } // screen은 방당 1개
     if (role === "remote") for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, "replaced"); } catch {} } // 새 리모컨이 이전 연결을 대체
     this.ctx.acceptWebSocket(server, [role]);
-    server.serializeAttachment({ role, w: Date.now(), n: 0 });
+    const exp = Number(q.get("exp"));
+    server.serializeAttachment({ role, w: Date.now(), n: 0, exp });
     await this.ctx.storage.setAlarm(Date.now() + 6 * 3600 * 1000); // 접속마다 6시간 뒤로 갱신
     if (role === "remote") {
       if (!key) {
@@ -86,7 +94,12 @@ export class Room extends DurableObject {
       }
       const s = await this.ctx.storage.get("state");
       if (s) send(server, s);
-      for (const sc of this.ctx.getWebSockets("screen")) send(sc, '{"t":"hello"}'); // PC가 state 재전송
+      for (const sc of live(this.ctx, "screen")) send(sc, peer(true)); // PC는 받으면 state 재전송
+      send(server, peer(live(this.ctx, "screen").length > 0));
+      if (!(await this.ctx.storage.get("c1"))) { await this.ctx.storage.put("c1", 1); track(this.env, "connect", since(exp)); }
+    } else {
+      for (const r of live(this.ctx, "remote")) send(r, peer(true));
+      if (live(this.ctx, "remote").length) send(server, peer(true));
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -94,6 +107,13 @@ export class Room extends DurableObject {
   async alarm() {
     if (this.ctx.getWebSockets().length) await this.ctx.storage.setAlarm(Date.now() + 6 * 3600 * 1000);
     else await this.ctx.storage.deleteAll();
+  }
+
+  // 종료 알림만 보낸다(여기서 ws.close()를 부르지 않음). 거부된 소켓(attachment 없음)과 새 연결이 대체한 경우는 알리지 않음
+  async webSocketClose(ws) {
+    const a = ws.deserializeAttachment();
+    if (!a || live(this.ctx, a.role).length) return;
+    for (const o of live(this.ctx, a.role === "remote" ? "screen" : "remote")) send(o, peer(false));
   }
 
   async webSocketMessage(ws, data) {
@@ -111,6 +131,7 @@ export class Room extends DurableObject {
     if (a.role === "remote") {
       const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean" : ["next", "prev"].includes(m.t);
       if (!ok) return;
+      if (!(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
       const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : { t: m.t });
       for (const s of this.ctx.getWebSockets("screen")) send(s, out);
     } else if (m.t === "repair") { // 짝짓기 해제: 현재 리모컨을 끊고 다음 접속을 새 짝으로 받음
