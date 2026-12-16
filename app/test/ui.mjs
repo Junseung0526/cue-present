@@ -364,6 +364,21 @@ try {
   assert.ok(near, "포인터 점이 캔버스 가운데에서 벗어남");
   await ptrEv("pointerup");
   await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'none'");
+  // #68 효과 고르기: 칩 3개(aria-pressed, 44px 이상), 스포트라이트·잔상, 선택은 localStorage에 저장
+  assert.ok(await hm.ev("[...document.querySelectorAll('#pfx button')].length === 3 && [...document.querySelectorAll('#pfx button')].every((b) => b.getBoundingClientRect().height >= 44) && document.querySelector('#pfx [data-s=dot]').getAttribute('aria-pressed') === 'true'"));
+  await hm.ev("document.querySelector('#pfx [data-s=spot]').click()");
+  assert.equal(await hm.ev("localStorage.ptrs + document.querySelector('#pfx [data-s=spot]').getAttribute('aria-pressed') + document.querySelector('#pfx [data-s=dot]').getAttribute('aria-pressed')"), "spottruefalse");
+  await ptrEv("pointerdown");
+  await pc4.waitFor("getComputedStyle(document.getElementById('spot')).display === 'block' && getComputedStyle(document.getElementById('ptr')).display === 'none'");
+  assert.ok(await pc4.ev("document.getElementById('spot').style.getPropertyValue('--x').endsWith('px')"));
+  await ptrEv("pointerup");
+  await pc4.waitFor("getComputedStyle(document.getElementById('spot')).display === 'none'");
+  await hm.ev("document.querySelector('#pfx [data-s=trail]').click()");
+  await ptrEv("pointerdown"); await sleep(100); await ptrEv("pointermove");
+  await pc4.waitFor("getComputedStyle(document.getElementById('trail')).display === 'block'");
+  await ptrEv("pointerup");
+  await pc4.waitFor("getComputedStyle(document.getElementById('trail')).display === 'none'", 3000); // 0.6초 뒤 잔상이 사라짐
+  await hm.ev("document.querySelector('#pfx [data-s=dot]').click()");
   await hm.ev("document.getElementById('pdx').click()");
   // #36 넘겨주기: 폰1이 QR(주소)을 만들고, 폰2가 그 주소로 붙으면 폰1은 잠기고 폰2가 동작, PC에 새 폰 안내
   await hm.ev("window.hurl = ''; const q = window.qrcode; window.qrcode = (...a) => { const o = q(...a), ad = o.addData; o.addData = (d) => { window.hurl = d; return ad.call(o, d); }; return o; }; document.getElementById('ho').click()");

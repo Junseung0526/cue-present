@@ -224,11 +224,15 @@ $("edy").onclick = () => { sendMsg({ t: "end" }); $("ed").close(); };
 const askBig = () => { $("pi").src = tc.get(pg) || ""; sendMsg({ t: "thumbs", from: pg, n: 1, big: true }); };
 $("ptrb").onclick = () => { if (locked) return; $("md").close(); $("pd").showModal(); askBig(); };
 $("pdx").onclick = () => $("pd").close();
+let pfx = ["spot", "trail"].includes(localStorage.ptrs) ? localStorage.ptrs : "dot"; // 레이저 효과(#68)
+const setFx = () => { for (const b of $("pfx").children) b.setAttribute("aria-pressed", b.dataset.s === pfx); };
+setFx();
+$("pfx").onclick = (e) => { const s = e.target.dataset?.s; if (!s) return; pfx = localStorage.ptrs = s; setFx(); };
 let plast = 0, pnext, ptmr;
 const psend = () => { ptmr = 0; plast = Date.now(); if (pnext) sendMsg(pnext); pnext = null; };
 const ptr = (e) => { // 40ms(초당 25회)로 묶어 보내되, 멈춘 자리는 늦게라도 꼭 보냄
   const r = $("pi").getBoundingClientRect(), c = (v) => Math.min(1, Math.max(0, v));
-  pnext = { t: "ptr", x: c((e.clientX - r.left) / r.width), y: c((e.clientY - r.top) / r.height) };
+  pnext = { t: "ptr", s: pfx, x: c((e.clientX - r.left) / r.width), y: c((e.clientY - r.top) / r.height) };
   const wait = 40 - (Date.now() - plast);
   if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
 };

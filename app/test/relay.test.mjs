@@ -80,6 +80,20 @@ test("5. 허용 외 메시지 무시", async () => {
   screen.close(); remote.close();
 });
 
+test("6c. ptr 효과 s: dot·spot·trail만 전달, 그 밖의 값은 버림", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  for (const bad of ['"x"', "1", "null", '"DOT"', '["dot"]']) remote.send(`{"t":"ptr","s":${bad},"x":0.5,"y":0.5}`);
+  remote.send('{"t":"ptr","s":"spot","x":0.5,"y":0.25}');
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "ptr")), { t: "ptr", s: "spot", x: 0.5, y: 0.25 });
+  await sleep(200);
+  assert.equal(screen.queue.filter((m) => m.t === "ptr").length, 1);
+  remote.send('{"t":"ptr","s":"trail","x":0.1,"y":0.2}');
+  assert.equal((await until(() => screen.queue.filter((m) => m.t === "ptr")[1])).s, "trail");
+  screen.close(); remote.close();
+});
+
 test("6b. 레이저 좌표는 따로 세어 초당 30개도 허용, 접두어만 꾸민 조작은 버림", async () => {
   const { room, screen: st, remote: rt } = await newRoom();
   const screen = await open(room, "screen", st), remote = await open(room, "remote", rt);

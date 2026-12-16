@@ -158,12 +158,12 @@ export class Room extends DurableObject {
     if (a.role === "remote") {
       const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean"
         : m.t === "thumbs" ? int(m.from) && Number.isInteger(m.n) && m.n >= 1 && m.n <= 8 && (m.big === undefined || (m.big === true && m.n === 1)) // 요청형 썸네일(#33)
-        : m.t === "ptr" ? (m.x === undefined && m.y === undefined) || (unit(m.x) && unit(m.y)) // 레이저 포인터(#35). 좌표가 없으면 끄기
+        : m.t === "ptr" ? ((m.x === undefined && m.y === undefined) || (unit(m.x) && unit(m.y))) && (m.s === undefined || ["dot", "spot", "trail"].includes(m.s)) // 레이저 포인터(#35). 좌표가 없으면 끄기. s는 효과(#68)
         : ["next", "prev", "end"].includes(m.t);
       if (!ok) return drop("remote", m);
       // thumbs·ptr는 조작이 아니라서 첫 조작(first) 집계에서 뺌
       if (m.t !== "thumbs" && m.t !== "ptr" && !(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
-      const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : m.t === "thumbs" ? { t: "thumbs", from: m.from, n: m.n, big: m.big } : m.t === "ptr" ? { t: "ptr", x: m.x === undefined ? undefined : Math.floor(m.x * 1000) / 1000, y: m.y === undefined ? undefined : Math.floor(m.y * 1000) / 1000 } : { t: m.t });
+      const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : m.t === "thumbs" ? { t: "thumbs", from: m.from, n: m.n, big: m.big } : m.t === "ptr" ? { t: "ptr", x: m.x === undefined ? undefined : Math.floor(m.x * 1000) / 1000, y: m.y === undefined ? undefined : Math.floor(m.y * 1000) / 1000, s: m.s } : { t: m.t });
       for (const s of this.ctx.getWebSockets("screen")) send(s, out);
     } else if (m.t === "repair") { // 넘겨받기 창: 기존 폰은 유지하고, 새 폰이 붙는 순간 교체. off면 창만 닫음. 최대 10분
       if (m.off === true) await this.ctx.storage.delete("open");

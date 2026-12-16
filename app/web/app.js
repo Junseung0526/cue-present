@@ -112,15 +112,38 @@ const sendThumbs = (m) => (tq = tq.then(async () => {
   }
   if (list.length) ws.send(JSON.stringify({ t: "thumbs", list }));
 }).catch(() => {}));
-// 폰 레이저 포인터(#35): 좌표는 canvas 기준 0~1. 2초 동안 소식이 없으면(끄기를 잃어도) 숨김
-let ptrT;
+// 폰 레이저 포인터(#35, 효과 #68): 좌표는 canvas 기준 0~1. s = dot(점)·spot(스포트라이트)·trail(잔상). 2초 동안 소식이 없으면(끄기를 잃어도) 숨김
+let ptrT, lift = true, raf = 0;
+const trail = []; // 잔상: 최근 0.6초의 점들
+function drawTrail() {
+  raf = 0;
+  const cv = $("trail"), g = cv.getContext("2d"), now = performance.now();
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  while (trail.length && now - trail[0].t > 600) trail.shift();
+  g.clearRect(0, 0, cv.width, cv.height); g.lineWidth = 6; g.lineCap = g.lineJoin = "round";
+  for (let i = 1; i < trail.length; i++) {
+    const p = trail[i - 1], q = trail[i]; if (q.brk) continue;
+    g.strokeStyle = `rgba(225,29,29,${0.7 * (1 - (now - q.t) / 600)})`; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+  }
+  if (trail.length) raf = requestAnimationFrame(drawTrail); else $("trail").style.display = "none"; // 그릴 게 남아 있을 때만 돈다
+}
 function onPtr(m) {
-  const d = $("ptr"); clearTimeout(ptrT);
-  if (black || typeof m.x !== "number" || typeof m.y !== "number") return (d.style.display = "none");
-  const r = $("c").getBoundingClientRect();
-  const shown = d.style.display === "block"; d.style.transition = shown ? "" : "none"; // 새로 나타날 땐 이전 자리에서 날아오지 않게
-  d.style.transform = `translate(${r.left + m.x * r.width}px,${r.top + m.y * r.height}px)`; d.style.display = "block";
-  ptrT = setTimeout(() => (d.style.display = "none"), 2000);
+  const d = $("ptr"), sp = $("spot"); clearTimeout(ptrT);
+  const s = m.s === "spot" || m.s === "trail" ? m.s : "dot";
+  if (black || typeof m.x !== "number" || typeof m.y !== "number") { d.style.display = sp.style.display = "none"; lift = true; if (black) trail.length = 0; return; }
+  const r = $("c").getBoundingClientRect(), x = r.left + m.x * r.width, y = r.top + m.y * r.height;
+  if (s !== "dot") d.style.display = "none";
+  if (s !== "spot") sp.style.display = "none";
+  if (s === "dot") {
+    const shown = d.style.display === "block"; d.style.transition = shown ? "" : "none"; // 새로 나타날 땐 이전 자리에서 날아오지 않게
+    d.style.transform = `translate(${x}px,${y}px)`; d.style.display = "block";
+  } else if (s === "spot") {
+    const shown = sp.style.display === "block"; sp.style.transition = shown ? "" : "none";
+    sp.style.setProperty("--x", x + "px"); sp.style.setProperty("--y", y + "px"); sp.style.display = "block";
+  } else {
+    trail.push({ x, y, t: performance.now(), brk: lift }); lift = false; $("trail").style.display = "block"; if (!raf) raf = requestAnimationFrame(drawTrail);
+  }
+  ptrT = setTimeout(() => { d.style.display = sp.style.display = "none"; lift = true; }, 2000);
 }
 const setBlack = (on) => { black = on; $("black").style.display = on ? "block" : "none"; sendState(); };
 
