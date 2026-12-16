@@ -15,5 +15,5 @@
 공개 이슈로 올리지 말고 GitHub의 **Security → Report a vulnerability**(비공개 신고)로 알려 주세요. 7일 안에 답합니다.
 
 ## 알려진 한계
-- 토큰 없는 요청을 대량으로 보내는 공격은 Workers 무료 플랜에서 막기 어렵다 (#10)
+- 방 생성은 IP당 1분 30개로 제한한다(Workers Rate Limiting). 여러 IP를 쓰는 대량 공격은 Cloudflare WAF 규칙으로 따로 막아야 한다
 - 종단간 암호화는 하지 않는다. 노트 글자는 중계 서버 메모리를 거친다(저장은 안 함)
