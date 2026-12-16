@@ -1,12 +1,13 @@
 <!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <title>리모컨</title>
 <style>
   html,body{margin:0;height:100%;background:#111;color:#fff;font:20px sans-serif}
   body{display:grid;align-content:start;gap:12px;padding:12px;box-sizing:border-box}
   #st{text-align:center;font-size:32px}
   #pad{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  button{font-size:64px;border:0;border-radius:16px;background:#333;color:#fff}
+  button{touch-action:manipulation;font-size:64px;border:0;border-radius:16px;background:#333;color:#fff}
   #next{background:#1a73e8}
   #black{font-size:24px;padding:16px}
   #black.on{background:#c00}
@@ -27,19 +28,24 @@
 <button id="black">블랙아웃 끔</button>
 <script>
 const h = new URLSearchParams(location.hash.slice(1));
-const room = h.get("room"), t = h.get("t");
+const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
 const st = document.getElementById("st");
-let ws, info = "", delay = 1000, black = false;
+let ws, info = "", delay = 1000, black = false, fails = 0, stop = false, rt, last = 0;
 const $ = (id) => document.getElementById(id);
 function connect() {
-  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&t=${t}`);
-  ws.onopen = () => { delay = 1000; $("bandw").style.display = "none"; st.textContent = info || "연결됨"; };
+  clearTimeout(rt);
+  if (ws) { ws.onclose = null; ws.close(); }
+  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&t=${t}&exp=${exp}`);
+  ws.onopen = () => { delay = 1000; fails = 0; last = Date.now(); $("bandw").style.display = "none"; st.textContent = info || "연결됨"; };
   ws.onclose = (e) => {
-    if (e.code === 4009) return (st.textContent = "다른 기기에서 연결됨");
+    if (e.code === 4009) { stop = true; return (st.textContent = "다른 기기에서 연결됨"); }
     $("bandw").style.display = "block";
-    setTimeout(connect, delay); delay = Math.min(delay * 2, 10000);
+    if (++fails >= 10) { stop = true; return (st.textContent = "QR을 다시 찍어 주세요"); }
+    rt = setTimeout(connect, delay); delay = Math.min(delay * 2, 10000);
   };
   ws.onmessage = (e) => {
+    last = Date.now();
+    if (e.data === "pong") return;
     const m = JSON.parse(e.data);
     if (m.t !== "state") return;
     st.textContent = info = `${m.page} / ${m.total}`;
@@ -48,6 +54,13 @@ function connect() {
     $("thumb").hidden = !m.thumb; if (m.thumb) $("thumb").src = m.thumb;
   };
 }
+// 20초마다 ping, 45초 무응답이면 끊고 재연결. 탭이 다시 보일 때 끊겨 있으면 즉시 재연결
+setInterval(() => {
+  if (stop || ws.readyState !== 1) return;
+  if (Date.now() - last > 45000) { $("bandw").style.display = "block"; return connect(); }
+  ws.send("ping");
+}, 20000);
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && !stop && ws.readyState !== 1 && connect());
 const send = (t) => ws.readyState === 1 && ws.send(JSON.stringify({ t }));
 // 타이머: 첫 넘기기에 시작
 let t0 = 0, warned = 0;
