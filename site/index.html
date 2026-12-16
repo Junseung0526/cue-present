@@ -1,93 +1,325 @@
 <!doctype html>
 <html lang="ko">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Slide Remote — 설치 없이 폰이 발표 리모컨</title>
-<meta name="description" content="PDF 끌어다 놓고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다. 노트, 다음 장, 타이머까지. 발표 파일은 서버에 올라가지 않습니다.">
+<title>Slide Remote — 설치 없이 폰을 발표 리모컨으로</title>
+<meta name="description" content="발표 PC 브라우저에서 PDF를 열고 QR을 찍으면 폰이 리모컨이 됩니다. 노트, 다음 장, 타이머까지. 발표 파일은 서버에 올라가지 않습니다.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Slide Remote">
-<meta property="og:description" content="PDF 끌어다 놓고 QR 한 번. 설치 없이 폰이 발표 리모컨.">
-<!-- OG 이미지·로고는 Antigravity 담당(#13): assets/og.png, assets/logo.png -->
+<meta property="og:description" content="PDF를 열고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다.">
+<meta property="og:image" content="https://junseung0526.github.io/slide-remote-product/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- 로고·파비콘·OG·화면 이미지는 Antigravity 담당(#13). 여기서는 경로만 참조 -->
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <style>
-  :root{--fg:#111;--mute:#555;--line:#e5e5e5;--bg:#fff;--acc:#1a73e8}
-  @media (prefers-color-scheme:dark){:root{--fg:#eee;--mute:#aaa;--line:#2a2a2a;--bg:#111;--acc:#6ea8fe}}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-  main{max-width:760px;margin:auto;padding:56px 20px 80px}
-  h1{font-size:40px;line-height:1.25;margin:0 0 12px;letter-spacing:-.02em}
-  h2{font-size:24px;margin:56px 0 16px;padding-top:24px;border-top:1px solid var(--line)}
-  p.lead{font-size:20px;color:var(--mute);margin:0 0 28px}
-  a{color:var(--acc)}
-  .btn{display:inline-block;padding:12px 22px;border-radius:10px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;margin-right:8px}
-  .btn.ghost{background:none;color:var(--acc);border:1px solid var(--acc)}
-  ol.steps{counter-reset:s;list-style:none;padding:0}
-  ol.steps li{counter-increment:s;position:relative;padding:0 0 20px 48px}
-  ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-weight:700}
-  ol.steps b{display:block}
-  table{width:100%;border-collapse:collapse;font-size:15px}
-  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{color:var(--mute);font-weight:600}
-  kbd{border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:14px}
-  details{border-bottom:1px solid var(--line);padding:12px 0}
-  summary{cursor:pointer;font-weight:600}
-  footer{color:var(--mute);font-size:14px;margin-top:64px}
+/* 토큰: design/디자인가이드.md 와 같은 이름·값 */
+:root{
+  --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
+  --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
+  --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
+  --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
+  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
+  --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px; --sp-9:104px;
+  --r-sm:4px; --r-md:8px; --r-lg:12px;
+  --w-page:1080px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#3d3d3a;
+  --fg:#ededea; --fg-2:#bdbdb8; --fg-3:#93938e;
+  --accent:#6ea8fe; --accent-fg:#0b1220; --accent-weak:#13213a;
+  --ok:#4ade80; --warn:#facc15; --bad:#f87171;
+}}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs-md)/1.7 var(--font);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
+.wrap{max-width:var(--w-page);margin:0 auto;padding:0 var(--sp-5)}
+.skip{position:absolute;left:-999px;top:var(--sp-2)}
+.skip:focus{left:var(--sp-2);background:var(--bg);padding:var(--sp-2) var(--sp-3);z-index:10}
+
+/* 헤더 */
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:var(--sp-5);height:56px}
+.brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:700;text-decoration:none;letter-spacing:-.01em}
+.brand img{width:22px;height:22px}
+nav.toc{display:flex;gap:var(--sp-4);font-size:var(--fs-sm);color:var(--fg-2);margin-left:auto}
+nav.toc a{text-decoration:none}
+nav.toc a:hover{color:var(--fg)}
+
+/* 버튼 */
+.btn{display:inline-block;padding:10px 18px;border-radius:var(--r-md);background:var(--accent);color:var(--accent-fg);font-weight:600;font-size:var(--fs-sm);text-decoration:none;border:1px solid var(--accent)}
+.btn:hover{filter:brightness(1.08)}
+.btn.sm{padding:6px 12px}
+.link{font-size:var(--fs-sm);font-weight:600}
+
+/* 첫 화면 */
+.intro{padding:var(--sp-8) 0 var(--sp-7)}
+.eyebrow{font-size:var(--fs-sm);color:var(--fg-3);margin:0 0 var(--sp-3)}
+h1{font-size:var(--fs-2xl);line-height:1.25;letter-spacing:-.025em;margin:0 0 var(--sp-4);max-width:18em;font-weight:700}
+.lead{font-size:var(--fs-lg);color:var(--fg-2);max-width:34em;margin:0 0 var(--sp-5)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-5)}
+
+/* 이미지 자리: 파일이 없어도 비율·테두리 유지 */
+.shot{position:relative;margin:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.shot .ph{position:absolute;inset:0;display:grid;place-items:center;font:var(--fs-xs)/1.4 var(--mono);color:var(--fg-3);padding:var(--sp-4);text-align:center}
+.shot img+.ph{z-index:-1}
+.shot{isolation:isolate}
+.r-wide{aspect-ratio:16/9}
+.r-pc{aspect-ratio:16/10}
+.r-phone{aspect-ratio:9/19.5;max-width:260px}
+figcaption{font-size:var(--fs-xs);color:var(--fg-3);margin-top:var(--sp-2)}
+
+/* 요약 표 */
+.facts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:var(--sp-7) 0 0}
+.facts div{padding:var(--sp-5) var(--sp-5) var(--sp-5) 0}
+.facts div+div{padding-left:var(--sp-5);border-left:1px solid var(--line)}
+.facts dt{font-weight:700;margin-bottom:var(--sp-1)}
+.facts dd{margin:0;color:var(--fg-2);font-size:var(--fs-sm);line-height:1.6}
+
+/* 본문 섹션: 왼쪽 제목, 오른쪽 내용 */
+section.doc{display:grid;grid-template-columns:220px 1fr;gap:var(--sp-6);padding:var(--sp-8) 0;border-top:1px solid var(--line)}
+section.doc>h2{font-size:var(--fs-lg);line-height:1.4;letter-spacing:-.01em;margin:0;position:sticky;top:80px;align-self:start}
+section.doc>h2 small{display:block;font-size:var(--fs-sm);font-weight:400;color:var(--fg-3);margin-top:var(--sp-1)}
+.body>p:first-child{margin-top:0}
+.body p{max-width:38em}
+h3{font-size:var(--fs-md);margin:0 0 var(--sp-1)}
+
+/* 단계 */
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:0 var(--sp-3);padding:0 0 var(--sp-6)}
+ol.steps>li::before{content:counter(s,decimal-leading-zero);font:600 var(--fs-sm)/1.9 var(--mono);color:var(--accent)}
+ol.steps p{margin:0;color:var(--fg-2)}
+.pair{display:grid;grid-template-columns:1fr 220px;gap:var(--sp-5);align-items:end}
+
+/* 표 */
+table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+th,td{text-align:left;padding:var(--sp-3) var(--sp-4) var(--sp-3) 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--fg-3);font-size:var(--fs-xs);border-bottom-color:var(--line-strong)}
+td:first-child{white-space:nowrap;font-weight:600}
+kbd{font:var(--fs-xs)/1 var(--mono);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:var(--r-sm);padding:3px 6px;background:var(--bg);color:var(--fg)}
+
+/* 연결 상태 */
+.states{display:grid;gap:0;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-top:var(--sp-5)}
+.states div{display:grid;grid-template-columns:140px 1fr;gap:var(--sp-4);padding:var(--sp-4);font-size:var(--fs-sm)}
+.states div+div{border-top:1px solid var(--line)}
+.states b{display:flex;align-items:center;gap:var(--sp-2)}
+.states b::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.s-ok{color:var(--ok)} .s-warn{color:var(--warn)} .s-bad{color:var(--bad)}
+.states span{color:var(--fg-2)}
+
+.note{border-left:2px solid var(--accent);padding:var(--sp-1) 0 var(--sp-1) var(--sp-4);color:var(--fg-2);font-size:var(--fs-sm);margin:var(--sp-5) 0 0}
+
+/* FAQ */
+details{border-bottom:1px solid var(--line)}
+details:first-of-type{border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;padding:var(--sp-4) 0;list-style:none;display:flex;justify-content:space-between;gap:var(--sp-4)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:400 var(--fs-lg)/1 var(--mono);color:var(--fg-3)}
+details[open] summary::after{content:"−"}
+details p{margin:0 0 var(--sp-4);color:var(--fg-2);max-width:38em}
+
+footer{border-top:1px solid var(--line);padding:var(--sp-6) 0 var(--sp-8);font-size:var(--fs-sm);color:var(--fg-3)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-5)}
+footer .wrap>span{margin-right:auto}
+
+@media (max-width:860px){
+  nav.toc{display:none}
+  header.top .btn{margin-left:auto}
+  .facts{grid-template-columns:1fr 1fr}
+  .facts div:nth-child(3){border-left:0;padding-left:0}
+  .facts div:nth-child(n+3){border-top:1px solid var(--line)}
+  section.doc{grid-template-columns:1fr;gap:var(--sp-4);padding:var(--sp-7) 0}
+  section.doc>h2{position:static}
+}
+@media (max-width:560px){
+  :root{--fs-2xl:30px;--fs-lg:18px}
+  .intro{padding:var(--sp-7) 0 var(--sp-6)}
+  .facts{grid-template-columns:1fr}
+  .facts div,.facts div+div{border-left:0;padding-left:0}
+  .facts div+div{border-top:1px solid var(--line)}
+  .pair{grid-template-columns:1fr}
+  .r-phone{max-width:200px}
+  .states div{grid-template-columns:1fr;gap:var(--sp-1)}
+  ol.steps>li{grid-template-columns:32px 1fr}
+  .table-scroll{overflow-x:auto}
+  td:first-child{white-space:normal}
+}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
-<main>
-  <h1>설치 없이,<br>폰이 발표 리모컨이 됩니다.</h1>
-  <p class="lead">PDF를 끌어다 놓고 QR을 한 번 찍으면 끝. 노트, 다음 장, 타이머까지 폰에서 봅니다. 발표 파일은 서버에 올라가지 않습니다.</p>
-  <p>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="22" height="22" onerror="this.remove()">Slide Remote</a>
+    <nav class="toc" aria-label="페이지 목차">
+      <a href="#how">사용법</a><a href="#notes">노트</a><a href="#keys">단축키</a><a href="#env">지원 환경</a><a href="#privacy">보안</a><a href="#faq">FAQ</a>
+    </nav>
     <!-- 배포 후 workers.dev 주소로 교체 (#7) -->
-    <a class="btn" id="open" href="https://github.com/Junseung0526/slide-remote-product#로컬-실행">발표 시작하기</a>
-    <a class="btn ghost" href="https://github.com/Junseung0526/slide-remote-product">GitHub</a>
-  </p>
+    <a class="btn sm" href="https://github.com/Junseung0526/slide-remote-product#로컬-실행">발표 시작</a>
+  </div>
+</header>
 
-  <h2>사용법</h2>
-  <ol class="steps">
-    <li><b>발표 PC에서 사이트를 연다</b>윈도우·맥 어떤 브라우저든 됩니다. 설치할 것은 없습니다.</li>
-    <li><b>PDF를 고른다</b>파워포인트·키노트·구글 슬라이드·한글·Canva 모두 PDF로 내보내면 됩니다. 노트를 보고 싶으면 원본 PPTX도 함께 고르세요.</li>
-    <li><b>"방 만들기"를 누르고 폰으로 QR을 찍는다</b>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 스캐너로 찍으면 리모컨 화면이 열립니다. 연결되면 PC의 QR은 자동으로 사라집니다.</li>
-    <li><b>전체 화면으로 발표한다</b>폰의 ▶ ◀ 버튼으로 넘깁니다. 폰에는 현재 장 노트, 다음 장 미리보기, 경과 시간이 보입니다.</li>
-  </ol>
+<main id="main" class="wrap">
+  <div class="intro">
+    <p class="eyebrow">무료 · 회원가입 없음 · Windows, macOS, iPhone, Android</p>
+    <h1>발표 PC에서 PDF를 열고 QR을 찍으면, 폰이 리모컨이 됩니다.</h1>
+    <p class="lead">폰에는 현재 장 노트, 다음 장 미리보기, 경과 시간이 나옵니다. 발표 파일은 PC 브라우저 안에서만 열리고 서버로 가지 않습니다.</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/Junseung0526/slide-remote-product#로컬-실행">발표 시작하기</a>
+      <a class="link" href="#how">사용법 보기</a>
+    </div>
+  </div>
 
-  <h2>노트를 폰에서 보려면</h2>
-  <table>
-    <tr><th>방법</th><th>하는 법</th></tr>
-    <tr><td>PPTX 함께 고르기</td><td>PDF를 고를 때 원본 .pptx 파일도 같이 선택합니다. 노트는 브라우저 안에서만 읽습니다.</td></tr>
-    <tr><td>노트 페이지 PDF</td><td>파워포인트에서 내보내기 → PDF → 옵션 → "노트 페이지"로 저장합니다. 위쪽 슬라이드는 큰 화면에, 아래쪽 노트는 폰에 나옵니다.</td></tr>
-  </table>
+  <!-- Antigravity(#13): assets/hero.png — 발표 PC 화면과 리모컨 폰이 함께 보이는 실제 사용 장면, 16:9 -->
+  <figure class="shot r-wide">
+    <img src="assets/hero.png" alt="강의실 화면에 슬라이드가 떠 있고, 발표자 손의 폰에 노트와 다음 장이 보이는 모습" onerror="this.remove()">
+    <span class="ph" aria-hidden="true">assets/hero.png · 16:9</span>
+  </figure>
 
-  <h2>단축키 (발표 PC)</h2>
-  <table>
-    <tr><th>키</th><th>동작</th></tr>
-    <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd></td><td>다음 장</td></tr>
-    <tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>이전 장</td></tr>
-    <tr><td><kbd>B</kbd></td><td>화면 가리기(블랙아웃) 켜기/끄기</td></tr>
-  </table>
-  <p>폰 연결이 끊겨도 PC 키보드로는 계속 넘길 수 있습니다. 다시 연결되면 PC의 현재 장으로 맞춰집니다.</p>
+  <dl class="facts">
+    <div><dt>설치 없음</dt><dd>PC는 브라우저, 폰은 카메라만. 학교·행사장 PC처럼 설치 권한이 없어도 됩니다.</dd></div>
+    <div><dt>파일은 PC 안에</dt><dd>PDF와 PPTX는 업로드하지 않습니다. 서버는 장 번호와 작은 미리보기만 전달합니다.</dd></div>
+    <div><dt>노트가 폰에</dt><dd>PPTX를 같이 고르거나, 노트 페이지 PDF를 쓰면 노트가 폰에 뜹니다.</dd></div>
+    <div><dt>끊겨도 계속</dt><dd>와이파이가 끊기면 PC 방향키로 이어서 넘기고, 다시 붙으면 장 번호를 맞춥니다.</dd></div>
+  </dl>
 
-  <h2>지원 환경</h2>
-  <table>
-    <tr><th>역할</th><th>환경</th><th>비고</th></tr>
-    <tr><td>발표 PC</td><td>Windows · macOS · Linux, 최신 Chrome · Edge · Safari · Firefox</td><td></td></tr>
-    <tr><td>리모컨</td><td>iPhone · iPad (Safari, iOS 16.4 이상)</td><td>진동 대신 화면 깜빡임으로 시간 알림</td></tr>
-    <tr><td>리모컨</td><td>Android (Chrome · 삼성 인터넷)</td><td>진동 알림 지원</td></tr>
-  </table>
+  <section class="doc" id="how" aria-labelledby="h-how">
+    <h2 id="h-how">사용법<small>처음 연결까지 30초</small></h2>
+    <div class="body">
+      <ol class="steps">
+        <li><div>
+          <h3>발표 PC에서 사이트를 엽니다</h3>
+          <p>Chrome, Edge, Safari, Firefox 어느 것이든 됩니다. 설치할 것은 없습니다.</p>
+        </div></li>
+        <li><div>
+          <h3>PDF를 끌어다 놓습니다</h3>
+          <p>파워포인트, 키노트, 구글 슬라이드, 한쇼, Canva 모두 PDF로 내보내면 됩니다. 노트도 보려면 원본 .pptx를 같이 고르세요.</p>
+          <!-- Antigravity(#13): screens/01-pdf-drop.png — PC 첫 화면, PDF 끌어다 놓기 영역, 16:10 -->
+          <figure class="shot r-pc" style="margin-top:var(--sp-4)">
+            <img src="assets/screens/01-pdf-drop.png" alt="PC 화면: PDF를 끌어다 놓는 영역과 '파일은 이 PC 밖으로 나가지 않습니다' 문구" loading="lazy" onerror="this.remove()">
+            <span class="ph" aria-hidden="true">assets/screens/01-pdf-drop.png · 16:10</span>
+          </figure>
+        </div></li>
+        <li><div>
+          <h3>"방 만들기"를 누르고 폰으로 QR을 찍습니다</h3>
+          <p>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 스캐너로 찍습니다. 연결되면 PC의 QR은 바로 사라집니다.</p>
+          <figure class="shot r-pc" style="margin-top:var(--sp-4)">
+            <img src="assets/screens/02-qr.png" alt="PC 화면의 QR 코드를 폰 카메라로 찍는 모습" loading="lazy" onerror="this.remove()">
+            <span class="ph" aria-hidden="true">assets/screens/02-qr.png · 16:10</span>
+          </figure>
+          <figure class="shot r-pc" style="margin-top:var(--sp-4)">
+            <img src="assets/screens/03-remote.png" alt="폰 리모컨 화면: 장 번호, 이전·다음 버튼, 노트, 다음 장 미리보기, 타이머, 블랙아웃" loading="lazy" onerror="this.remove()">
+            <span class="ph" aria-hidden="true">assets/screens/03-remote.png · 16:10</span>
+          </figure>
+        </div></li>
+        <li><div>
+          <h3>전체 화면으로 발표합니다</h3>
+          <p>폰의 이전·다음 버튼이나 화면 탭으로 넘깁니다. 화면 왼쪽 1/3을 탭하면 이전 장입니다.</p>
+        </div></li>
+      </ol>
+    </div>
+  </section>
 
-  <h2>개인정보와 보안</h2>
-  <table>
-    <tr><th>항목</th><th>처리</th></tr>
-    <tr><td>발표 파일</td><td>PC 브라우저에서만 열림. 서버로 보내지 않음</td></tr>
-    <tr><td>노트·미리보기</td><td>폰으로 전달만 하고 저장하지 않음</td></tr>
-    <tr><td>접속</td><td>방마다 추측할 수 없는 토큰, 4시간 후 만료. 리모컨은 방당 1대</td></tr>
-    <tr><td>회원가입</td><td>없음</td></tr>
-  </table>
-  <p><a href="https://github.com/Junseung0526/slide-remote-product/blob/main/legal/개인정보처리방침.md">개인정보처리방침</a> · <a href="https://github.com/Junseung0526/slide-remote-product/blob/main/legal/이용약관.md">이용약관</a> · <a href="https://github.com/Junseung0526/slide-remote-product/blob/main/SECURITY.md">보안 정책</a></p>
+  <section class="doc" id="notes" aria-labelledby="h-notes">
+    <h2 id="h-notes">노트를 폰에서 보기<small>둘 중 하나</small></h2>
+    <div class="body">
+      <table>
+        <thead><tr><th scope="col">방법</th><th scope="col">하는 법</th></tr></thead>
+        <tbody>
+          <tr><td>PPTX 같이 고르기</td><td>PDF를 고를 때 원본 .pptx도 함께 선택합니다. 노트는 브라우저 안에서만 읽습니다. 숨긴 슬라이드가 있어 장 수가 다르면 경고가 뜹니다.</td></tr>
+          <tr><td>노트 페이지 PDF</td><td>파워포인트에서 내보내기 → PDF → 옵션 → "노트 페이지"로 저장합니다. 위쪽 슬라이드는 큰 화면에, 아래쪽 노트는 폰에 나옵니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-  <h2>자주 묻는 질문</h2>
-  <details><summary>애니메이션이나 영상도 되나요?</summary><p>PDF로 바꾸면 애니메이션과 영상은 빠집니다. 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요.</p></details>
-  <details><summary>학교·회사 와이파이에서도 되나요?</summary><p>일반 웹사이트와 같은 HTTPS로 연결하므로 대부분 됩니다. 막히면 폰을 모바일 데이터로 바꿔도 PC와 연결됩니다.</p></details>
-  <details><summary>다른 사람이 QR을 찍으면요?</summary><p>연결되면 QR은 화면에서 사라집니다. 새 리모컨이 붙으면 이전 리모컨은 끊기므로, 의심되면 "방 만들기"를 다시 눌러 새 QR로 바꾸세요.</p></details>
-  <details><summary>무료인가요?</summary><p>지금은 무료입니다.</p></details>
+  <section class="doc" id="keys" aria-labelledby="h-keys">
+    <h2 id="h-keys">단축키<small>발표 PC</small></h2>
+    <div class="body">
+      <table>
+        <thead><tr><th scope="col">키</th><th scope="col">동작</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd></td><td>다음 장</td></tr>
+          <tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>이전 장</td></tr>
+          <tr><td><kbd>B</kbd></td><td>화면 가리기(블랙아웃) 켜기·끄기</td></tr>
+        </tbody>
+      </table>
+      <p class="note">시중 USB 클리커도 대부분 PageUp·PageDown 키를 보내므로 그대로 쓸 수 있습니다.</p>
+    </div>
+  </section>
 
-  <footer>Slide Remote · <a href="https://github.com/Junseung0526/slide-remote-product/issues/new/choose">버그 신고·기능 제안</a></footer>
+  <section class="doc" id="offline" aria-labelledby="h-offline">
+    <h2 id="h-offline">연결이 끊기면<small>발표는 멈추지 않습니다</small></h2>
+    <div class="body">
+      <p>폰 화면 맨 위 띠가 연결 상태를 알려 줍니다. 색과 글자를 함께 쓰고, 끊기면 안드로이드는 진동도 한 번 울립니다.</p>
+      <div class="states" role="list">
+        <div role="listitem"><b class="s-ok">연결됨</b><span>누를 때마다 장 번호가 바로 바뀝니다.</span></div>
+        <div role="listitem"><b class="s-warn">재연결 중</b><span>자동으로 다시 붙습니다. 그동안 폰에서 누른 것은 버립니다.</span></div>
+        <div role="listitem"><b class="s-bad">끊김</b><span>PC 키보드(방향키)로 계속 넘기세요. 다시 연결되면 PC의 현재 장에 맞춰집니다.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="env" aria-labelledby="h-env">
+    <h2 id="h-env">지원 환경</h2>
+    <div class="body table-scroll">
+      <table>
+        <thead><tr><th scope="col">역할</th><th scope="col">환경</th><th scope="col">비고</th></tr></thead>
+        <tbody>
+          <tr><td>발표 PC</td><td>Windows · macOS · Linux, 최신 Chrome · Edge · Safari · Firefox</td><td>전체 화면은 버튼 또는 F11</td></tr>
+          <tr><td>리모컨</td><td>iPhone · iPad, Safari (iOS 16.4 이상)</td><td>진동 대신 화면 깜빡임으로 시간 알림</td></tr>
+          <tr><td>리모컨</td><td>Android, Chrome · 삼성 인터넷</td><td>진동 알림, 화면 꺼짐 방지</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc" id="privacy" aria-labelledby="h-privacy">
+    <h2 id="h-privacy">개인정보와 보안</h2>
+    <div class="body">
+      <table>
+        <thead><tr><th scope="col">항목</th><th scope="col">처리</th></tr></thead>
+        <tbody>
+          <tr><td>발표 파일</td><td>PC 브라우저에서만 열립니다. 서버로 보내지 않습니다.</td></tr>
+          <tr><td>노트·미리보기</td><td>폰으로 전달만 하고 저장하지 않습니다.</td></tr>
+          <tr><td>접속</td><td>방마다 추측할 수 없는 토큰, 4시간 뒤 만료. 리모컨은 방당 1대.</td></tr>
+          <tr><td>회원가입</td><td>없습니다.</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:var(--fs-sm)"><a href="https://github.com/Junseung0526/slide-remote-product/blob/main/legal/개인정보처리방침.md">개인정보처리방침</a> · <a href="https://github.com/Junseung0526/slide-remote-product/blob/main/legal/이용약관.md">이용약관</a> · <a href="https://github.com/Junseung0526/slide-remote-product/blob/main/SECURITY.md">보안 정책</a></p>
+    </div>
+  </section>
+
+  <section class="doc" id="faq" aria-labelledby="h-faq">
+    <h2 id="h-faq">자주 묻는 질문</h2>
+    <div class="body">
+      <details><summary>애니메이션이나 영상도 되나요?</summary><p>안 됩니다. PDF로 바꾸면 애니메이션과 영상은 빠집니다. 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요. 영상이 중요한 발표는 원래 프로그램을 쓰는 편이 낫습니다.</p></details>
+      <details><summary>학교·회사 와이파이에서도 되나요?</summary><p>일반 웹사이트와 같은 HTTPS로 연결하므로 대부분 됩니다. 막히면 폰을 모바일 데이터로 바꿔도 PC와 연결됩니다. PC와 폰이 같은 와이파이일 필요는 없습니다.</p></details>
+      <details><summary>다른 사람이 QR을 찍으면요?</summary><p>연결되면 QR은 화면에서 사라집니다. 새 리모컨이 붙으면 이전 리모컨은 끊기므로, 의심되면 "방 만들기"를 다시 눌러 새 QR로 바꾸세요.</p></details>
+      <details><summary>한글(HWP)이나 한쇼 파일도 되나요?</summary><p>PDF로 내보내면 됩니다. 노트는 PPTX와 노트 페이지 PDF에서만 읽습니다.</p></details>
+      <details><summary>무료인가요?</summary><p>지금은 무료입니다.</p></details>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <div class="wrap">
+    <span>Slide Remote</span>
+    <a href="https://github.com/Junseung0526/slide-remote-product">GitHub</a>
+    <a href="https://github.com/Junseung0526/slide-remote-product/issues/new/choose">버그 신고·기능 제안</a>
+  </div>
+</footer>
+</body>
 </html>
