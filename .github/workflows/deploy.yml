@@ -1,0 +1,29 @@
+name: 서비스 배포 (Cloudflare)
+on:
+  workflow_run:
+    workflows: [테스트]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    # 테스트 통과 + 이 저장소 main 푸시 + 배포 켜짐(DEPLOY_ENABLED)일 때만. 포크 PR 코드가 비밀값으로 배포되는 것 방지
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    environment: production
+    defaults: { run: { working-directory: app/worker } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
