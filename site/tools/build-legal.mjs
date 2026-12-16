@@ -224,7 +224,7 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonica
 ${main}
 <footer>
   <div class="wrap">
-    <span>Cue · © 2026 Cue 기여자 · <a href="${GH}/blob/main/LICENSE">GNU AGPL-3.0</a></span>
+    <span>Cue · © 2026 김준승 · <a href="${GH}/blob/main/LICENSE">GNU AGPL-3.0</a></span>
     <a href="${ctx.legal}privacy/"><b>개인정보처리방침</b></a>
     <a href="${ctx.legal}terms/">이용약관</a>
     <a href="${ctx.legal}paid-terms/">유료서비스약관</a>
