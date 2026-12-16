@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 const BASE = process.env.BASE || "http://127.0.0.1:8787";
 const WS = BASE.replace(/^http/, "ws");
 
-const open = (room, role, t) => new Promise((res, rej) => {
-  const ws = new WebSocket(`${WS}/rooms/${room}/ws?role=${role}&t=${t}`);
+const exps = {}; // room -> exp
+const open = (room, role, t, exp = exps[room]) => new Promise((res, rej) => {
+  const ws = new WebSocket(`${WS}/rooms/${room}/ws?role=${role}&t=${t}&exp=${exp}`);
   ws.queue = [];
   ws.addEventListener("message", (e) => ws.queue.push(JSON.parse(e.data)));
   ws.addEventListener("open", () => res(ws));
@@ -14,12 +15,22 @@ const open = (room, role, t) => new Promise((res, rej) => {
 const closed = (ws) => new Promise((res) => ws.addEventListener("close", (e) => res(e.code)));
 const until = async (f, ms = 2000) => { const s = Date.now(); while (Date.now() - s < ms) { const v = f(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const newRoom = async () => (await fetch(`${BASE}/rooms`, { method: "POST" })).json();
+const newRoom = async () => { const r = await (await fetch(`${BASE}/rooms`, { method: "POST" })).json(); exps[r.room] = r.exp; return r; };
 
 test("1. 방 생성: room 16hex, token 128비트(32hex)", async () => {
   const { room, token } = await newRoom();
   assert.match(room, /^[0-9a-f]{16}$/);
   assert.match(token, /^[0-9a-f]{32}$/);
+});
+
+test("10. exp 조작·누락 토큰 401, exp는 약 4시간 뒤", async () => {
+  const { room, token, exp } = await newRoom();
+  assert.ok(Math.abs(exp - (Date.now() / 1000 + 4 * 3600)) < 60);
+  for (const e of [exp + 1000, exp - 1, 1, "", "x"]) {
+    const r = await fetch(`${BASE}/rooms/${room}/ws?role=remote&t=${token}&exp=${e}`);
+    assert.equal(r.status, 401);
+  }
+  assert.equal((await fetch(`${BASE}/rooms/${room}/ws?role=remote&t=${token}`)).status, 401);
 });
 
 test("2. remote next -> screen 수신, screen state -> remote 수신", async () => {
