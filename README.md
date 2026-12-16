@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- 로고는 Antigravity 담당(#13): app/web/assets/logo.png -->
-# Slide Remote
+# Cue
 
 **PDF 끌어다 놓고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다.**
 노트 · 다음 장 · 타이머까지. 발표 파일은 서버에 올라가지 않습니다.
@@ -10,9 +10,9 @@
 ![relay](https://img.shields.io/badge/중계-Cloudflare_Durable_Objects-F38020?logo=cloudflare&logoColor=white)
 ![pdf](https://img.shields.io/badge/렌더-pdf.js-red)
 ![install](https://img.shields.io/badge/설치-필요_없음-brightgreen)
-![ci](https://github.com/Junseung0526/slide-remote-product/actions/workflows/ci.yml/badge.svg)
+![ci](https://github.com/Junseung0526/cue-present/actions/workflows/ci.yml/badge.svg)
 
-[사용법 안내](https://junseung0526.github.io/slide-remote-product/) · [기능](#기능) · [동작 방식](#동작-방식) · [실행](#로컬-실행) · [기획 문서](#기획-문서) · [로드맵](#로드맵) · [보안](SECURITY.md)
+[사용법 안내](https://junseung0526.github.io/cue-present/) · [기능](#기능) · [동작 방식](#동작-방식) · [실행](#로컬-실행) · [기획 문서](#기획-문서) · [로드맵](#로드맵) · [보안](SECURITY.md)
 
 </div>
 
