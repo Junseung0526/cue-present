@@ -10,7 +10,7 @@
     "vendor:check": "node scripts/sync-vendor.mjs --check"
   },
   "devDependencies": {
-    "jszip": "3.10.1",
+    "jszip": "3.10.2",
     "pdfjs-dist": "4.10.38",
     "qrcode-generator": "1.4.4",
     "wrangler": "^4"
