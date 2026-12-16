@@ -176,6 +176,7 @@ footer a:hover{color:var(--fg)}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
+<link rel="stylesheet" href="assets/story.css">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -183,169 +184,301 @@ footer a:hover{color:var(--fg)}
   <div class="wrap">
     <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="페이지 목차">
-      <a href="#how">사용법</a><a href="#notes">노트</a><a href="#keys">단축키</a><a href="#env">지원 환경</a><a href="#privacy">보안</a><a href="#self-host">직접 설치</a><a href="#faq">FAQ</a>
+      <a href="#story">발표 흐름</a><a href="#privacy">보안</a><a href="#use">쓰는 자리</a><a href="#how">사용법</a><a href="#env">지원 환경</a><a href="#faq">FAQ</a>
     </nav>
     <a class="btn sm" href="https://cue.cue-present.workers.dev/">발표 시작</a>
   </div>
+  <div class="readbar" aria-hidden="true"><i></i></div>
 </header>
 
-<main id="main" class="wrap">
-  <div class="intro">
-    <p class="eyebrow">무료 · 회원가입 없음 · Windows, macOS, iPhone, Android</p>
-    <h1>발표 PC에서 PDF를 열고 QR을 찍으면, 폰이 리모컨이 됩니다.</h1>
-    <p class="lead">폰에는 현재 장 노트, 다음 장 미리보기, 경과 시간이 나옵니다. 발표 파일은 PC 브라우저 안에서만 열리고 서버로 가지 않습니다.</p>
-    <div class="actions">
-      <a class="btn" href="https://cue.cue-present.workers.dev/">발표 시작하기</a>
-      <a class="link" href="#how">사용법 보기</a>
-    </div>
-  </div>
-
-  <figure class="shot r-pc hero">
-    <video id="promo" src="assets/promo.mp4" poster="assets/hero.png" muted autoplay loop playsinline preload="metadata"
-      aria-label="PDF를 끌어다 놓고, QR을 폰으로 찍고, 폰에서 노트와 다음 장을 보며 장을 넘기는 14초 시연"></video>
-    <button class="vid-toggle" type="button" id="promo-toggle" aria-controls="promo">일시정지</button>
-  </figure>
-
-  <dl class="facts">
-    <div><dt>설치 없음</dt><dd>PC는 브라우저, 폰은 카메라만. 학교·행사장 PC처럼 설치 권한이 없어도 됩니다.</dd></div>
-    <div><dt>파일은 PC 안에</dt><dd>PDF와 PPTX는 업로드하지 않습니다. 서버는 장 번호와 작은 미리보기만 전달합니다.</dd></div>
-    <div><dt>노트가 폰에</dt><dd>PPTX를 같이 고르거나, 노트 페이지 PDF를 쓰면 노트가 폰에 뜹니다.</dd></div>
-    <div><dt>끊겨도 계속</dt><dd>와이파이가 끊기면 PC 방향키로 이어서 넘기고, 다시 붙으면 장 번호를 맞춥니다.</dd></div>
-  </dl>
-
-  <section class="doc" id="how" aria-labelledby="h-how">
-    <h2 id="h-how">사용법<small>처음 연결까지 30초</small></h2>
-    <div class="body">
-      <ol class="steps">
-        <li><div>
-          <h3>발표 PC에서 사이트를 엽니다</h3>
-          <p>Chrome, Edge, Safari, Firefox 어느 것이든 됩니다. 설치할 것은 없습니다.</p>
-        </div></li>
-        <li><div>
-          <h3>PDF를 끌어다 놓습니다</h3>
-          <p>먼저 발표 파일을 PDF로 저장하세요.<br>
-          파워포인트: 파일 → 내보내기 → PDF/XPS 문서 만들기<br>
-          키노트: 파일 → 내보내기 → PDF<br>
-          구글 슬라이드: 파일 → 다운로드 → PDF 문서(.pdf)<br>
-          한쇼: 파일 → PDF로 저장하기<br>
-          Canva: 공유 → 다운로드 → 파일 형식 PDF<br>
-          노트도 보려면 원본 .pptx를 같이 고르세요.</p>
-        </div></li>
-        <li><div>
-          <h3>뜨는 QR을 폰으로 찍습니다</h3>
-          <p>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 스캐너로 찍습니다. 연결되면 PC의 QR은 바로 사라집니다.</p>
-          <figure class="shot r-pc" style="margin-top:var(--sp-4)">
-            <img src="assets/screens/02-qr.png" alt="PC 화면의 QR 코드를 폰 카메라로 찍는 모습" loading="lazy" onerror="this.remove()">
-            <span class="ph" aria-hidden="true">assets/screens/02-qr.png · 16:10</span>
-          </figure>
-          <figure class="shot r-pc" style="margin-top:var(--sp-4)">
-            <img src="assets/screens/03-remote.png" alt="폰 리모컨 화면: 장 번호, 이전·다음 버튼, 노트, 다음 장 미리보기, 타이머, 블랙아웃" loading="lazy" onerror="this.remove()">
-            <span class="ph" aria-hidden="true">assets/screens/03-remote.png · 16:10</span>
-          </figure>
-        </div></li>
-        <li><div>
-          <h3>전체 화면으로 발표합니다</h3>
-          <p>폰의 이전·다음 버튼으로 넘깁니다. PC 방향키로도 넘길 수 있습니다.</p>
-        </div></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="doc" id="notes" aria-labelledby="h-notes">
-    <h2 id="h-notes">노트를 폰에서 보기<small>둘 중 하나</small></h2>
-    <div class="body">
-      <table>
-        <thead><tr><th scope="col">방법</th><th scope="col">하는 법</th></tr></thead>
-        <tbody>
-          <tr><td>PPTX 같이 고르기</td><td>PDF를 고를 때 원본 .pptx도 함께 선택합니다. 노트는 브라우저 안에서만 읽습니다. 숨긴 슬라이드가 있어 장 수가 다르면 경고가 뜹니다.</td></tr>
-          <tr><td>노트 페이지 PDF</td><td>Windows 파워포인트에서 파일 → 내보내기 → PDF/XPS 문서 만들기 → 옵션 → 게시 대상 "슬라이드 노트"로 저장합니다(Mac 파워포인트는 노트를 넣은 PDF를 만들 수 없어 .pptx를 같이 고르세요). 위쪽 슬라이드는 큰 화면에, 아래쪽 노트는 폰에 나옵니다.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="doc" id="keys" aria-labelledby="h-keys">
-    <h2 id="h-keys">단축키<small>발표 PC</small></h2>
-    <div class="body">
-      <table>
-        <thead><tr><th scope="col">키</th><th scope="col">동작</th></tr></thead>
-        <tbody>
-          <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd></td><td>다음 장</td></tr>
-          <tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>이전 장</td></tr>
-          <tr><td><kbd>B</kbd></td><td>화면 가리기(블랙아웃) 켜기·끄기</td></tr>
-        </tbody>
-      </table>
-      <p class="note">시중 USB 클리커도 대부분 PageUp·PageDown 키를 보내므로 그대로 쓸 수 있습니다.</p>
-    </div>
-  </section>
-
-  <section class="doc" id="offline" aria-labelledby="h-offline">
-    <h2 id="h-offline">연결이 끊기면<small>발표는 멈추지 않습니다</small></h2>
-    <div class="body">
-      <p>폰 화면 맨 위 띠가 연결 상태를 알려 줍니다. 색과 글자를 함께 씁니다.</p>
-      <div class="states" role="list">
-        <div role="listitem"><b class="s-ok">연결됨</b><span>누를 때마다 장 번호가 바로 바뀝니다.</span></div>
-        <div role="listitem"><b class="s-warn">재연결 중</b><span>자동으로 다시 붙습니다. 그동안 폰에서 누른 것은 버립니다.</span></div>
-        <div role="listitem"><b class="s-bad">끊김</b><span>PC 키보드(방향키)로 계속 넘기세요. 다시 연결되면 PC의 현재 장에 맞춰집니다.</span></div>
+<main id="main">
+  <div class="wrap">
+    <div class="intro">
+      <p class="eyebrow">무료, 회원가입 없음. Windows, macOS, iPhone, Android</p>
+      <h1><mark class="hl">폰에서 누르면</mark>, 발표 화면이 넘어갑니다.</h1>
+      <p class="lead">발표 PC 브라우저에서 PDF를 열고 QR을 한 번 찍으면 폰이 리모컨이 됩니다. 폰에는 노트, 다음 장, 남은 시간이 나옵니다. 발표 파일은 서버로 가지 않습니다.</p>
+      <div class="actions">
+        <a class="btn" href="https://cue.cue-present.workers.dev/">발표 시작하기</a>
+        <a class="link" href="#story">한 번의 발표를 따라가 보기</a>
       </div>
     </div>
+
+    <dl class="facts">
+      <div><dt>설치 없음</dt><dd>PC는 브라우저, 폰은 카메라만. 학교·행사장 PC처럼 설치 권한이 없어도 됩니다.</dd></div>
+      <div><dt>파일은 PC 안에</dt><dd>PDF와 PPTX는 업로드하지 않습니다. 서버는 장 번호와 작은 미리보기만 전달합니다.</dd></div>
+      <div><dt>노트가 폰에</dt><dd>PPTX를 같이 고르거나, 노트 페이지 PDF를 쓰면 노트가 폰에 뜹니다.</dd></div>
+      <div><dt>끊겨도 계속</dt><dd>와이파이가 끊기면 PC 방향키로 이어서 넘기고, 다시 붙으면 장 번호를 맞춥니다.</dd></div>
+    </dl>
+  </div>
+
+  <!-- 대표 연출: 고정 무대. 글(.beat)은 실제 텍스트이고, 무대는 그 글을 그림으로 보여 주는 장식이다 -->
+  <section class="story" id="story" aria-labelledby="h-story">
+    <h2 id="h-story" class="wrap story-h">발표 한 번, 처음부터 끝까지</h2>
+    <div class="stage" aria-hidden="true" data-s="4">
+      <div class="caption"><span class="cn"></span><b class="ct"></b><span class="cp"></span><span class="cnext"></span></div>
+      <div class="devices">
+        <div class="pc">
+          <div class="pc-bar"><i></i><i></i><i></i><span>cue.cue-present.workers.dev</span></div>
+          <div class="pc-scr">
+            <div class="home">
+              <div class="h-bar"><img src="assets/logo.svg" alt="" width="24" height="24">Cue</div>
+              <div class="h-body">
+                <span class="h-step">01</span>
+                <b class="h-t">PDF 고르기</b>
+                <span class="h-l">발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨입니다.</span>
+                <div class="h-drop"><b>PDF를 끌어다 놓거나 선택</b><span>노트용 .pptx도 함께 고를 수 있습니다.</span><span class="h-btn">파일 고르기</span></div>
+              </div>
+              <div class="file"><span>PDF</span>발표.pdf</div>
+            </div>
+            <div class="slides">
+              <img src="assets/story/slide-1.webp" alt="" loading="lazy" data-p="1">
+              <img src="assets/story/slide-2.webp" alt="" loading="lazy" data-p="2">
+              <img src="assets/story/slide-3.webp" alt="" loading="lazy" data-p="3">
+              <img src="assets/story/slide-4.webp" alt="" loading="lazy" data-p="4">
+              <img src="assets/story/slide-5.webp" alt="" loading="lazy" data-p="5">
+              <img src="assets/story/slide-6.webp" alt="" loading="lazy" data-p="6">
+            </div>
+            <div class="blk"><span>화면 가림</span></div>
+            <div class="qr-card"><span class="h-step">02</span><b>폰으로 찍기</b><img src="assets/story/qr-app.png" alt="" loading="lazy"><span class="wait"><i></i>폰 기다리는 중</span></div>
+            <div class="key"><kbd>→</kbd><span>클리커·방향키로 넘김</span></div>
+            <div class="dlg d-notes"><b>장별 노트 확인</b><span class="sub">노트가 있는 장 6 / 6</span>
+              <ol><li>1장: 지금 폰에 보이는 이 글이 발표자 노트예요.</li><li>2장: 교탁 앞 노트북에서 떨어져 걸어 다니면서도 폰으로 슬라이드를 넘길 수 있어요.</li><li>3장: 원본 PPTX의 발표자 노트가 폰 화면에만 나타납니다.</li><li>4장: 청중의 시선을 모으고 싶을 때 화면 가리기를 눌러 보세요.</li><li>5장: 첫 장을 넘기는 순간 타이머가 흐르기 시작합니다.</li><li>6장: 1분 체험을 모두 마쳤습니다.</li></ol>
+            </div>
+            <div class="dlg d-sum"><b>장별 시간 요약</b><span class="sub">총 시간 04:22</span>
+              <table><tr><th>장</th><th>시간</th></tr><tr><td>1장</td><td>00:38</td></tr><tr><td>2장</td><td>00:43</td></tr><tr><td>3장</td><td>00:44</td></tr><tr><td>4장</td><td>00:47</td></tr><tr><td>5장</td><td>00:38</td></tr><tr><td>6장</td><td>00:52</td></tr><tr><td>합계</td><td>04:22</td></tr></table>
+              <span class="csv">CSV 내려받기</span>
+            </div>
+          </div>
+          <div class="pc-foot"></div>
+        </div>
+
+        <div class="wire"><i></i></div>
+
+        <div class="phone"><svg class="ann" viewBox="0 0 220 70" aria-hidden="true"><path pathLength="1" d="M40 10 C95 0 190 4 210 28 C222 46 182 64 110 64 C46 64 6 54 10 36 C13 20 44 11 78 9"/></svg><span class="ann-l">여기를 누르세요</span><div class="ph-scr">
+          <div class="cam"><div class="vf"><img src="assets/story/qr-app.png" alt="" loading="lazy"></div><span class="cam-l">카메라</span></div>
+          <div class="rm">
+            <div class="r-top"><b class="r-st"><span class="pn">1</span><span class="pt"> / 6</span></b><span class="r-end"></span><span class="r-bk">화면 가리기</span></div>
+            <div class="r-pg"><i></i></div>
+            <div class="r-tm"><span class="r-el">00:00</span><span class="r-tb"><span class="r-rem">남음 5:00</span><span class="r-pace">진도 알맞음</span></span><span class="r-conn"><i></i><span class="r-cs">연결됨</span></span></div>
+            <p class="r-ended">발표가 끝났어요. 수고하셨어요</p>
+            <p class="r-notes"></p>
+            <div class="r-sheet">
+              <div class="r-nx"><img class="r-th" src="assets/story/slide-2.webp" alt="" loading="lazy"><span><small class="r-nl">다음 장 2 / 6</small><b class="r-nt">폰으로 넘기기</b></span><span class="r-last">마지막 장</span></div>
+              <div class="r-tools"><span>장 목록</span><span>작게</span><span>크게</span><span>더보기</span></div>
+              <span class="r-prev">이전</span>
+              <span class="r-next">다음</span>
+            </div>
+            <span class="thumb"></span>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <ol class="beats">
+      <li class="beat" data-s="1"><div class="cap"><h3>PDF를 <mark class="hl">끌어다 놓습니다</mark></h3><p>발표 PC에서 Cue를 열고 PDF를 브라우저 창에 놓습니다. 노트가 필요하면 원본 .pptx도 같이 놓습니다.</p></div></li>
+      <li class="beat" data-s="2"><div class="cap"><h3>QR이 <mark class="hl">바로</mark> 뜹니다</h3><p>방 만들기 버튼은 없습니다. PDF가 열리면 연결용 QR이 곧장 화면에 나옵니다.</p></div></li>
+      <li class="beat" data-s="3"><div class="cap"><h3><mark class="hl">앱 설치 없이</mark> 카메라로 찍어 연결합니다</h3><p>앱을 깔 필요 없이 기본 카메라로 찍습니다. 폰에 "연결됨"이 뜨면 PC의 QR은 사라집니다.</p></div></li>
+      <li class="beat" data-s="4"><div class="cap"><h3><mark class="hl">폰에서 누르면</mark>, 발표 화면이 넘어갑니다</h3><p>교탁에서 떨어져 걸어 다니면서 넘깁니다. 장 번호는 PC와 폰이 늘 같습니다.</p></div></li>
+      <li class="beat" data-s="5"><div class="cap"><h3>노트와 다음 장은 <mark class="hl">폰에만</mark> 보입니다</h3><p>청중 화면에는 슬라이드만 나옵니다. 내 폰에는 이 장의 노트와 다음 장 미리보기가 뜹니다.</p></div></li>
+      <li class="beat" data-s="6"><div class="cap"><h3>잠깐 <mark class="hl">화면을 가립니다</mark></h3><p>질문을 받을 때는 폰의 화면 가리기를 누릅니다. 청중 화면이 검게 바뀌고, 다시 누르면 돌아옵니다.</p></div></li>
+      <li class="beat" data-s="7"><div class="cap"><h3><mark class="hl">남은 시간</mark>과 진도를 봅니다</h3><p>첫 장을 넘기면 타이머가 흐릅니다. 발표 시간을 정해 두면 남은 시간과 빠름·늦음이 나옵니다.</p></div></li>
+      <li class="beat" data-s="8"><div class="cap"><h3><mark class="hl">클리커와 키보드</mark>도 그대로 됩니다</h3><p>PC의 방향키, 스페이스, USB 클리커로 넘겨도 폰이 같은 장을 따라옵니다.</p></div></li>
+      <li class="beat" data-s="9"><div class="cap"><h3>PPTX 노트는 <mark class="hl">브라우저가</mark> 읽습니다</h3><p>원본 .pptx에서 장별 노트를 뽑아 확인합니다. 장 수가 PDF와 다르면 미리 경고합니다.</p></div></li>
+      <li class="beat" data-s="10"><div class="cap"><h3>끝내면 <mark class="hl">장별 시간</mark>이 남습니다</h3><p>폰이나 PC에서 발표를 끝내면 연결이 닫히고 장별 시간 요약이 나옵니다. CSV로 내려받을 수 있습니다.</p></div></li>
+    </ol>
   </section>
 
-  <section class="doc" id="env" aria-labelledby="h-env">
-    <h2 id="h-env">지원 환경</h2>
-    <div class="body table-scroll">
-      <table>
-        <thead><tr><th scope="col">역할</th><th scope="col">환경</th><th scope="col">비고</th></tr></thead>
-        <tbody>
-          <tr><td>발표 PC</td><td>Windows · macOS · Linux, 최신 Chrome · Edge · Safari · Firefox</td><td>전체 화면은 버튼 또는 F11</td></tr>
-          <tr><td>리모컨</td><td>iPhone · iPad, Safari (iOS 16.4 이상)</td><td>진동 대신 화면 깜빡임으로 시간 알림</td></tr>
-          <tr><td>리모컨</td><td>Android, Chrome · 삼성 인터넷</td><td>진동 알림, 화면 꺼짐 방지</td></tr>
-        </tbody>
-      </table>
+  <section class="nums" aria-labelledby="h-nums">
+    <div class="wrap">
+      <h2 id="h-nums" class="sr">숫자로 보는 Cue</h2>
+      <dl>
+        <div><dt><b class="count" data-from="3">0</b>개</dt><dd>발표 PC와 폰에 설치할 프로그램</dd></div>
+        <div><dt><b class="count" data-from="24">0</b>MB</dt><dd>서버로 올라가는 발표 파일</dd></div>
+        <div><dt><b class="count" data-from="0">4</b>시간</dt><dd>지나면 연결 링크가 저절로 만료</dd></div>
+      </dl>
     </div>
   </section>
 
-  <section class="doc" id="privacy" aria-labelledby="h-privacy">
-    <h2 id="h-privacy">개인정보와 보안</h2>
-    <div class="body">
-      <table>
-        <thead><tr><th scope="col">항목</th><th scope="col">처리</th></tr></thead>
-        <tbody>
-          <tr><td>발표 파일</td><td>PC 브라우저에서만 열립니다. 서버로 보내지 않습니다.</td></tr>
-          <tr><td>노트·미리보기</td><td>폰으로 전달만 하고 저장하지 않습니다.</td></tr>
-          <tr><td>접속</td><td>방마다 추측할 수 없는 토큰, 4시간 뒤 만료. 리모컨은 방당 1대.</td></tr>
-          <tr><td>회원가입</td><td>없습니다.</td></tr>
-          <tr><td>접속 기록</td><td>운영자는 따로 남기지 않습니다. Cloudflare 기본 로그는 그 회사 정책을 따릅니다.</td></tr>
-        </tbody>
-      </table>
-      <p style="font-size:var(--fs-sm)"><a href="legal/privacy/">개인정보처리방침</a> · <a href="legal/terms/">이용약관</a> · <a href="legal/security/">보안 정책</a></p>
+  <section class="try" id="try" aria-labelledby="h-try">
+    <div class="wrap">
+      <h2 id="h-try">직접 눌러 보세요</h2>
+      <p>폰의 다음·이전·화면 가리기를 누르거나, 이 영역에서 방향키와 B 키를 눌러 보세요. 누르는 순간 발표 화면이 따라 넘어가고, 타이머가 흐르기 시작합니다.</p>
     </div>
+    <div class="stage try" id="try-stage"></div>
+    <p id="try-live" class="sr" aria-live="polite"></p>
   </section>
 
-  <section class="doc" id="self-host" aria-labelledby="h-self">
-    <h2 id="h-self">내 계정에 설치<small>Cloudflare 무료 플랜</small></h2>
-    <div class="body">
-      <p>Cue는 오픈소스(AGPL-3.0)입니다. 회사·학교 안에서만 쓰고 싶다면 내 Cloudflare 계정에 그대로 설치할 수 있습니다.</p>
-      <a class="btn ghost" href="https://deploy.workers.cloudflare.com/?url=https://github.com/Junseung0526/cue-present/tree/main/app">Cloudflare에 배포</a>
-      <ol class="plain">
-        <li>버튼을 누르고 Cloudflare에 로그인합니다. 저장소가 내 GitHub에 복사되고 Worker가 만들어집니다.</li>
-        <li><code>SECRET</code> 칸에 아래 명령의 결과를 붙여 넣습니다. 32자보다 짧으면 서버가 요청을 거부합니다.<pre><code>openssl rand -hex 32</code></pre></li>
-        <li>배포가 끝나면 <code>https://&lt;이름&gt;.&lt;계정&gt;.workers.dev</code>가 내 Cue 주소입니다.</li>
-      </ol>
-      <p style="font-size:var(--fs-sm);color:var(--fg-3)">로컬 개발과 테스트 방법은 <a href="https://github.com/Junseung0526/cue-present#자기-계정에-설치">README</a>에 있습니다.</p>
-    </div>
-  </section>
+  <div class="wrap">
+    <!-- 파일이 서버로 안 가는 장면 -->
+    <section class="flow" aria-labelledby="h-flow">
+      <h2 id="h-flow">발표 파일은 <mark class="hl sv warm">이 PC를 떠나지 않습니다</mark></h2>
+      <p class="flow-l">PDF는 PC 브라우저 안에서만 열립니다. 서버를 오가는 것은 장 번호 같은 작은 신호뿐이고, 서버는 그것도 저장하지 않습니다.</p>
+      <div class="lanes">
+        <div class="node n-pc"><b>발표 PC 브라우저</b><span class="doc-chip">발표.pdf</span><span class="doc-chip">발표.pptx</span><small>여기서만 열림</small></div>
+        <div class="lane">
+          <span class="pkt rv">3 / 6</span>
+          <span class="pkt rv">노트 글자</span>
+          <span class="pkt rv">작은 미리보기</span>
+          <span class="pkt no rv"><s>PDF 파일</s> 보내지 않음</span>
+        </div>
+        <div class="node n-srv"><b>중계 서버</b><small>전달만, 저장 안 함</small></div>
+        <div class="lane"><span class="pkt rv">3 / 6</span><span class="pkt rv">다음</span></div>
+        <div class="node n-ph"><b>내 폰</b><small>노트·다음 장 표시</small></div>
+      </div>
+    </section>
 
-  <section class="doc" id="faq" aria-labelledby="h-faq">
-    <h2 id="h-faq">자주 묻는 질문</h2>
-    <div class="body">
-      <details><summary>애니메이션이나 영상도 되나요?</summary><p>안 됩니다. PDF로 바꾸면 애니메이션과 영상은 빠집니다. 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요. 영상이 중요한 발표는 원래 프로그램을 쓰는 편이 낫습니다.</p></details>
-      <details><summary>학교·회사 와이파이에서도 되나요?</summary><p>일반 웹사이트와 같은 HTTPS로 연결하므로 대부분 됩니다. 막히면 폰을 모바일 데이터로 바꿔도 PC와 연결됩니다. PC와 폰이 같은 와이파이일 필요는 없습니다.</p></details>
-      <details><summary>다른 사람이 QR을 찍으면요?</summary><p>리모컨은 처음 연결한 폰 하나에만 묶여서, 다른 사람이 같은 QR을 찍어도 연결되지 않습니다. 폰을 바꾸려면 발표 PC에서 "QR 다시 보기"를 누르세요.</p></details>
-      <details><summary>한글(HWP)이나 한쇼 파일도 되나요?</summary><p>PDF로 내보내면 됩니다. 노트는 PPTX와 노트 페이지 PDF에서만 읽습니다.</p></details>
-      <details><summary>무료인가요?</summary><p>지금은 무료입니다. 소스가 공개되어 있어 내 계정에 직접 설치해 쓸 수도 있습니다.</p></details>
-    </div>
-  </section>
+    <section class="doc" id="privacy" aria-labelledby="h-privacy">
+      <h2 id="h-privacy">개인정보와 보안</h2>
+      <div class="body">
+        <table>
+          <thead><tr><th scope="col">항목</th><th scope="col">처리</th></tr></thead>
+          <tbody>
+            <tr><td>발표 파일</td><td>PC 브라우저에서만 열립니다. 서버로 보내지 않습니다.</td></tr>
+            <tr><td>노트·미리보기</td><td>폰으로 전달만 하고 저장하지 않습니다.</td></tr>
+            <tr><td>접속</td><td>방마다 추측할 수 없는 토큰, 4시간 뒤 만료. 리모컨은 방당 1대.</td></tr>
+            <tr><td>회원가입</td><td>없습니다.</td></tr>
+            <tr><td>접속 기록</td><td>운영자는 따로 남기지 않습니다. Cloudflare 기본 로그는 그 회사 정책을 따릅니다.</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:var(--fs-sm)"><a href="legal/privacy/">개인정보처리방침</a> · <a href="legal/terms/">이용약관</a> · <a href="legal/security/">보안 정책</a></p>
+      </div>
+    </section>
+    <section class="use" id="use" aria-labelledby="h-use">
+      <h2 id="h-use">이런 자리에서 씁니다</h2>
+      <div class="use-grid">
+        <div class="rv"><h3>수업</h3><p>강의실 뒤쪽까지 걸어가며 넘깁니다. 판서할 순서나 질문할 거리를 노트에 적어 두면 폰에서 바로 봅니다.</p></div>
+        <div class="rv"><h3>학회</h3><p>남의 노트북이라 설치 권한이 없어도 됩니다. 발표 시간을 넣어 두면 남은 시간과 진도가 보여 시간을 넘기지 않습니다.</p></div>
+        <div class="rv"><h3>사내 발표</h3><p>회의실 PC에 파일을 올리지 않아도 됩니다. 자료가 외부 서버로 나가지 않아 보안 규정이 까다로운 곳에서도 쓸 수 있습니다.</p></div>
+      </div>
+    </section>
+
+    <section class="doc" id="how" aria-labelledby="h-how">
+      <h2 id="h-how">사용법<small>처음 연결까지 30초</small></h2>
+      <div class="body">
+      <figure class="shot r-pc hero">
+        <video id="promo" src="assets/promo.mp4" poster="assets/hero.png" muted autoplay loop playsinline preload="none"
+          aria-label="PDF를 끌어다 놓고, QR을 폰으로 찍고, 폰에서 노트와 다음 장을 보며 장을 넘기는 14초 시연"></video>
+        <button class="vid-toggle" type="button" id="promo-toggle" aria-controls="promo">일시정지</button>
+      </figure>
+      <figcaption>실제 화면 14초 시연</figcaption>
+        <ol class="steps">
+          <li><div>
+            <h3>발표 PC에서 사이트를 엽니다</h3>
+            <p>Chrome, Edge, Safari, Firefox 어느 것이든 됩니다. 설치할 것은 없습니다.</p>
+          </div></li>
+          <li><div>
+            <h3>PDF를 끌어다 놓습니다</h3>
+            <p>먼저 발표 파일을 PDF로 저장하세요.<br>
+            파워포인트: 파일 → 내보내기 → PDF/XPS 문서 만들기<br>
+            키노트: 파일 → 내보내기 → PDF<br>
+            구글 슬라이드: 파일 → 다운로드 → PDF 문서(.pdf)<br>
+            한쇼: 파일 → PDF로 저장하기<br>
+            Canva: 공유 → 다운로드 → 파일 형식 PDF<br>
+            노트도 보려면 원본 .pptx를 같이 고르세요.</p>
+          </div></li>
+          <li><div>
+            <h3>뜨는 QR을 폰으로 찍습니다</h3>
+            <p>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 스캐너로 찍습니다. 연결되면 PC의 QR은 바로 사라집니다.</p>
+            <figure class="shot r-pc" style="margin-top:var(--sp-4)">
+              <img src="assets/screens/02-qr.png" alt="PC 화면의 QR 코드를 폰 카메라로 찍는 모습" loading="lazy" onerror="this.remove()">
+              <span class="ph" aria-hidden="true">assets/screens/02-qr.png · 16:10</span>
+            </figure>
+            <figure class="shot r-pc" style="margin-top:var(--sp-4)">
+              <img src="assets/screens/03-remote.png" alt="폰 리모컨 화면: 장 번호, 이전·다음 버튼, 노트, 다음 장 미리보기, 타이머, 블랙아웃" loading="lazy" onerror="this.remove()">
+              <span class="ph" aria-hidden="true">assets/screens/03-remote.png · 16:10</span>
+            </figure>
+          </div></li>
+          <li><div>
+            <h3>전체 화면으로 발표합니다</h3>
+            <p>폰의 이전·다음 버튼으로 넘깁니다. PC 방향키로도 넘길 수 있습니다.</p>
+          </div></li>
+        </ol>
+      </div>
+    </section>
+    <section class="doc" id="notes" aria-labelledby="h-notes">
+      <h2 id="h-notes">노트를 폰에서 보기<small>둘 중 하나</small></h2>
+      <div class="body">
+        <table>
+          <thead><tr><th scope="col">방법</th><th scope="col">하는 법</th></tr></thead>
+          <tbody>
+            <tr><td>PPTX 같이 고르기</td><td>PDF를 고를 때 원본 .pptx도 함께 선택합니다. 노트는 브라우저 안에서만 읽습니다. 숨긴 슬라이드가 있어 장 수가 다르면 경고가 뜹니다.</td></tr>
+            <tr><td>노트 페이지 PDF</td><td>Windows 파워포인트에서 파일 → 내보내기 → PDF/XPS 문서 만들기 → 옵션 → 게시 대상 "슬라이드 노트"로 저장합니다(Mac 파워포인트는 노트를 넣은 PDF를 만들 수 없어 .pptx를 같이 고르세요). 위쪽 슬라이드는 큰 화면에, 아래쪽 노트는 폰에 나옵니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="doc" id="keys" aria-labelledby="h-keys">
+      <h2 id="h-keys">단축키<small>발표 PC</small></h2>
+      <div class="body">
+        <table>
+          <thead><tr><th scope="col">키</th><th scope="col">동작</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd></td><td>다음 장</td></tr>
+            <tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>이전 장</td></tr>
+            <tr><td><kbd>B</kbd></td><td>화면 가리기(블랙아웃) 켜기·끄기</td></tr>
+          </tbody>
+        </table>
+        <p class="note">시중 USB 클리커도 대부분 PageUp·PageDown 키를 보내므로 그대로 쓸 수 있습니다.</p>
+      </div>
+    </section>
+    <section class="doc" id="offline" aria-labelledby="h-offline">
+      <h2 id="h-offline">연결이 끊기면<small>발표는 멈추지 않습니다</small></h2>
+      <div class="body">
+        <p>폰 화면 맨 위 띠가 연결 상태를 알려 줍니다. 색과 글자를 함께 씁니다.</p>
+        <div class="states" role="list">
+          <div role="listitem"><b class="s-ok">연결됨</b><span>누를 때마다 장 번호가 바로 바뀝니다.</span></div>
+          <div role="listitem"><b class="s-warn">재연결 중</b><span>자동으로 다시 붙습니다. 그동안 폰에서 누른 것은 버립니다.</span></div>
+          <div role="listitem"><b class="s-bad">끊김</b><span>PC 키보드(방향키)로 계속 넘기세요. 다시 연결되면 PC의 현재 장에 맞춰집니다.</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="doc" id="env" aria-labelledby="h-env">
+      <h2 id="h-env">지원 환경</h2>
+      <div class="body table-scroll">
+        <table>
+          <thead><tr><th scope="col">역할</th><th scope="col">환경</th><th scope="col">비고</th></tr></thead>
+          <tbody>
+            <tr><td>발표 PC</td><td>Windows · macOS · Linux, 최신 Chrome · Edge · Safari · Firefox</td><td>전체 화면은 버튼 또는 F11</td></tr>
+            <tr><td>리모컨</td><td>iPhone · iPad, Safari (iOS 16.4 이상)</td><td>진동 대신 화면 깜빡임으로 시간 알림</td></tr>
+            <tr><td>리모컨</td><td>Android, Chrome · 삼성 인터넷</td><td>진동 알림, 화면 꺼짐 방지</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="doc" id="self-host" aria-labelledby="h-self">
+      <h2 id="h-self">내 계정에 설치<small>Cloudflare 무료 플랜</small></h2>
+      <div class="body">
+        <p>Cue는 오픈소스(AGPL-3.0)입니다. 회사·학교 안에서만 쓰고 싶다면 내 Cloudflare 계정에 그대로 설치할 수 있습니다.</p>
+        <a class="btn ghost" href="https://deploy.workers.cloudflare.com/?url=https://github.com/Junseung0526/cue-present/tree/main/app">Cloudflare에 배포</a>
+        <ol class="plain">
+          <li>버튼을 누르고 Cloudflare에 로그인합니다. 저장소가 내 GitHub에 복사되고 Worker가 만들어집니다.</li>
+          <li><code>SECRET</code> 칸에 아래 명령의 결과를 붙여 넣습니다. 32자보다 짧으면 서버가 요청을 거부합니다.<pre><code>openssl rand -hex 32</code></pre></li>
+          <li>배포가 끝나면 <code>https://&lt;이름&gt;.&lt;계정&gt;.workers.dev</code>가 내 Cue 주소입니다.</li>
+        </ol>
+        <p style="font-size:var(--fs-sm);color:var(--fg-3)">로컬 개발과 테스트 방법은 <a href="https://github.com/Junseung0526/cue-present#자기-계정에-설치">README</a>에 있습니다.</p>
+      </div>
+    </section>
+    <section class="doc" id="faq" aria-labelledby="h-faq">
+      <h2 id="h-faq">자주 묻는 질문</h2>
+      <div class="body">
+        <details><summary>애니메이션이나 영상도 되나요?</summary><p>안 됩니다. PDF로 바꾸면 애니메이션과 영상은 빠집니다. 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요. 영상이 중요한 발표는 원래 프로그램을 쓰는 편이 낫습니다.</p></details>
+        <details><summary>학교·회사 와이파이에서도 되나요?</summary><p>일반 웹사이트와 같은 HTTPS로 연결하므로 대부분 됩니다. 막히면 폰을 모바일 데이터로 바꿔도 PC와 연결됩니다. PC와 폰이 같은 와이파이일 필요는 없습니다.</p></details>
+        <details><summary>다른 사람이 QR을 찍으면요?</summary><p>리모컨은 처음 연결한 폰 하나에만 묶여서, 다른 사람이 같은 QR을 찍어도 연결되지 않습니다. 폰을 바꾸려면 발표 PC에서 "QR 다시 보기"를 누르세요.</p></details>
+        <details><summary>한글(HWP)이나 한쇼 파일도 되나요?</summary><p>PDF로 내보내면 됩니다. 노트는 PPTX와 노트 페이지 PDF에서만 읽습니다.</p></details>
+        <details><summary>발표 파일이 정말 서버로 안 가나요?</summary><p>네. PDF와 PPTX는 PC 브라우저 메모리에서만 열립니다. 서버로 가는 것은 장 번호, 그 장의 노트 글자, 다음 장 작은 미리보기뿐이고 저장하지 않습니다. 소스가 공개되어 있어 직접 확인할 수 있습니다.</p></details>
+        <details><summary>폰 화면이 꺼지면요?</summary><p>지원하는 브라우저에서는 발표 중 화면 꺼짐을 막습니다. 꺼졌다 켜져도 자동으로 다시 붙고 PC의 현재 장에 맞춰집니다.</p></details>
+        <details><summary>무료인가요?</summary><p>지금은 무료입니다. 소스가 공개되어 있어 내 계정에 직접 설치해 쓸 수도 있습니다.</p></details>
+      </div>
+    </section>
+    <section class="end" aria-labelledby="h-end">
+      <h2 id="h-end">다음 발표는 <mark class="hl sv">폰으로 넘겨</mark> 보세요</h2>
+      <p>발표 PC에서 열고 PDF를 고르면 끝입니다. 가입하지 않아도 됩니다.</p>
+      <div class="actions">
+        <a class="btn" href="https://cue.cue-present.workers.dev/">지금 PDF 고르기</a>
+        <a class="link" href="assets/sample/cue-demo.pdf" download>샘플 PDF 받기</a>
+      </div>
+    </section>
+  </div>
 </main>
 
 <footer>
@@ -358,15 +491,6 @@ footer a:hover{color:var(--fg)}
     <a href="https://github.com/Junseung0526/cue-present/issues/new/choose">버그 신고</a>
   </div>
 </footer>
-<script>
-(function(){
-  var v=document.getElementById('promo'),b=document.getElementById('promo-toggle');
-  function sync(){b.textContent=v.paused?'재생':'일시정지'}
-  // 움직임 줄이기 설정이면 첫 화면(poster)에서 멈춘다
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause()}
-  b.onclick=function(){v.paused?v.play():v.pause()};
-  v.onplay=v.onpause=sync;sync();
-})();
-</script>
+<script src="assets/story.js" defer></script>
 </body>
 </html>
