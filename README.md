@@ -138,6 +138,27 @@ flowchart LR
 
 서버는 두 기기 사이의 메시지를 중계만 합니다. 파일 변환도 저장도 하지 않습니다. PDF 렌더는 pdf.js, PPTX 노트 추출은 JSZip으로 브라우저에서 처리하고, 라이브러리는 외부 CDN 없이 `app/web/vendor/`에 고정 버전으로 둡니다.
 
+### 기술 스택
+
+| 영역 | 기술 | 쓰는 곳 |
+|---|---|---|
+| 서버 | Cloudflare Workers, Durable Objects(WebSocket Hibernation, SQLite 저장소, alarm) | 방 하나를 객체 하나로 두고 PC와 폰 메시지를 중계. 마지막 사용 6시간 뒤 삭제 |
+| 서버 | Workers Rate Limiting 바인딩 | 방 만들기 IP당 1분 30개 |
+| 서버 | Workers Analytics Engine | 익명 단계 집계(방 생성, 첫 연결, 첫 넘기기, 끝내기) |
+| 서버 | Web Crypto(HMAC-SHA256) | 역할별 방 토큰 서명, 상수 시간 비교 |
+| 서버 | Workers Static Assets, `_headers` | 웹 파일 제공, CSP 등 보안 헤더 |
+| 웹(PC) | pdf.js 4.10.38 | PDF 렌더, 노트 페이지 PDF 글자 추출, 썸네일 |
+| 웹(PC) | JSZip 3.10.1(pako 포함) | PPTX 안의 발표자 노트 읽기 |
+| 웹(PC) | qrcode-generator(Kazuhiko Arase, MIT) | 폰 연결 QR |
+| 웹(공통) | 바닐라 JavaScript(ES 모듈), HTML, CSS | 빌드 도구·프레임워크 없음 |
+| 웹(PC·폰) | WebSocket, Fullscreen API, Screen Wake Lock, Vibration, localStorage | 연결, 발표 화면 전체화면(PC), 화면 꺼짐 방지·진동 알림(폰), 설정·리허설 기록(기기 안에만) |
+| 안내 사이트 | 정적 HTML, marked 18.4.2(빌드 때만) | `legal/*.md`를 법적 문서 페이지로 변환 |
+| 테스트 | node:test, Chrome headless(DevTools Protocol) | 중계 서버 테스트, PC·폰 화면 흐름 테스트 |
+| 배포·운영 | Wrangler 4, GitHub Actions, GitHub Pages, Dependabot | 테스트 통과 시 자동 배포, 안내 사이트 배포, 의존성 갱신 |
+| 디자인 에셋 | Google Antigravity | 로고, 대표 이미지, 홍보 영상, 샘플 자료 |
+
+외부 라이브러리 라이선스는 [오픈소스 라이선스 고지](legal/오픈소스-라이선스.md)에 있습니다.
+
 ### 지원 환경
 
 | 역할 | 환경 | 비고 |
