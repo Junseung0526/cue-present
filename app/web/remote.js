@@ -15,7 +15,7 @@ function render() {
   const end = !locked && !reco && tot > 0 && pg >= tot;
   setBtn($("next"), locked ? lt : tr(reco ? "connectingS" : end ? "last" : "next"), end ? tr("nextNone") : "", end);
 }
-const LOCKED = ["prev", "next", "black", "list", "end2", "ptrb", "ptrq", "ho"];
+const LOCKED = ["prev", "next", "black", "list", "end2", "ptrb", "ptrq", "ho", "air"];
 // 잠금: 버튼을 막고 원인과 할 일을 보여 준다
 let lkK, csK = "connectingS";
 function lock(msg, conn = "offline") {
@@ -243,7 +243,37 @@ $("pw").onpointerdown = (e) => { e.preventDefault(); try { $("pw").setPointerCap
 $("pw").onpointermove = (e) => $("pw").dataset.on && ptr(e);
 $("pw").oncontextmenu = (e) => e.preventDefault();
 for (const ev of ["pointerup", "pointercancel"]) $("pw").addEventListener(ev, () => { delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); });
-$("pd").addEventListener("close", () => { delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; sendMsg({ t: "ptr" }); });
+// 에어 포인터(#69): 누르는 동안 devicemotion.rotationRate(도/초)를 적분. 센서·HTTPS 없으면 버튼 숨김
+$("air").hidden = !(window.DeviceMotionEvent && isSecureContext);
+let airOn = 0, ax, ay, asx, asy, alast;
+const airMove = (e) => {
+  const r = e.rotationRate, now = performance.now(); if (!r) return;
+  const dt = Math.min(0.1, (now - alast) / 1000); alast = now;
+  // 축은 W3C 규약: alpha=화면 수직(z), beta=오른쪽(x), gamma=위쪽(y), 오른손 법칙이라 +alpha=왼쪽, +beta=위로 듦. 화면 오른쪽 축 회전은 기기 각도별로 beta/gamma를 바꿔 씀(iOS·안드로이드 동일 규약)
+  const a = ((screen.orientation?.angle ?? 0) % 360 + 360) % 360 / 90;
+  const pitch = [r.beta, -r.gamma, -r.beta, r.gamma][a] || 0;
+  ax += -(r.alpha || 0) * dt; ay += -pitch * dt; // 오른쪽·아래가 +
+  const c = (v) => Math.min(1, Math.max(0, v));
+  asx += 0.35 * (c(0.5 + ax / 40) - asx); asy += 0.35 * (c(0.5 + ay / 24) - asy); // ±20°, ±12° → 0~1, 지수평활
+  pnext = { t: "ptr", s: pfx, x: asx, y: asy };
+  const wait = 40 - (Date.now() - plast);
+  if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
+};
+const airStop = () => { if (!airOn) return; airOn = 0; removeEventListener("devicemotion", airMove); clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); };
+$("air").onpointerdown = async (e) => {
+  e.preventDefault(); try { $("air").setPointerCapture(e.pointerId); } catch {}
+  const id = airOn = Date.now();
+  if (DeviceMotionEvent.requestPermission) { // iOS: 사용자 제스처 안에서만 물을 수 있음
+    let ok = false; try { ok = await DeviceMotionEvent.requestPermission() === "granted"; } catch {}
+    if (!ok) { airOn = 0; $("air").disabled = true; $("air").textContent = tr("airOff"); $("air").removeAttribute("data-i18n"); return; }
+    if (airOn !== id) return; // 묻는 사이 손을 뗌
+  }
+  ax = ay = 0; asx = asy = 0.5; alast = performance.now();
+  addEventListener("devicemotion", airMove);
+};
+for (const ev of ["pointerup", "pointercancel"]) $("air").addEventListener(ev, airStop);
+$("air").oncontextmenu = (e) => e.preventDefault();
+$("pd").addEventListener("close", () => { airStop(); delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; sendMsg({ t: "ptr" }); });
 // 다른 폰에 넘겨주기(#36): 1회용 h를 받아 QR로 보여 줌. 2분 안에 한 번만 쓸 수 있고, 넘기면 이 폰은 잠김
 let hot, hOn = false;
 function showHandoff(m) {
