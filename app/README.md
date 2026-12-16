@@ -15,7 +15,7 @@ npx wrangler dev --ip 0.0.0.0    # 같은 와이파이 폰 테스트
 - 배포 시: `npx wrangler secret put SECRET` (wrangler.toml에는 비밀값 없음).
 - 폰 테스트: PC 브라우저도 `http://<PC의 LAN IP>:8787` 로 열 것(localhost로 열면 QR 주소가 폰에서 안 열림). `navigator.wakeLock`은 https/localhost에서만 동작.
 - 사용: `index.html`에서 PDF(+선택적으로 PPTX, 같이 다중 선택) 선택 → "방 만들기" → QR을 폰으로 스캔. 세로 PDF는 노트 페이지로 감지(위 절반 표시, 아래 텍스트가 폰 노트). PPTX를 같이 고르면 PPTX 노트가 우선.
-- 테스트: `npx wrangler dev --port 8799` 띄운 뒤 `BASE=http://127.0.0.1:8799 node --test test/relay.test.mjs`, 노트 추출 e2e는 `node test/e2e.mjs`(크롬 헤드리스, 서버 불필요, 약 8초). 픽스처 재생성: `python3 test/make-fixtures.py`.
+- 테스트: `npx wrangler dev --port 8799` 띄운 뒤 `BASE=http://127.0.0.1:8799 node --test test/relay.test.mjs`, 노트 추출 e2e는 `node test/e2e.mjs`(크롬 헤드리스, 서버 불필요, 약 8초), PC↔폰 UI 흐름은 같은 서버에서 `BASE=http://127.0.0.1:8799 node test/ui.mjs`. 픽스처 재생성: `python3 test/make-fixtures.py`.
 - 라이브러리는 `web/vendor/`(pdfjs-dist 4.10.38, qrcode-generator 1.4.4, jszip 3.10.1)에 포함, CDN 없음.
 
 ## 검증 결과 (로컬 wrangler dev, Node 26)
@@ -25,17 +25,19 @@ npx wrangler dev --ip 0.0.0.0    # 같은 와이파이 폰 테스트
 | 1 | 방 생성 | 통과 |
 | 2 | remote next → screen, state → remote | 통과 |
 | 3 | 잘못된 토큰 401 | 통과 |
-| 4 | 두 번째 remote 접속 시 첫 번째 4009 종료, 두 번째 동작 | 통과 (client close 이벤트가 약 10초 걸려 느림) |
+| 4 | 두 번째 remote 접속 시 첫 번째 4009 종료, 두 번째 동작 | 통과 (client close 이벤트가 약 10초 걸림. webSocketClose 핸들러 삭제 후에도 동일) |
 | 5 | 허용 외 메시지 무시 | 통과 |
 | 6 | 초당 10개 초과 시 끊김(1008) | 통과 |
 | 7 | black on boolean 검증 | 통과 |
 | 8 | 잘못된 state(긴 notes/thumb/black 누락) 무시 | 통과 |
 | 9 | 재접속 remote가 저장 state 수신, screen이 hello 수신 | 통과 |
+| 10 | exp 조작·누락 토큰 401 | 통과 |
 | e2e | 노트 PDF 감지·노트 추출, PPTX 장별 노트(슬라이드 순서), 썸네일 JPEG<60KB | 통과 (`e2e OK`) |
 
-합계: 9 통과 / 0 실패 (node:test) + e2e OK.
+합계: 10 통과 / 0 실패 (node:test) + e2e OK + ui OK.
 
 ## 아직 안 된 것
 
 - 실제 Cloudflare 배포(7단계), 실제 폰+PC 종단 테스트(index.html/remote.html UI의 타이머·진동·썸네일 표시·재연결 띠는 브라우저에서 직접 확인 안 함).
-- 토큰이 screen/remote 공용. 방 만료/삭제 없음.
+- 토큰이 screen/remote 공용(4시간 만료). 방 상태는 마지막 접속 6시간 뒤 알람으로 삭제.
+- `POST /rooms`는 인증 없이 누구나 호출 가능해 남용을 무료 플랜에서 완전히 막지 못함(이슈 #10).
