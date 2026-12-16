@@ -8,9 +8,11 @@ const buf = async (u) => (await fetch(u)).arrayBuffer();
 try {
   const pdf = await pdfjs.getDocument({ data: await buf("fixtures/notes-page.pdf") }).promise;
   const t = await thumb(pdf, 2, true);
+  const ko = await pdfjs.getDocument({ data: await buf("fixtures/notes-ko.pdf") }).promise;
   window.result = {
     isNote: await isNotePdf(pdf),
     notes: [await pdfNotes(await pdf.getPage(1)), await pdfNotes(await pdf.getPage(2))],
+    ko: [await pdfNotes(await ko.getPage(1)), await pdfNotes(await ko.getPage(2))],
     pptx: await pptxNotes(await buf("fixtures/notes.pptx")),
     thumbOk: !!t && t.startsWith("data:image/jpeg;base64,") && t.length < 60000,
     noThumbAfterLast: (await thumb(pdf, 3, true)) === undefined,

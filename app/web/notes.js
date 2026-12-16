@@ -11,12 +11,16 @@ export async function pdfNotes(page) {
   const [, y0, , y1] = page.view, mid = (y0 + y1) / 2;
   const rows = new Map();
   for (const it of (await page.getTextContent()).items) {
+    it.str = it.str.replace(/\u0001/g, " "); // 크롬 PDF의 공백 글리프
     if (!it.str.trim() || it.transform[5] >= mid) continue;
     const y = Math.round(it.transform[5]);
     (rows.get(y) || rows.set(y, []).get(y)).push(it);
   }
   return [...rows].sort((a, b) => b[0] - a[0])
-    .map(([, r]) => r.sort((a, b) => a.transform[4] - b.transform[4]).map((i) => i.str).join(" ")).join("\n");
+    .map(([, r]) => r.sort((a, b) => a.transform[4] - b.transform[4]).reduce((s, i, k) => {
+      const p = r[k - 1], gap = p ? i.transform[4] - (p.transform[4] + p.width) : 0;
+      return s + (k && gap > 0.15 * Math.abs(i.transform[3]) ? " " : "") + i.str; // 글자 간격이 좁으면 붙임(한글은 글자마다 따로 나옴)
+    }, "")).join("\n");
 }
 
 const xml = (s) => new DOMParser().parseFromString(s, "application/xml");

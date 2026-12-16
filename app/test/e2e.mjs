@@ -29,6 +29,8 @@ try {
   console.log(JSON.stringify(res));
   assert.equal(res.isNote, true);
   assert.deepEqual(res.notes, ["Note A1\nNote A2", "Note B1"]);
+  // 크롬 --print-to-pdf 한글 노트 페이지: 글자마다 따로 나와도 띄어쓰기만 남아야 함(#42)
+  assert.deepEqual(res.ko, ["안녕하세요 여러분, 오늘 발표를 시작하겠습니다.\n첫 번째 노트 둘째 줄입니다. Hello world note.", "두 번째 장의 노트입니다. 감사합니다."]);
   assert.deepEqual(res.pptx, ["First note line 1\nFirst note line 2", "Second slide note"]);
   assert.ok(res.thumbOk && res.noThumbAfterLast);
   console.log("e2e OK");
