@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>리모컨</title>
+<style>
+  html,body{margin:0;height:100%;background:#111;color:#fff;font:20px sans-serif}
+  body{display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:12px;box-sizing:border-box}
+  #st{text-align:center;font-size:32px}
+  #pad{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  button{font-size:64px;border:0;border-radius:16px;background:#333;color:#fff}
+  #next{background:#1a73e8}
+  #black{font-size:24px;padding:16px}
+</style>
+<div id="st">연결 중…</div>
+<div id="pad"><button id="prev">◀</button><button id="next">▶</button></div>
+<button id="black">블랙아웃</button>
+<script>
+const h = new URLSearchParams(location.hash.slice(1));
+const room = h.get("room"), t = h.get("t");
+const st = document.getElementById("st");
+let ws, info = "";
+function connect() {
+  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&t=${t}`);
+  ws.onopen = () => (st.textContent = info || "연결됨");
+  ws.onclose = (e) => {
+    if (e.code === 4009) return (st.textContent = "다른 리모컨이 이미 연결됨");
+    st.textContent = "재연결 중…"; setTimeout(connect, 2000);
+  };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === "state") st.textContent = info = `${m.page} / ${m.total}`;
+  };
+}
+const send = (t) => ws.readyState === 1 && ws.send(JSON.stringify({ t }));
+for (const k of ["prev", "next", "black"]) document.getElementById(k).onclick = () => send(k);
+connect();
+// 화면 꺼짐 방지(미지원 브라우저면 무시). 탭이 다시 보이면 재요청.
+const wake = () => navigator.wakeLock?.request("screen").catch(() => {});
+wake(); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wake());
+</script>
