@@ -1,5 +1,5 @@
 {
-  "name": "slide-remote-prototype",
+  "name": "cue",
   "private": true,
   "type": "module",
   "scripts": { "dev": "wrangler dev", "test": "node --test ../test/relay.test.mjs" },
