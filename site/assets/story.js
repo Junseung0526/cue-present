@@ -121,19 +121,6 @@
   beats.forEach(function (el) { io.observe(el); });
   go(1);
 
-  // 대표 순간(장면 4): 장면 15~45% 동안 PC가 커져 무대를 거의 채우고, 80% 뒤 제자리로
-  var pcEl = q(".pc"), devEl = q(".devices"), fade = [q(".phone"), q(".wire")];
-  function zoom(k) {
-    var z = k < 0 ? 0 : k < 0.15 ? 0 : k < 0.45 ? (k - 0.15) / 0.3 : k < 0.8 ? 1 : Math.max(0, 1 - (k - 0.8) / 0.18);
-    var e = z * z * (3 - 2 * z);
-    if (!e) { pcEl.style.transform = ""; fade.forEach(function (x) { x.style.opacity = ""; }); return; }
-    var w = pcEl.offsetWidth, h = pcEl.offsetHeight;
-    var sc = Math.min((devEl.offsetWidth - 32) / w, (devEl.offsetHeight - 16) / h);
-    var dx = devEl.offsetLeft + devEl.offsetWidth / 2 - (pcEl.offsetLeft + w / 2), dy = devEl.offsetTop + (devEl.offsetHeight - 16) / 2 - (pcEl.offsetTop + h / 2);
-    pcEl.style.transform = "translate(" + dx * e + "px," + dy * e + "px) scale(" + (1 + (sc - 1) * e) + ")";
-    fade.forEach(function (x) { x.style.opacity = 1 - e; });
-  }
-
   // 장면 사이에서도 스크롤하는 만큼 폰 타이머가 흐른다(발표가 진행되는 느낌)
   var tq = false;
   addEventListener("scroll", function () {
@@ -143,7 +130,6 @@
       if (!cur) return;
       var a = S[cur], b = S[cur + 1];
       var r = beats[cur - 1].getBoundingClientRect(), k = Math.min(1, Math.max(0, (innerHeight / 2 - r.top) / r.height));
-      zoom(cur === 4 && !reduce.matches ? k : -1);
       q(".caption").classList.toggle("peek", k > 0.62 && cur < beats.length);
       if (!a || !b || a.t === undefined || b.t === undefined || V.busy()) return;
       V.setT(Math.round(a.t + (b.t - a.t) * k * 0.9));
