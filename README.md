@@ -10,8 +10,9 @@
 ![relay](https://img.shields.io/badge/중계-Cloudflare_Durable_Objects-F38020?logo=cloudflare&logoColor=white)
 ![pdf](https://img.shields.io/badge/렌더-pdf.js-red)
 ![install](https://img.shields.io/badge/설치-필요_없음-brightgreen)
+![ci](https://github.com/Junseung0526/slide-remote-product/actions/workflows/ci.yml/badge.svg)
 
-[기능](#기능) · [동작 방식](#동작-방식) · [실행](#로컬-실행) · [기획 문서](#기획-문서) · [로드맵](#로드맵) · [보안](SECURITY.md)
+[사용법 안내](https://junseung0526.github.io/slide-remote-product/) · [기능](#기능) · [동작 방식](#동작-방식) · [실행](#로컬-실행) · [기획 문서](#기획-문서) · [로드맵](#로드맵) · [보안](SECURITY.md)
 
 </div>
 
