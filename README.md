@@ -153,7 +153,7 @@ flowchart LR
 - 리모컨은 방당 1대, 연결당 초당 10개 메시지까지, 정해진 명령 외에는 버립니다.
 - 회원가입이 없습니다. 운영자는 접속 기록을 남기지 않고, 개선용으로 "방 생성·첫 연결·첫 넘기기" 횟수와 걸린 시간만 익명으로 셉니다(IP·토큰·방 번호 없음). 인프라 기본 로그는 Cloudflare 정책을 따릅니다.
 
-[보안 정책](SECURITY.md) · [개인정보처리방침](legal/개인정보처리방침.md) · [이용약관](legal/이용약관.md) · [오픈소스 라이선스 고지](legal/오픈소스-라이선스.md). 취약점은 공개 이슈 대신 GitHub의 Security 탭에서 비공개로 알려 주세요.
+[보안 정책](https://junseung0526.github.io/cue-present/legal/security/)([원문](SECURITY.md)) · [개인정보처리방침](https://junseung0526.github.io/cue-present/legal/privacy/)([원문](legal/개인정보처리방침.md)) · [이용약관](https://junseung0526.github.io/cue-present/legal/terms/)([원문](legal/이용약관.md)) · [오픈소스 라이선스 고지](https://junseung0526.github.io/cue-present/legal/open-source/)([원문](legal/오픈소스-라이선스.md)). 취약점은 공개 이슈 대신 GitHub의 Security 탭에서 비공개로 알려 주세요.
 
 ### 기획·토론 문서
 
