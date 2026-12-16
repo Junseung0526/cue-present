@@ -29,6 +29,7 @@
 /* 헤더: 다크 섹션 위에서는 어둡게(story.js가 .dark 토글). 법적 문서는 story.css를 안 쓰므로 영향 없음 */
 header.top{transition:background-color .25s ease,border-color .25s ease}
 header.top.dark{background:#0f0f0f;border-bottom-color:#262624}
+header.top.dark .brand img{border-radius:5px;box-shadow:0 0 0 1px rgba(255,255,255,.28)} /* 검은 로고 네모가 다크 헤더에 묻히지 않게 */
 html:not(.story-js) .hero{grid-template-columns:1fr}
 
 /* 마지막: 화면 폭 전체를 브랜드 파랑으로 */
