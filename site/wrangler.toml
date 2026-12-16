@@ -1,0 +1,8 @@
+# 안내 사이트: 코드 없는 정적 자산 전용 Worker (https://guide.cue-present.workers.dev)
+name = "guide"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[assets]
+directory = "."
+not_found_handling = "404-page"
