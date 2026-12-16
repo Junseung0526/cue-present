@@ -63,16 +63,18 @@
   .priv{color:var(--fg-3);font-size:var(--fs-sm);margin:var(--sp-4) 0 0}
   .priv a{color:var(--fg-2)}
   #msg{margin:var(--sp-4) 0 0;font-size:var(--fs-md);font-weight:600;color:var(--bad);display:none}
+  #msg.load{color:var(--fg-2)}
 
   canvas{position:absolute;inset:0;margin:auto;max-width:100vw;max-height:100vh}
   body:not(.has-pdf) canvas{display:none}
-  #black{position:fixed;inset:0;background:#000;display:none;z-index:10}
-  #qr{position:fixed;left:50%;top:calc(50% + 28px);transform:translate(-50%,-50%);z-index:3;width:376px;max-width:calc(100vw - 16px);max-height:calc(100vh - 72px);overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-5);display:none}
-  #qr h2{margin:0 0 var(--sp-1);font-size:var(--fs-lg);font-weight:600}
-  #qr .row{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-3)}
-  #qr p{margin:0 0 var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3);line-height:1.5}
-  #qr img{width:320px;height:320px;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto;background:#fff;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md)}
+  #black{position:fixed;inset:0;background:#000;display:none;z-index:2} /* 툴바(z-index 4) 아래 */
+  #qr,#rerr{position:fixed;left:50%;top:calc(50% + 28px);transform:translate(-50%,-50%);z-index:3;width:376px;max-width:calc(100vw - 16px);max-height:calc(100vh - 72px);overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-5);display:none}
+  #qr h2,#rerr h2{margin:0 0 var(--sp-1);font-size:var(--fs-lg);font-weight:600}
+  #qr .row,#rerr .row{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-3)}
+  #qr p,#rerr p{margin:0 0 var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3);line-height:1.5}
+  #qr img{width:min(320px,max(120px,calc(100vh - 340px)));aspect-ratio:1;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto;background:#fff;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md)}
   #qr .exp{margin:var(--sp-2) 0 0;text-align:center}
+  @media (max-height:640px){#qr p:not(.exp){display:none}}
   .wait{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2);margin-bottom:var(--sp-2)}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
   #toast{position:fixed;bottom:var(--sp-4);right:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);display:none;align-items:center;gap:var(--sp-2)}
@@ -124,6 +126,7 @@
     <span class="btn">파일 고르기</span>
   </label>
   <p id="msg" role="alert"></p>
+  <p class="priv">PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기. <a href="https://junseung0526.github.io/cue-present/#how" target="_blank" rel="noopener">프로그램별 방법</a></p>
   <p class="priv">파일은 이 PC 밖으로 나가지 않습니다. <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener">어떻게?</a></p>
   <p class="priv"><a href="https://junseung0526.github.io/cue-present/legal/privacy/" rel="noopener">개인정보처리방침</a> · <a href="https://junseung0526.github.io/cue-present/legal/terms/" rel="noopener">이용약관</a></p>
 </div></main>
@@ -136,6 +139,11 @@
   <p class="exp">4시간 뒤 자동 만료</p>
   <div class="wait"><span class="dot"></span>폰 기다리는 중</div>
   <div class="row"><button id="copy">주소 복사</button><button class="link" id="qrclose">리모컨 없이 시작</button></div>
+</div>
+<div id="rerr" role="alert">
+  <h2>서버에 연결하지 못했어요</h2>
+  <p>회사·학교망이면 폰 핫스팟에 연결하거나, 리모컨 없이 방향키로 발표하세요.</p>
+  <div class="row"><button class="primary" id="rretry">다시 시도</button><button class="link" id="rclose">리모컨 없이 시작</button></div>
 </div>
 <div id="rh" role="status"></div>
 <dialog id="nd" aria-labelledby="ndt"><h2 id="ndt">장별 노트 확인</h2><p id="ndw" class="bad" hidden></p><p id="nds"></p><ol class="nl" id="ndl"></ol><div class="row"><button class="primary" data-close>닫기</button></div></dialog>
