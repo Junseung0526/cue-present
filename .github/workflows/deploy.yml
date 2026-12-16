@@ -18,12 +18,18 @@ jobs:
     environment: production
     defaults: { run: { working-directory: app } }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 22 }
       - run: npm ci
       - run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # 배포 뒤 스모크 테스트(#51): 첫 화면 200, 방 만들기가 방 ID와 토큰을 돌려주는지. 자동 롤백은 하지 않음
+      - name: 스모크 테스트
+        env: { URL: "https://cue.cue-present.workers.dev" }
+        run: |
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "$URL/"
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -X POST "$URL/rooms" | grep -Eq '"room":"[0-9a-f]{16}".*"screen":"[0-9a-f]{32}".*"remote":"[0-9a-f]{32}"'

@@ -8,16 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: app } }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 22 }
       - run: npm ci
       # CI 전용 일회용 비밀값. 실제 배포 비밀값과 무관
       - run: echo "SECRET=$(openssl rand -hex 32)" > .dev.vars
+      - run: npm run vendor:check # web/vendor가 npm 패키지와 같은지(#53)
       - name: 서버 띄우고 테스트
         run: |
-          npx wrangler dev --port 8787 > wrangler.log 2>&1 &
-          for i in $(seq 30); do curl -sf http://127.0.0.1:8787/ >/dev/null && break; sleep 1; done
-          BASE=http://127.0.0.1:8787 node --test test/relay.test.mjs
+          cp .dev.vars .dev.vars.test
+          # 8787: 테스트 환경(방 생성 한도 크게). 8788: 운영 한도 설정(한도 테스트 11번 전용). 저장소·인스펙터 포트는 분리(SQLite 잠금 충돌)
+          npx wrangler dev --env test --port 8787 --inspector-port 9331 --persist-to .wrangler/state-test > wrangler.log 2>&1 &
+          npx wrangler dev --port 8788 --inspector-port 9332 > wrangler-prod.log 2>&1 &
+          for p in 8787 8788; do for i in $(seq 30); do curl -sf http://127.0.0.1:$p/ >/dev/null && break; sleep 1; done; done
+          UNTIL_MS=5000 BASE=http://127.0.0.1:8787 node --test test/relay.test.mjs
+          RATE_LIMIT_TEST=1 BASE=http://127.0.0.1:8788 node --test --test-name-pattern='^11\.' test/relay.test.mjs
       - if: failure()
-        run: cat wrangler.log
+        run: cat wrangler.log wrangler-prod.log
