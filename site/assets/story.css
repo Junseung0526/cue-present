@@ -7,9 +7,9 @@
 .story.dark,.try.dark{border-top:0}
 
 /* 히어로: 첫 화면에서 바로 제품이 움직인다 */
-section.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:var(--sp-7);padding:var(--sp-7) var(--sp-5) var(--sp-7) max(var(--sp-5),calc((100% - var(--w-page)) / 2 + var(--sp-5)));overflow:hidden}
+section.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:var(--sp-7);padding:var(--sp-7) max(var(--sp-5),calc((100% - 1320px) / 2 + var(--sp-5)));overflow:hidden} /* 넓은 화면에서도 좌우 대칭, 히어로만 1320px 폭 */
 .hero .intro{max-width:none;margin:0;padding:0}
-.hero h1{font-size:clamp(44px,5.6vw,84px);line-height:1.06;letter-spacing:-.045em;font-weight:800;max-width:9.5em;margin:0 0 var(--sp-5)}
+.hero h1{font-size:clamp(40px,4.6vw,76px);text-wrap:balance;line-height:1.06;letter-spacing:-.045em;font-weight:800;max-width:9.5em;margin:0 0 var(--sp-5)}
 .hero .lead{font-size:var(--fs-lg);color:var(--fg-2);max-width:26em}
 .hero .eyebrow{color:var(--fg-3)}
 .hero .link{color:var(--fg)}
