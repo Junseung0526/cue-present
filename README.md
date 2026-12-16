@@ -1,86 +1,191 @@
-<div align="center">
+<p align="center">
+  <a href="https://cue.cue-present.workers.dev/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/assets/logo-wide-dark.png">
+      <img src="site/assets/logo-wide.png" alt="Cue" width="300">
+    </picture>
+  </a>
+</p>
 
-<!-- 로고는 Antigravity 담당(#13): app/web/assets/logo.png -->
-# Cue
+<h3 align="center">노트북 앞에 붙어 있지 않아도 되는 발표.</h3>
 
-**PDF 끌어다 놓고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다.**
-노트 · 다음 장 · 타이머까지. 발표 파일은 서버에 올라가지 않습니다.
+<p align="center">
+  PDF를 브라우저에 끌어다 놓고 QR을 찍으면, 손에 든 폰에 노트와 다음 장이 뜹니다.
+</p>
 
-![status](https://img.shields.io/badge/상태-베타-blue)
-![relay](https://img.shields.io/badge/중계-Cloudflare_Durable_Objects-F38020?logo=cloudflare&logoColor=white)
-![pdf](https://img.shields.io/badge/렌더-pdf.js-red)
-![install](https://img.shields.io/badge/설치-필요_없음-brightgreen)
-![ci](https://github.com/Junseung0526/cue-present/actions/workflows/ci.yml/badge.svg)
+<p align="center">
+  <a href="https://cue.cue-present.workers.dev/"><b>지금 쓰기 &rarr;</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="https://junseung0526.github.io/cue-present/">사용법 보기</a>
+</p>
 
-[바로 쓰기](https://cue.cue-present.workers.dev/) · [사용법 안내](https://junseung0526.github.io/cue-present/) · [기능](#기능) · [동작 방식](#동작-방식) · [실행](#로컬-실행) · [기획 문서](#기획-문서) · [로드맵](#로드맵) · [보안](SECURITY.md)
+<p align="center">
+  <a href="https://cue.cue-present.workers.dev/">
+    <img src="site/assets/promo.gif" alt="PDF를 끌어다 놓고, PC의 QR을 폰으로 찍은 뒤, 폰에서 노트와 다음 장을 보며 슬라이드를 넘기는 시연" width="820">
+  </a>
+</p>
 
-</div>
+<p align="center"><sub>설치 없음 · 가입 없음 · 파일은 서버에 올라가지 않음 · Windows, macOS, iPhone, Android</sub></p>
+
+<br>
+
+## 왜 Cue인가
+
+발표 PC는 대개 내 것이 아닙니다. 강의실 PC에는 프로그램을 깔 수 없고, 행사장 노트북에는 노트를 띄울 두 번째 화면이 없습니다. 그래서 발표자는 단상 뒤에 서서 키보드를 누르거나, 종이에 적은 메모를 봅니다.
+
+Cue는 브라우저 하나로 이 문제를 풉니다. 발표 PC에서 사이트를 열고 PDF를 놓으면 끝입니다. 폰은 QR을 찍는 순간 리모컨이 되고, 노트와 다음 장과 경과 시간을 손안에서 보여 줍니다.
+
+비슷한 도구와 다른 점은 네 가지입니다.
+
+- **아무것도 설치하지 않습니다.** 크롬 확장도, 앱도 필요 없습니다.
+- **파일을 올리지 않습니다.** PDF는 PC 브라우저 안에서만 열립니다. 서버는 장 번호와 작은 미리보기만 전달합니다.
+- **어떤 프로그램으로 만든 발표든 됩니다.** 파워포인트, 키노트, 구글 슬라이드, 한쇼, Canva 모두 PDF로 내보내면 됩니다.
+- **연결이 끊겨도 발표는 멈추지 않습니다.** PC 방향키로 이어서 넘기고, 다시 연결되면 폰이 현재 장을 따라옵니다.
+
+## 기능
+
+<img align="right" width="440" src="site/assets/screens/01-pdf-drop.png" alt="PC 화면: 'PDF를 끌어다 놓으세요' 영역에 발표 파일을 놓는 모습">
+
+### 끌어다 놓으면 바로 발표
+
+파일 선택 창을 찾을 필요도 없습니다. PDF를 브라우저 창에 놓으면 첫 장이 뜹니다. 발표 파일은 PC 밖으로 나가지 않으니, 사내 자료도 걱정 없이 열 수 있습니다.
+
+<br clear="right">
+
+<img align="left" width="440" src="site/assets/screens/02-qr.png" alt="노트북 화면의 QR 코드를 폰 카메라로 찍는 모습">
+
+### QR 한 번이면 연결
+
+"방 만들기"를 누르면 QR이 뜹니다. 아이폰은 기본 카메라, 안드로이드는 카메라나 QR 스캐너로 찍습니다. 연결되면 QR은 화면에서 바로 사라집니다.
+
+<br clear="left">
+
+<img align="right" width="440" src="site/assets/screens/03-remote.png" alt="폰 리모컨 화면: 장 번호, 이전·다음 버튼, 노트, 다음 장 미리보기, 타이머, 블랙아웃 버튼">
+
+### 손안에 노트와 다음 장
+
+원본 `.pptx`를 함께 고르거나 노트 페이지 PDF를 쓰면 폰에 노트가 뜹니다. 글자 크기는 폰에서 바로 키울 수 있습니다. 다음 장 미리보기, 경과 시간과 목표 시간 알림, 화면을 잠시 가리는 블랙아웃도 한 화면에 있습니다.
+
+<br clear="right">
+
+### 클리커와 키보드도 그대로
+
+PC에서는 <kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd>로 다음 장, <kbd>←</kbd> <kbd>PageUp</kbd>로 이전 장, <kbd>B</kbd>로 블랙아웃입니다. 시중 USB 클리커도 대부분 같은 키를 보내므로 따로 설정할 것이 없습니다.
+
+## 이런 자리에서 씁니다
+
+**강의.** 강의실 PC에 USB로 PDF만 옮기면 됩니다. 교탁을 떠나 학생들 사이를 걸으며 진행할 수 있습니다.
+
+**사내 발표.** 회의실 노트북을 빌려도 자료가 외부 서버에 남지 않습니다. 보안 때문에 업로드형 도구를 못 쓰던 팀에 맞습니다.
+
+**학회와 행사.** 주최 측 PC에서 내 노트를 볼 방법이 없을 때, 폰만 있으면 발표자 화면이 생깁니다. 발표 시간 알림으로 시간도 지킵니다.
+
+## 자주 묻는 질문
+
+**애니메이션이나 영상도 되나요?**
+안 됩니다. PDF로 바꾸면 애니메이션과 영상은 빠집니다. 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요.
+
+**PC와 폰이 같은 와이파이여야 하나요?**
+아닙니다. 일반 웹사이트와 같은 HTTPS로 연결하므로 폰이 모바일 데이터여도 됩니다.
+
+**다른 사람이 QR을 찍으면요?**
+연결되면 QR은 사라지고 리모컨은 방당 1대만 붙습니다. 의심되면 "방 만들기"를 다시 눌러 새 QR로 바꾸세요.
+
+**무료인가요?**
+지금은 무료입니다. 소스가 공개되어 있어 내 계정에 직접 설치할 수도 있습니다.
+
+더 많은 질문과 지원 환경은 [사용 안내 사이트](https://junseung0526.github.io/cue-present/)에 있습니다.
+
+<br>
 
 ---
 
-## 왜 만들었나
-AWS 발표에서 ntfy.sh로 폰을 리모컨 삼아 발표해 봤다. 편했지만 공개 서버는 **하루 메시지 약 250개 한도**, **방 코드만 알면 누구나 조작**, **내 웹 슬라이드에서만 동작**이라는 벽이 있었다. 이걸 누구나 쓸 수 있는 제품으로 만든다.
+<br>
 
-## 기능
-| 기능 | 상태 |
-|---|---|
-| PDF를 PC 브라우저에서 바로 열기 (업로드 없음) | 완료 |
-| QR 한 번으로 폰 연결, 128비트 토큰 | 완료 |
-| 폰으로 넘기기 · PC 방향키 동시 지원 | 완료 |
-| 끊겨도 안 멈춤 — 자동 재연결, PC 방향키 안내 | 개발 중 |
-| 발표자 노트 — 노트 페이지 PDF 자동 분리 / PPTX 노트 추출 | 개발 중 |
-| 폰에 다음 장 미리보기 | 개발 중 |
-| 타이머 · 목표 시간 진동 알림 · 블랙아웃 | 개발 중 |
+## 개발자용
 
-## 지원 환경 — 설치 없이 브라우저만
-| 역할 | 환경 | 비고 |
-|---|---|---|
-| 발표 PC | Windows · macOS · Linux (Chrome · Edge · Safari · Firefox 최신) | 전체 화면은 버튼 또는 F11 |
-| 리모컨 | iPhone · iPad (Safari, iOS 16.4+) | 진동 미지원 → 화면 깜빡임으로 대체 |
-| 리모컨 | Android (Chrome · 삼성 인터넷) | 진동·화면 꺼짐 방지 지원 |
+### 내 계정에 설치
 
-> 실기 확인은 배포 후 베타에서 기기별로 진행 (#7). 지금은 PC 크롬 헤드리스로만 검증.
+Cloudflare 무료 플랜으로 충분합니다.
 
-## 동작 방식
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Junseung0526/cue-present/tree/main/app)
+
+1. 버튼을 누르고 Cloudflare에 로그인합니다. 저장소가 내 GitHub에 복사되고 Worker가 만들어집니다.
+2. `SECRET` 칸에 아래 명령의 결과를 붙여 넣습니다. 32자보다 짧으면 서버가 요청을 거부합니다.
+   ```bash
+   openssl rand -hex 32
+   ```
+3. 배포가 끝나면 `https://<이름>.<계정>.workers.dev`가 내 Cue 주소입니다. 값을 바꿀 때는 `npx wrangler secret put SECRET`.
+
+### 로컬 개발
+
+```bash
+cd app
+npm ci
+cp .dev.vars.example .dev.vars   # SECRET= 에 openssl rand -hex 32 결과
+npx wrangler dev
+```
+
+자세한 실행·테스트 방법은 [app/README.md](app/README.md)에 있습니다.
+
+### 구조
+
 ```mermaid
 flowchart LR
-  PC["발표 PC<br/>PDF를 브라우저에서만 렌더"] <-- "WebSocket<br/>장 번호·노트·썸네일" --> DO["Cloudflare<br/>Durable Object<br/>(방 1개 = 객체 1개)"]
-  Phone["폰 리모컨<br/>QR로 접속"] <-- "WebSocket<br/>next / prev / go / black" --> DO
+  PC["발표 PC 브라우저<br/>PDF를 직접 렌더"] <-- "WebSocket<br/>장 번호 · 노트 · 미리보기" --> DO["Cloudflare Worker<br/>Durable Object<br/>방 1개 = 객체 1개"]
+  Phone["폰 리모컨<br/>QR로 접속"] <-- "WebSocket<br/>next · prev · go · black" --> DO
 ```
-- **파일은 PC 밖으로 안 나감** — 서버는 장 번호와 작은 썸네일만 전달하고 저장하지 않는다.
-- **한도 걱정 없음** — 한도가 IP별이 아니라 계정 전체 기준. 무료 플랜으로 하루 발표 수백 회.
-- **아무나 못 넘김** — HMAC 서명 토큰, 리모컨 방당 1대, 초당 10개 속도 제한, 허용 명령 외 차단.
 
-## 로컬 실행
-```bash
-cd app/worker
-npm i
-cp .dev.vars.example .dev.vars   # SECRET에 `openssl rand -hex 32` 값 넣기
-npx wrangler dev --ip 0.0.0.0    # 같은 와이파이 폰에서 http://<PC IP>:8787
-```
-테스트: `BASE=http://127.0.0.1:8787 node --test app/test/relay.test.mjs` · 자세한 건 [app/README.md](app/README.md)
+서버는 두 기기 사이의 메시지를 중계만 합니다. 파일 변환도 저장도 하지 않습니다. PDF 렌더는 pdf.js, PPTX 노트 추출은 JSZip으로 브라우저에서 처리하고, 라이브러리는 외부 CDN 없이 `app/web/vendor/`에 고정 버전으로 둡니다.
 
-## 기획 문서
+### 지원 환경
+
+| 역할 | 환경 | 비고 |
+|---|---|---|
+| 발표 PC | Windows · macOS · Linux, 최신 Chrome · Edge · Safari · Firefox | 전체 화면은 버튼 또는 F11 |
+| 리모컨 | iPhone · iPad, Safari (iOS 16.4 이상) | 진동 대신 화면 깜빡임으로 시간 알림 |
+| 리모컨 | Android, Chrome · 삼성 인터넷 | 진동 알림, 화면 꺼짐 방지 |
+
+### 보안과 개인정보
+
+- 발표 파일은 PC 밖으로 나가지 않습니다. 노트 글자와 미리보기는 중계 서버 메모리를 지나가지만 저장하지 않습니다.
+- 방마다 128비트 HMAC 서명 토큰을 쓰고 4시간 뒤 만료됩니다. 토큰은 URL `#` 뒤에 있어 서버 로그에 남지 않습니다.
+- 리모컨은 방당 1대, 연결당 초당 10개 메시지까지, 정해진 명령 외에는 버립니다.
+- 회원가입이 없습니다. 운영자는 별도 접속 기록을 남기지 않습니다(인프라 기본 로그는 Cloudflare 정책을 따릅니다).
+
+[보안 정책](SECURITY.md) · [개인정보처리방침](legal/개인정보처리방침.md) · [이용약관](legal/이용약관.md) · [오픈소스 라이선스 고지](legal/오픈소스-라이선스.md). 취약점은 공개 이슈 대신 GitHub의 Security 탭에서 비공개로 알려 주세요.
+
+### 기획·토론 문서
+
+<details>
+<summary>문서 목록 열기</summary>
+
 | 문서 | 내용 |
 |---|---|
-| [01 시장·사업모델](01-시장-사업모델.md) | 경쟁 제품(PDF 리모컨 포함), 타깃(강사·학생 → 기업), 가격(무료 + Pro 월 4,900원) |
-| [02 기술 아키텍처](02-기술-아키텍처.md) | DO 중계, PDF 브라우저 처리, 토큰·속도 제한 |
+| [01 시장·사업모델](01-시장-사업모델.md) | 경쟁 제품, 타깃(강사·학생에서 기업으로), 가격(무료 + Pro 월 4,900원) |
+| [02 기술 아키텍처](02-기술-아키텍처.md) | Durable Object 중계, 브라우저 PDF 처리, 토큰·속도 제한 |
 | [03 기능·UX 명세](03-기능-UX-명세.md) | "PDF 올리기 → QR → 발표" 흐름, 화면 와이어프레임 |
-| [04 로드맵·리스크](04-로드맵-리스크.md) | 단계별 목표, 리스크 표, 법·운영 체크리스트 |
+| [04 로드맵·리스크](04-로드맵-리스크.md) | 단계별 목표, 리스크, 법·운영 체크리스트 |
 | [05 개발 계획](05-개발계획.md) | MVP 7단계, 메시지 형식 |
-| [토론 기록](토론/) | 서브에이전트 토론 3라운드 → [최종 판정](토론/3R-최종판정.md) |
+| [토론 기록](토론/) | 구조 결정 토론 3라운드와 [최종 판정](토론/3R-최종판정.md) |
+| [디자인 리서치](design/리서치.md) · [디자인 가이드](design/디자인가이드.md) | 경쟁 서비스 화면 조사, 색·글꼴·간격 규칙 |
 
-### 핵심 결정
-1. **중계는 Cloudflare DO** — 베타는 무료, 공개 출시일(또는 무료 한도 30% 첫 초과일)에 $5/월. ntfy.sh 비상 대체는 안 넣음.
-2. **MVP는 PDF 방식** — 설치·서버 변환 없음. 노트는 PPTX 동시 선택 또는 노트 페이지 PDF.
-3. **보안 연결은 무료 기본 기능** — 유료는 노트 고급 기능·리허설 기록·로고 제거.
-4. **경쟁사(Slidect 등)가 있다** — 한국어·노트·파일 안 올림·끊겨도 안 멈춤으로 차별화.
+</details>
 
-## 로드맵
-- [x] 토론으로 구조 확정 · 프로토타입(릴레이 테스트 6/6)
-- [x] **MVP** — 재연결 · 노트 · 썸네일 · 타이머 · workers.dev 배포 ([마일스톤](../../milestone/1))
-- [ ] **베타** — 실제 발표 10회 · 연결 성공률 90% · 미확인 항목 검증 ([마일스톤](../../milestone/2))
-- [ ] 정식 출시 — 도메인 · 결제 · 크롬 확장(수요 확인 후)
+### 로드맵
 
-## 확인 안 된 것
-비용·가격·목표 숫자는 추정치 · 국내 경쟁 제품 미조사 · 재연결 시간·WebRTC 실패율 실측 없음 → [최종 판정 4절](토론/3R-최종판정.md)
+- [x] 구조 결정과 프로토타입
+- [x] MVP: 재연결, 노트, 다음 장 미리보기, 타이머, 블랙아웃, workers.dev 배포
+- [ ] 베타: 실제 발표 10회, 연결 성공률 90%, 기기별 실기 확인
+- [ ] 정식 출시: 전용 도메인, 결제, 크롬 확장(수요 확인 후)
+
+비용·가격·목표 숫자는 아직 추정치입니다. 근거는 [최종 판정 4절](토론/3R-최종판정.md)에 있습니다.
+
+### 기여와 라이선스
+
+버그 신고와 기능 제안은 [이슈](https://github.com/Junseung0526/cue-present/issues/new/choose)로 남겨 주세요. 코드 변경은 이슈에서 방향을 먼저 맞춘 뒤 PR을 보내 주시면 됩니다.
+
+[![테스트](https://github.com/Junseung0526/cue-present/actions/workflows/ci.yml/badge.svg)](https://github.com/Junseung0526/cue-present/actions/workflows/ci.yml)
+[![라이선스 AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-555)](LICENSE)
+
+[GNU AGPL-3.0](LICENSE). Cue를 고쳐서 네트워크 서비스로 운영하면 고친 소스도 같은 라이선스로 공개해야 합니다.
