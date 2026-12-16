@@ -1,0 +1,23 @@
+name: 테스트
+on:
+  push: { branches: [main], paths: [app/**, .github/workflows/ci.yml] }
+  pull_request: { paths: [app/**] }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app/worker } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci || npm i
+      # CI 전용 일회용 비밀값. 실제 배포 비밀값과 무관
+      - run: echo "SECRET=$(openssl rand -hex 32)" > .dev.vars
+      - name: 서버 띄우고 테스트
+        run: |
+          npx wrangler dev --port 8787 > wrangler.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8787/ >/dev/null && break; sleep 1; done
+          BASE=http://127.0.0.1:8787 node --test ../test/relay.test.mjs
+      - if: failure()
+        run: cat wrangler.log
