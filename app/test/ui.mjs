@@ -9,7 +9,7 @@ const BASE = process.env.BASE || "http://127.0.0.1:8799";
 const dir = dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = spawn(process.env.CHROME || (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome"),
-  ["--headless=new", "--remote-debugging-port=9334", "--user-data-dir=" + join(dir, ".chrome-profile-ui"),
+  ["--headless=new", "--accept-lang=ko", "--remote-debugging-port=9334", "--user-data-dir=" + join(dir, ".chrome-profile-ui"),
     "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
 const done = (code) => { chrome.kill(); process.exit(code); };
 const csp = []; // CSP 위반 콘솔 메시지
@@ -60,6 +60,12 @@ try {
   assert.ok(await pc.ev("document.body.innerText.includes('PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음')"));
   assert.ok(await pc.ev("[...document.querySelectorAll('a')].some((a) => a.textContent === '어떻게?' && a.href.endsWith('SECURITY.md'))"));
   assert.equal(await pc.ev("!!document.getElementById('make')"), false);
+  // 언어 전환 버튼: 새로고침 없이 html lang과 문구가 바뀌고, 다시 눌러 한국어로 되돌린다
+  assert.equal(await pc.ev("document.getElementById('lang').textContent"), "English");
+  await pc.ev("document.getElementById('lang').click()");
+  assert.ok(await pc.ev("document.documentElement.lang === 'en' && document.querySelector('h1').textContent === 'Choose a PDF' && localStorage.lang === 'en'"));
+  await pc.ev("document.getElementById('lang').click()");
+  assert.ok(await pc.ev("document.documentElement.lang === 'ko' && document.querySelector('h1').textContent === 'PDF 고르기'"));
   await pc.shot("app-v2-pc-empty.png");
   const { root } = await pc.send("DOM.getDocument");
   const { nodeId } = await pc.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#file" });
@@ -354,7 +360,11 @@ try {
   await hm.waitFor("!!document.querySelector('#grid button:last-child img')");
   assert.ok((await hm.ev("window.treq")) <= 15, "썸네일 요청 묶음 수 " + (await hm.ev("window.treq")));
   // #35 레이저 포인터: 폰 미리보기 가운데를 누르면 PC 캔버스 가운데에 점, 떼면 사라짐
-  await hm.ev("document.getElementById('ld').close(); document.getElementById('ptrb').click()");
+  await hm.ev("document.getElementById('len').click()"); // 폰 언어 전환: 버튼·상태 문구가 바뀌고 되돌림
+  assert.ok(await hm.ev("document.documentElement.lang === 'en' && document.getElementById('next').textContent === 'Next' && document.getElementById('cs').textContent === 'Connected'"));
+  await hm.ev("document.getElementById('lko').click()");
+  assert.ok(await hm.ev("document.documentElement.lang === 'ko' && document.getElementById('next').textContent === '다음'"));
+  await hm.ev("document.getElementById('ld').close(); document.getElementById('ptrq').click()"); // 메인 화면 레이저 버튼이 #pd를 연다
   await hm.waitFor("document.getElementById('pd').open && document.getElementById('pi').naturalWidth > 0");
   const ptrEv = (type) => hm.ev(`(() => { const i = document.getElementById('pi'), r = i.getBoundingClientRect(); i.dispatchEvent(new PointerEvent('${type}', { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 7, bubbles: true })); })()`);
   await ptrEv("pointerdown");

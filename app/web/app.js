@@ -6,12 +6,10 @@ let pdf, page = 1, target = 1, ws, room, screen, remote, exp, rendering = false,
 let grp = null, notePdf = false, pptx = null, black = false, cur = {};
 let repairing = false, everPaired = false, swap = false; // repairing: QR 다시 보기 창이 열려 기존 폰을 유지하는 중
 let t0 = 0, at = 0, cp = 1, rec = {}, rh = null, fp = "", csvData = ""; // 장별 시간 기록(PC 메모리만). rh = 리허설 {goals: 장별 목표 초}
-const NOPDF = "PDF만 열 수 있어요. 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기로 저장해서 골라 주세요";
-const NOPDF_PPTX = ".pptx만 골랐어요. PDF가 꼭 필요해요. 파워포인트에서 파일 → 내보내기 → PDF/XPS 문서 만들기로 저장한 뒤 .pptx와 함께 골라 주세요";
 // PDF가 아직 없으면 화면 가운데(첫 화면)에, 이미 열린 뒤엔 툴바에 사람 말로 알림
 const err = (e, msg) => {
-  if (pdf) return ($("info").textContent = "오류: " + e.message);
-  $("msg").className = ""; $("msg").textContent = msg || "PDF를 읽지 못했어요. 손상됐거나 암호가 걸린 파일일 수 있어요. 다른 PDF를 골라 주세요"; $("msg").style.display = "block";
+  if (pdf) return ($("info").textContent = tr("errPre") + e.message);
+  $("msg").className = ""; $("msg").textContent = msg || tr("readFail"); $("msg").style.display = "block";
 };
 
 async function open(src, notes) {
@@ -22,7 +20,7 @@ async function open(src, notes) {
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
   await show(1); calcGroups();
-  if (pptx && pptx.length !== pdf.numPages) toast(`PPTX는 ${pptx.length}장, PDF는 ${pdf.numPages}장이에요. 노트가 다른 장에 붙을 수 있어요`, false, 9000);
+  if (pptx && pptx.length !== pdf.numPages) toast(tr("mismatch", { a: pptx.length, b: pdf.numPages }), false, 9000);
   await makeRoom(); // PDF를 열면 방과 QR을 바로 만든다
 }
 // 단계 묶음(#37): 백그라운드로 한 번 계산. 끝나면 현재 장 다시 그려 다음 묶음 썸네일을 반영
@@ -41,7 +39,7 @@ function showLinks(a, vp, w, h) {
     const [x1, y1, x2, y2] = vp.convertToViewportRectangle(an.rect).map((v) => v / devicePixelRatio);
     if (Math.max(y1, y2) > h / devicePixelRatio + 1) continue;
     const e = document.createElement("a");
-    e.href = u.href; e.target = "_blank"; e.rel = "noopener noreferrer"; e.setAttribute("aria-label", "링크 열기: " + u.hostname);
+    e.href = u.href; e.target = "_blank"; e.rel = "noopener noreferrer"; e.setAttribute("aria-label", tr("linkOpen", { h: u.hostname }));
     Object.assign(e.style, { left: r.left + Math.min(x1, x2) + "px", top: r.top + Math.min(y1, y2) + "px", width: Math.abs(x2 - x1) + "px", height: Math.abs(y2 - y1) + "px" });
     out.push(e);
   }
@@ -152,8 +150,8 @@ function connect() {
   ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=screen&token=${screen}&exp=${exp}`);
   ws.onopen = () => { last = Date.now(); $("warn").style.display = "none"; sendState(); };
   ws.onclose = (e) => {
-    if (e.code === 4009) return ($("warn").textContent = "다른 창에서 연결됨", $("warn").style.display = "block"); // 재연결하면 서로 뺏으므로 중단
-    $("warn").style.display = "block"; rt = setTimeout(connect, 2000); };
+    if (e.code === 4009) return ($("warn").dataset.k = "warnOther", $("warn").textContent = tr("warnOther"), $("warn").style.display = "block"); // 재연결하면 서로 뺏으므로 중단
+    $("warn").dataset.k = "warnOff"; $("warn").textContent = tr("warnOff"); $("warn").style.display = "block"; rt = setTimeout(connect, 2000); };
   ws.onmessage = (e) => {
     last = Date.now();
     if (e.data === "pong") return;
@@ -167,7 +165,7 @@ function connect() {
     else if (m.t === "peer") onPeer(m.on);
     else if (m.t === "paired") { // 새 폰이 짝을 넘겨받음(QR 다시 보기 또는 폰의 넘겨주기). 첫 짝짓기는 알리지 않음
       if (repairing) { repairing = false; qrMode(false); $("qr").style.display = "none"; }
-      if (swap) toast("새 폰 연결됨 · 이전 폰은 풀렸어요");
+      if (swap) toast(tr("swapped"));
     }
     else if (m.t === "end") finish(); // 폰에서 확인을 거쳐 보낸 끝내기
   };
@@ -186,7 +184,7 @@ async function makeRoom() {
   $("qr").style.display = "none"; $("rerr").style.display = "none"; // 새 방이 준비되기 전 옛 QR을 찍지 않게
   try {
     const r = await fetch("/rooms" + (demo ? "?src=sample" : sessionStorage.triedSample ? "?src=after_sample" : ""), { method: "POST" });
-    if (!r.ok) throw new Error("방 생성 실패 " + r.status);
+    if (!r.ok) throw new Error("room create failed " + r.status);
     const j = await r.json();
     if (g !== roomGen) return;
     ({ room, screen, remote, exp } = j);
@@ -205,23 +203,23 @@ function onPeer(on) {
   clearTimeout(offT);
   if (on) {
     swap = everPaired; peerOn = everPaired = true; if (!repairing) $("qr").style.display = "none"; document.body.classList.add("started"); startRec();
-    $("peer").className = "on"; $("peers").textContent = "폰 연결됨"; toast("폰 연결됨 · 전체화면은 F11, 툴바는 마우스를 움직이면 나와요"); sendState();
+    $("peer").className = "on"; $("peers").textContent = tr("peerOn"); toast(tr("toastOn")); sendState();
   } else if (peerOn) offT = setTimeout(() => {
-    peerOn = false; $("peer").className = ""; $("peers").textContent = "폰 연결 안 됨";
-    if ($("qr").style.display !== "block") toast("리모컨 끊김 - 방향키로 넘기세요", true);
+    peerOn = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
+    if ($("qr").style.display !== "block") toast(tr("toastOff"), true);
   }, 2500);
 }
 const qrMode = (on) => { // 바꾸기 모드: 새 폰이 찍기 전까지 지금 폰 유지
-  $("qrt").textContent = on ? "새 폰으로 찍기" : "폰으로 찍기";
-  $("qrd").textContent = on ? "새 폰이 찍으면 지금 폰은 풀려요. 그 전까지는 지금 폰으로 계속 넘길 수 있어요." : "아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.";
-  $("qrclose").textContent = on ? "닫기(지금 폰 유지)" : "리모컨 없이 시작";
+  $("qrt").textContent = tr(on ? "qrtNew" : "qrt");
+  $("qrd").textContent = tr(on ? "qrdNew" : "qrd");
+  $("qrclose").textContent = tr(on ? "qrcloseKeep" : "qrclose");
 };
 $("qrclose").onclick = () => {
   if (repairing) { repairing = false; qrMode(false); if (ws?.readyState === 1) ws.send('{"t":"repair","off":true}'); }
   $("qr").style.display = "none"; document.body.classList.add("started"); startRec(); };
 $("rretry").onclick = makeRoom;
 $("rclose").onclick = () => { $("rerr").style.display = "none"; document.body.classList.add("started"); startRec(); };
-$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("copy").dataset.url); $("copy").textContent = "복사됨"; setTimeout(() => ($("copy").textContent = "주소 복사"), 2000); } catch { $("copy").textContent = "복사 실패"; } };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("copy").dataset.url); $("copy").textContent = tr("copied"); setTimeout(() => ($("copy").textContent = tr("copy")), 2000); } catch { $("copy").textContent = tr("copyFail"); } };
 $("qrbtn").onclick = () => { // 짝짓기 해제 후 QR 표시. 방이 없으면(생성 실패) 다시 만든다
   if (!room) return makeRoom();
   if (ws?.readyState === 1) ws.send('{"t":"repair"}');
@@ -236,8 +234,8 @@ $("full").onclick = async () => {
 };
 $("file").onchange = async (e) => {
   const fs = [...e.target.files], f = fs.find((f) => /\.pdf$/i.test(f.name)), x = fs.find((f) => /\.pptx$/i.test(f.name));
-  if (!f) return err(null, x ? NOPDF_PPTX : NOPDF);
-  $("msg").className = "load"; $("msg").textContent = "여는 중…"; $("msg").style.display = "block";
+  if (!f) return err(null, tr(x ? "nopdfPptx" : "nopdf"));
+  $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
   try { await open({ data: await f.arrayBuffer() }, x && (await pptxNotes(await x.arrayBuffer()))); } catch (e) { err(e); }
 };
 // 발표 중 바는 마우스를 움직일 때만 보이고 3초 뒤 숨김
@@ -286,7 +284,7 @@ $("rb").onclick = () => {
   for (let i = 1; i <= pdf.numPages; i++) {
     const l = document.createElement("label"), x = document.createElement("input");
     x.type = "number"; x.min = 0; x.step = "any"; x.value = g[i - 1] ? +(g[i - 1] / 60).toFixed(2) : "";
-    l.className = "gl"; l.append(`${i}장 목표`, x, "분"); f.append(l);
+    l.className = "gl"; l.append(tr("goal", { n: i }), x, tr("min")); f.append(l);
   }
   $("rdl").replaceChildren(f); $("rd").showModal();
 };
@@ -299,7 +297,7 @@ $("rds").onclick = () => {
 setInterval(() => {
   if (!rh) return;
   const d = (Date.now() - at) / 1000, g = rh.goals[page - 1];
-  $("rh").textContent = `리허설 ${page}장 ${mmss(d)}` + (g ? " / " + mmss(g) : "");
+  $("rh").textContent = tr("rhud", { n: page, t: mmss(d) }) + (g ? " / " + mmss(g) : "");
   $("rh").className = g && d > g ? "over" : ""; $("rh").style.display = "block";
 }, 500);
 // 발표 끝내기: 방을 닫고 장별 시간 요약을 보여 줌
@@ -309,35 +307,40 @@ function finish() {
   const st = store(), prev = rh && st.runs?.at(-1), goals = rh?.goals.some(Boolean) ? rh.goals : null;
   if (rh) { st.runs = [...(st.runs || []), { at: Date.now(), secs }].slice(-10); save(st); }
   const diff = (v, g) => (g ? (v > g ? "+" : v < g ? "-" : "") + mmss(Math.abs(v - g)) : "-");
-  const head = ["장", "시간", ...(goals ? ["목표", "차이"] : []), ...(prev ? ["지난 리허설"] : [])];
+  const head = [tr("hSlide"), tr("hTime"), ...(goals ? [tr("hGoal"), tr("hDiff")] : []), ...(prev ? [tr("hPrev")] : [])];
   const line = (label, v, g, pv) => [label, mmss(v), ...(goals ? [g ? mmss(g) : "-", diff(v, g)] : []), ...(prev ? [pv === undefined ? "-" : mmss(pv)] : [])];
-  const rows = [...secs.map((v, i) => line(i + 1 + "장", v, goals?.[i], prev?.secs[i])), line("합계", sum(secs), sum(goals || []), prev && sum(prev.secs))];
+  const rows = [...secs.map((v, i) => line(tr("slideN", { n: i + 1 }), v, goals?.[i], prev?.secs[i])), line(tr("total"), sum(secs), sum(goals || []), prev && sum(prev.secs))];
   const t = $("sdt2"); t.replaceChildren();
   for (const [r, tag] of [[head, "th"], ...rows.map((r) => [r, "td"])]) {
-    const tr = t.insertRow(); r.forEach((c, i) => { const d = document.createElement(tag); d.textContent = c; d.className = (i ? "num " : "") + (/^\+/.test(c) ? "over" : ""); tr.append(d); });
+    const rw = t.insertRow(); r.forEach((c, i) => { const d = document.createElement(tag); d.textContent = c; d.className = (i ? "num " : "") + (/^\+/.test(c) ? "over" : ""); rw.append(d); });
   }
-  $("sds").textContent = `총 시간 ${mmss(sum(secs))}` + (rh ? ` · 리허설 ${st.runs.length}번째` : "") + (sum(secs) ? "" : " · 아직 시간 기록이 없어요");
-  csvData = "\ufeff" + [["장", "시간(초)", ...(goals ? ["목표(초)"] : []), ...(prev ? ["지난 리허설(초)"] : [])],
+  $("sds").textContent = tr("totalTime", { t: mmss(sum(secs)) }) + (rh ? tr("runN", { n: st.runs.length }) : "") + (sum(secs) ? "" : tr("noRec"));
+  csvData = "\ufeff" + [[tr("cSlide"), tr("cTime"), ...(goals ? [tr("cGoal")] : []), ...(prev ? [tr("cPrev")] : [])],
     ...secs.map((v, i) => [i + 1, v, ...(goals ? [goals[i] || ""] : []), ...(prev ? [prev.secs[i] ?? ""] : [])]),
-    ["합계", sum(secs), ...(goals ? [sum(goals)] : []), ...(prev ? [sum(prev.secs)] : [])]].map((r) => r.join(",")).join("\r\n");
+    [tr("total"), sum(secs), ...(goals ? [sum(goals)] : []), ...(prev ? [sum(prev.secs)] : [])]].map((r) => r.join(",")).join("\r\n");
   if (ws) { clearTimeout(rt); if (ws.readyState === 1) ws.send('{"t":"end"}'); ws.onclose = null; ws.close(); ws = null; }
   room = null; rh = null; $("rh").style.display = "none"; $("qr").style.display = "none";
-  peerOn = false; $("peer").className = ""; $("peers").textContent = "폰 연결 안 됨";
+  peerOn = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
   $("sd").showModal();
 }
 $("csv").onclick = () => {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csvData], { type: "text/csv" })); a.download = "cue-장별시간.csv"; a.click();
+  a.href = URL.createObjectURL(new Blob([csvData], { type: "text/csv" })); a.download = tr("csvName"); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 // 노트 확인: 장별 노트 목록과 PPTX·PDF 장 수 비교
 $("nc").onclick = async () => {
   const n = pdf.numPages, w = $("ndw"), l = $("ndl");
-  l.replaceChildren(); w.hidden = true; $("nds").textContent = "읽는 중…"; $("nd").showModal();
+  l.replaceChildren(); w.hidden = true; $("nds").textContent = tr("reading"); $("nd").showModal();
   let notes = pptx || (notePdf ? [] : null);
   if (notePdf && !pptx) for (let i = 1; i <= n; i++) notes.push(await pdfNotes(await pdf.getPage(i)));
-  if (pptx && pptx.length !== n) { w.textContent = `PPTX는 ${pptx.length}장, PDF는 ${n}장이에요. 노트가 다른 장에 붙을 수 있어요. 같은 발표에서 뽑은 파일인지 확인하세요.`; w.hidden = false; }
-  if (!notes) return ($("nds").textContent = "노트가 없어요. 노트용 PPTX를 PDF와 함께 고르거나 노트 페이지 PDF를 쓰세요.");
-  $("nds").textContent = `노트가 있는 장 ${notes.slice(0, n).filter(Boolean).length} / ${n}`;
-  for (let i = 0; i < n; i++) { const li = document.createElement("li"); li.className = notes[i] ? "" : "none"; li.textContent = `${i + 1}장: ${notes[i] || "노트 없음"}`; l.append(li); }
+  if (pptx && pptx.length !== n) { w.textContent = tr("mismatchLong", { a: pptx.length, b: n }); w.hidden = false; }
+  if (!notes) return ($("nds").textContent = tr("noNotesAll"));
+  $("nds").textContent = tr("notesCount", { a: notes.slice(0, n).filter(Boolean).length, b: n });
+  for (let i = 0; i < n; i++) { const li = document.createElement("li"); li.className = notes[i] ? "" : "none"; li.textContent = tr("noteLine", { n: i + 1, x: notes[i] || tr("noNote") }); l.append(li); }
 };
+// 언어 전환(첫 화면 버튼): 정적 글자는 i18n.js가 바꾸고, JS가 쓰는 글자만 여기서 다시 쓴다
+$("lang").onclick = () => setLang(lang() === "ko" ? "en" : "ko");
+addEventListener("langchange", () => {
+  $("peers").textContent = tr(peerOn ? "peerOn" : "peerOff"); qrMode(repairing); $("copy").textContent = tr("copy"); $("warn").textContent = tr($("warn").dataset.k || "warnOff");
+});

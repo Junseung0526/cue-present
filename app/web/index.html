@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<title>Cue — 발표</title>
+<title data-i18n="title">Cue — 발표</title>
 <style>
   :root{
     --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
@@ -137,56 +137,58 @@
 <div id="bar">
   <span class="brand"><img src="assets/logo.svg" alt="" width="24" height="24">Cue</span>
   <span id="info" aria-live="polite"></span>
-  <label><input type="checkbox" id="npm"> 노트 페이지 모드</label>
-  <span id="peer" role="status"><span class="dot"></span><span id="peers">폰 연결 안 됨</span></span>
-  <span class="qrw" id="qrw" hidden><button id="qrbtn" aria-label="QR 다시 보기" title="새 폰이 찍으면 지금 폰은 풀려요">QR 다시 보기</button></span>
-  <button id="mine" class="pv" hidden>내 PDF로 하기</button>
-  <button id="nc" class="pv">노트 확인</button>
-  <button id="rb" class="pv">리허설</button>
-  <button id="eb" class="pv">발표 끝내기</button>
-  <button id="full" aria-label="전체화면">전체화면</button>
+  <label><input type="checkbox" id="npm"> <span data-i18n="npm">노트 페이지 모드</span></label>
+  <span id="peer" role="status"><span class="dot"></span><span id="peers" data-i18n="peerOff" data-i18n-js>폰 연결 안 됨</span></span>
+  <span class="qrw" id="qrw" hidden><button id="qrbtn" aria-label="QR 다시 보기" title="새 폰이 찍으면 지금 폰은 풀려요" data-i18n="qrAgain" data-i18n-aria="qrAgain" data-i18n-title="qrAgainTip">QR 다시 보기</button></span>
+  <button id="mine" class="pv" hidden data-i18n="mine">내 PDF로 하기</button>
+  <button id="nc" class="pv" data-i18n="nc">노트 확인</button>
+  <button id="rb" class="pv" data-i18n="rb">리허설</button>
+  <button id="eb" class="pv" data-i18n="eb">발표 끝내기</button>
+  <button id="full" aria-label="전체화면" data-i18n="full" data-i18n-aria="full">전체화면</button>
 </div>
 <main id="home"><div>
   <span class="step">01</span>
-  <h1>PDF 고르기</h1>
-  <p class="lede">발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨입니다.</p>
-  <p class="steps">PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음</p>
+  <h1 data-i18n="pick">PDF 고르기</h1>
+  <p class="lede" data-i18n="lede">발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨입니다.</p>
+  <p class="steps" data-i18n="steps">PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음</p>
   <input type="file" id="file" class="sr" accept="application/pdf,.pptx" multiple>
   <label class="drop" id="drop" for="file">
-    <b>PDF를 끌어다 놓거나 선택</b>
-    <span>노트용 .pptx도 함께 고를 수 있습니다.</span>
-    <span class="btn">파일 고르기</span>
+    <b data-i18n="drop">PDF를 끌어다 놓거나 선택</b>
+    <span data-i18n="dropSub">노트용 .pptx도 함께 고를 수 있습니다.</span>
+    <span class="btn" data-i18n="dropBtn">파일 고르기</span>
   </label>
   <p id="msg" role="alert"></p>
-  <p class="priv">PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기. <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener">프로그램별 방법</a></p>
-  <p class="priv"><a href="?demo=1" id="demo">샘플로 해 보기</a> (PDF 없이 흐름만 체험) · 처음이세요? <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener">1분 사용법</a></p>
-  <p class="priv">파일은 이 PC 밖으로 나가지 않습니다. <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener">어떻게?</a></p>
-  <p class="priv"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener">개인정보처리방침</a> · <a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener">이용약관</a></p>
+  <p class="priv"><span data-i18n="noPdfQ">PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기.</span> <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="how">프로그램별 방법</a><span data-i18n="kr"></span></p>
+  <p class="priv"><a href="?demo=1" id="demo" data-i18n="demo">샘플로 해 보기</a> <span data-i18n="demoNote">(PDF 없이 흐름만 체험) · 처음이세요?</span> <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="quick">1분 사용법</a><span data-i18n="kr"></span></p>
+  <p class="priv"><span data-i18n="local">파일은 이 PC 밖으로 나가지 않습니다.</span> <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="howLocal">어떻게?</a></p>
+  <p class="priv"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener" data-i18n="privacy">개인정보처리방침</a><span data-i18n="kr"></span> · <a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener" data-i18n="terms">이용약관</a><span data-i18n="kr"></span></p>
+  <p class="priv"><button class="link" id="lang" data-i18n="otherLang">English</button></p>
 </div></main>
 <canvas id="c"></canvas><div id="black"></div>
 <div id="qr">
   <span class="step">02</span>
-  <h2 id="qrt">폰으로 찍기</h2>
-  <p id="qrd">아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.</p>
-  <img id="qrimg" alt="리모컨 연결 QR 코드">
-  <p class="exp">4시간 뒤 자동 만료</p>
-  <div class="wait"><span class="dot"></span>폰 기다리는 중</div>
-  <div class="row"><button id="copy">주소 복사</button><button class="link" id="qrclose">리모컨 없이 시작</button></div>
+  <h2 id="qrt" data-i18n="qrt" data-i18n-js>폰으로 찍기</h2>
+  <p id="qrd" data-i18n="qrd" data-i18n-js>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.</p>
+  <img id="qrimg" alt="리모컨 연결 QR 코드" data-i18n-alt="qrAlt">
+  <p class="exp" data-i18n="exp">4시간 뒤 자동 만료</p>
+  <div class="wait"><span class="dot"></span><span data-i18n="wait">폰 기다리는 중</span></div>
+  <div class="row"><button id="copy" data-i18n="copy" data-i18n-js>주소 복사</button><button class="link" id="qrclose" data-i18n="qrclose" data-i18n-js>리모컨 없이 시작</button></div>
 </div>
 <div id="rerr" role="alert">
-  <h2>서버에 연결하지 못했어요</h2>
-  <p>회사·학교망이면 폰 핫스팟에 연결하거나, 리모컨 없이 방향키로 발표하세요.</p>
-  <div class="row"><button class="primary" id="rretry">다시 시도</button><button class="link" id="rclose">리모컨 없이 시작</button></div>
+  <h2 data-i18n="rerrT">서버에 연결하지 못했어요</h2>
+  <p data-i18n="rerrP">회사·학교망이면 폰 핫스팟에 연결하거나, 리모컨 없이 방향키로 발표하세요.</p>
+  <div class="row"><button class="primary" id="rretry" data-i18n="retry">다시 시도</button><button class="link" id="rclose" data-i18n="qrclose">리모컨 없이 시작</button></div>
 </div>
 <div id="links"></div>
 <div id="ptr"></div><div id="spot"></div><canvas id="trail"></canvas>
 <div id="rh" role="status"></div>
-<dialog id="nd" aria-labelledby="ndt"><h2 id="ndt">장별 노트 확인</h2><p id="ndw" class="bad" hidden></p><p id="nds"></p><ol class="nl" id="ndl"></ol><div class="row"><button class="primary" data-close>닫기</button></div></dialog>
-<dialog id="rd" aria-labelledby="rdt"><h2 id="rdt">리허설</h2><p>혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div><div class="row"><button class="primary" id="rds">리허설 시작</button><button data-close>취소</button></div></dialog>
-<dialog id="ed" aria-labelledby="edt"><h2 id="edt">발표를 끝낼까요?</h2><p>폰 연결이 닫히고 장별 시간 요약이 떠요.</p><div class="row"><button class="primary" id="edy">끝내기</button><button data-close>계속 발표</button></div></dialog>
-<dialog id="sd" aria-labelledby="sdt"><h2 id="sdt">장별 시간 요약</h2><p id="sds"></p><table id="sdt2"></table><p>시간 기록은 이 PC 화면에만 있고 서버에 저장되지 않아요.</p><div class="row"><button class="primary" id="csv">CSV 내려받기</button><button data-close>닫기</button></div></dialog>
+<dialog id="nd" aria-labelledby="ndt"><h2 id="ndt" data-i18n="ndt">장별 노트 확인</h2><p id="ndw" class="bad" hidden></p><p id="nds"></p><ol class="nl" id="ndl"></ol><div class="row"><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
+<dialog id="rd" aria-labelledby="rdt"><h2 id="rdt" data-i18n="rdt">리허설</h2><p data-i18n="rdP">혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div><div class="row"><button class="primary" id="rds" data-i18n="rds">리허설 시작</button><button data-close data-i18n="cancel">취소</button></div></dialog>
+<dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><p data-i18n="edP">폰 연결이 닫히고 장별 시간 요약이 떠요.</p><div class="row"><button class="primary" id="edy" data-i18n="edy">끝내기</button><button data-close data-i18n="edn">계속 발표</button></div></dialog>
+<dialog id="sd" aria-labelledby="sdt"><h2 id="sdt" data-i18n="sdt">장별 시간 요약</h2><p id="sds"></p><table id="sdt2"></table><p data-i18n="sdP">시간 기록은 이 PC 화면에만 있고 서버에 저장되지 않아요.</p><div class="row"><button class="primary" id="csv" data-i18n="csv">CSV 내려받기</button><button data-close data-i18n="close">닫기</button></div></dialog>
 <div id="toast" role="status"></div>
-<div id="warn" role="status">연결 끊김 - 방향키로 넘기세요</div>
+<div id="warn" role="status" data-i18n="warnOff" data-i18n-js>연결 끊김 - 방향키로 넘기세요</div>
+<script src="i18n.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script type="module" src="app.js"></script>

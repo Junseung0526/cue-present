@@ -3,7 +3,6 @@ const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
 const st = document.getElementById("st");
 let ws, info = "", delay = 1000, black = false, fails = 0, stop = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0;
 const $ = (id) => document.getElementById(id);
-const EXPIRED = "링크가 만료됐어요. PC의 QR을 다시 찍어 주세요";
 const vib = (p) => !localStorage.vo && navigator.vibrate?.(p);
 // 버튼 글자·상태를 한 곳에서 맞춘다(흐림 대신 글자로 표시)
 function setBtn(b, txt, label, dis) {
@@ -11,25 +10,26 @@ function setBtn(b, txt, label, dis) {
   label ? b.setAttribute("aria-label", label) : b.removeAttribute("aria-label");
 }
 function render() {
-  const lt = peerLock ? "연결 대기" : "잠김";
-  setBtn($("prev"), locked ? lt : pg === 1 ? "첫 장" : "이전", !locked && pg === 1 ? "이전 (첫 장이라 없음)" : "", !locked && pg === 1);
+  const lt = tr(peerLock ? "waiting" : "locked");
+  setBtn($("prev"), locked ? lt : tr(pg === 1 ? "first" : "prev"), !locked && pg === 1 ? tr("prevNone") : "", !locked && pg === 1);
   const end = !locked && !reco && tot > 0 && pg >= tot;
-  setBtn($("next"), locked ? lt : reco ? "연결 중" : end ? "마지막 장" : "다음", end ? "다음 (마지막 장이라 없음)" : "", end);
+  setBtn($("next"), locked ? lt : tr(reco ? "connectingS" : end ? "last" : "next"), end ? tr("nextNone") : "", end);
 }
-const LOCKED = ["prev", "next", "black", "list", "end2", "ptrb", "ho"];
+const LOCKED = ["prev", "next", "black", "list", "end2", "ptrb", "ptrq", "ho"];
 // 잠금: 버튼을 막고 원인과 할 일을 보여 준다
-function lock(msg, conn = "끊김") {
-  locked = true; $("pd").close(); $("hd").close(); reco = false; if (!info) st.textContent = ""; $("lk").textContent = msg; $("lk").hidden = false; $("bandw").style.display = "none"; $("ni").hidden = true;
+let lkK, csK = "connectingS";
+function lock(msg, conn = "offline") {
+  locked = true; $("pd").close(); $("hd").close(); reco = false; if (!info) st.textContent = ""; $("lk").textContent = tr(lkK = msg); $("lk").hidden = false; $("bandw").style.display = "none"; $("ni").hidden = true;
   for (const k of LOCKED) $(k).disabled = true;
-  $("conn").className = "bad"; $("cs").textContent = conn; render();
+  $("conn").className = "bad"; $("cs").textContent = tr(csK = conn); render();
 }
 function unlock() {
   locked = peerLock = false; $("lk").hidden = true; $("ni").hidden = false;
   for (const k of LOCKED) $(k).disabled = false;
-  $("conn").className = "on"; $("cs").textContent = "연결됨"; render();
+  $("conn").className = "on"; $("cs").textContent = tr(csK = "connected"); render();
 }
 function lost() { // 폰 쪽 연결이 끊김: 자동으로 다시 붙는 동안 보내지 않음
-  reco = true; $("bandw").style.display = "block"; $("conn").className = "warn"; $("cs").textContent = "재연결 중"; vib([200, 100, 200, 100, 200]); render();
+  reco = true; $("bandw").style.display = "block"; $("conn").className = "warn"; $("cs").textContent = tr(csK = "reconn"); vib([200, 100, 200, 100, 200]); render();
 }
 function connect() {
   clearTimeout(rt);
@@ -37,13 +37,13 @@ function connect() {
   ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${sessionStorage[room] ? "&session_key=" + sessionStorage[room] : ""}${h.get("h") ? "&h=" + h.get("h") : ""}`);
   ws.onopen = () => { everOpen = true; delay = 1000; fails = 0; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
-    if (e.code === 4003) { stop = true; return lock("이미 연결된 폰이 있어요(같은 폰이면 예전 창에서 쓰세요). 바꾸려면 발표 PC에서 'QR 다시 보기'를 누르세요"); }
-    if (e.code === 4010) { stop = true; return lock("발표가 끝났어요. 수고하셨어요", "종료"); }
-    if (e.code === 4009) { stop = true; return lock(e.reason === "repair" ? "발표자가 새 폰으로 바꿨습니다" : e.reason === "handoff" ? "리모컨을 다른 폰에 넘겼어요" : "이 폰이 다른 탭에서 다시 연결됨"); }
-    if (!everOpen && ++fails >= 3) { stop = true; return lock(EXPIRED); } // 한 번도 붙은 적 없는 링크는 3번 실패하면 중단
+    if (e.code === 4003) { stop = true; return lock("l4003"); }
+    if (e.code === 4010) { stop = true; return lock("l4010", "ended"); }
+    if (e.code === 4009) { stop = true; return lock(e.reason === "repair" ? "lRepair" : e.reason === "handoff" ? "lHand" : "lTab"); }
+    if (!everOpen && ++fails >= 3) { stop = true; return lock("expired"); } // 한 번도 붙은 적 없는 링크는 3번 실패하면 중단
     if (!everOpen) { rt = setTimeout(connect, delay); delay *= 2; return; }
     lost();
-    if (++fails >= 10) { stop = true; return lock("QR을 다시 찍어 주세요"); }
+    if (++fails >= 10) { stop = true; return lock("lRescan"); }
     rt = setTimeout(connect, delay); delay = Math.min(delay * 2, 10000);
   };
   ws.onmessage = (e) => {
@@ -57,8 +57,8 @@ function connect() {
       return;
     }
     if (m.t === "peer") { // 발표 PC 유무. PC가 다시 붙으면 자동으로 풀림
-      if (m.on && (!locked || peerLock)) { const was = peerLock; unlock(); if (was) toast("다시 연결됐어요", 0, 0, 2000); }
-      else if (!m.on && !locked) { peerLock = true; lock("PC 화면이 닫혔거나 인터넷이 끊겼어요. PC에서 Cue를 다시 열면 자동으로 이어져요. 급하면 PC 방향키로 넘기세요"); vib([200, 100, 200, 100, 200]); }
+      if (m.on && (!locked || peerLock)) { const was = peerLock; unlock(); if (was) toast(tr("reconnected"), 0, 0, 2000); }
+      else if (!m.on && !locked) { peerLock = true; lock("lPc"); vib([200, 100, 200, 100, 200]); }
       return;
     }
     if (m.t !== "state") return;
@@ -66,11 +66,11 @@ function connect() {
     if (m.total !== tot) { tc.clear(); treq.clear(); } // 장 수가 바뀌면 다른 파일: 썸네일 캐시 비움
     gl = m.goal || 0;
     info = `${m.page} / ${m.total}`; st.replaceChildren(String(m.page), Object.assign(document.createElement("span"), { textContent: ` / ${m.total}` })); pg = m.page; tot = m.total;
-    $("end").textContent = (pg >= tot ? "마지막 장" : pg === 1 ? "첫 장" : "") + (m.sg ? (pg >= tot || pg === 1 ? " · " : "") + `단계 ${m.sg[0]}/${m.sg[1]}` : "");
+    sg = m.sg; endTxt();
     $("bandk").style.display = m.black ? "block" : "none"; document.documentElement.classList.toggle("bk", !!m.black);
     if (m.black && !black) vib([60, 60, 60]);
-    black = m.black; $("black").textContent = black ? "가림 풀기" : "화면 가리기"; $("black").className = black ? "on" : ""; $("black").setAttribute("aria-pressed", black);
-    anyNotes ||= m.notes !== undefined; $("notes").dataset.e = anyNotes ? "이 장은 노트가 없어요" : "노트 없음 (PC에서 PDF를 고를 때 .pptx도 함께 고르면 보여요)";
+    black = m.black; blackTxt(); $("black").className = black ? "on" : ""; $("black").setAttribute("aria-pressed", black);
+    anyNotes ||= m.notes !== undefined; notesTxt();
     $("notes").textContent = m.notes || "";
     $("thumb").hidden = !m.thumb; if (m.thumb) $("thumb").src = m.thumb;
     $("nx").className = (pg >= tot ? "last" : "") + (m.thumb ? "" : " nt"); $("nxn").textContent = pg + 1 + " / " + tot; $("nxt").textContent = typeof m.title === "string" ? m.title : "";
@@ -79,7 +79,10 @@ function connect() {
     if ($("pd").open) askBig();
   };
 }
-let anyNotes = false, wt;
+let anyNotes = false, wt, sg = null;
+const endTxt = () => ($("end").textContent = (pg >= tot ? tr("last") : pg === 1 ? tr("first") : "") + (sg ? (pg >= tot || pg === 1 ? " · " : "") + tr("stepN", { a: sg[0], b: sg[1] }) : ""));
+const blackTxt = () => ($("black").textContent = tr(black ? "unblack" : "black"));
+const notesTxt = () => ($("notes").dataset.e = tr(anyNotes ? "noteEmpty" : "noNotesYet"));
 // 20초마다 ping, 45초 무응답이면 끊고 재연결. 탭이 다시 보일 때 끊겨 있으면 즉시 재연결
 setInterval(() => {
   if (stop || ws.readyState !== 1) return;
@@ -116,21 +119,21 @@ setInterval(() => {
   $("el").textContent = pad(s);
   const g = goal();
   [g - 300000, g - 60000, g].forEach((th, i) => { // 5분 전, 1분 전, 초과. 이미 지난 시점이면 소리 없이 넘김
-    if (g && warned <= i && d >= th) { warned = i + 1; if (d < th + 2000) alarm(["5분 남았어요", "1분 남았어요", "발표 시간이 지났어요"][i]); }
+    if (g && warned <= i && d >= th) { warned = i + 1; if (d < th + 2000) alarm(tr(["m5", "m1", "mOver"][i])); }
   });
   const gap = g && tot ? (pg - 1) / tot - d / g : 0; // 끝낸 장 비율 - 시간 비율
-  $("rem").textContent = g ? (d <= g ? "남음 " + mss(Math.ceil((g - d) / 1000)) : "+" + pad(Math.floor((d - g) / 1000)) + " 초과") : "";
-  $("pace").textContent = g ? "진도 " + (gap > 0.1 ? "빠름" : gap < -0.1 ? "느림" : "알맞음") : "";
+  $("rem").textContent = g ? (d <= g ? tr("left", { t: mss(Math.ceil((g - d) / 1000)) }) : tr("over", { t: pad(Math.floor((d - g) / 1000)) })) : "";
+  $("pace").textContent = g ? tr("pace", { p: tr(gap > 0.1 ? "fast" : gap < -0.1 ? "slow" : "fine") }) : "";
   $("pace").className = gap > 0.1 ? "fast" : gap < -0.1 ? "slow" : "";
-  $("gt").textContent = gl && pt ? "이 장 " + mss(Math.floor((Date.now() - pt) / 1000)) + " / " + mss(gl) : "";
-  if (gl && !pw && pt && Date.now() - pt >= gl * 1000) { pw = 1; alarm("이 장 목표 시간이 지났어요"); } // 리허설 장별 목표 초과
+  $("gt").textContent = gl && pt ? tr("thisSlide", { a: mss(Math.floor((Date.now() - pt) / 1000)), b: mss(gl) }) : "";
+  if (gl && !pw && pt && Date.now() - pt >= gl * 1000) { pw = 1; alarm(tr("goalOver")); } // 리허설 장별 목표 초과
 }, 500);
 $("min").value = localStorage.min || "";
 $("min").onchange = () => { localStorage.min = $("min").value; warned = 0; };
 $("rst").onclick = () => {
   const o = [t0, warned]; t0 = 0; warned = 0; $("md").close();
   for (const k of ["rem", "pace", "gt", "tmsg"]) $(k).textContent = ""; $("el").textContent = "00:00";
-  toast("시간을 0으로 돌렸어요", "되돌리기", () => { [t0, warned] = o; });
+  toast(tr("resetDone"), tr("undo"), () => { [t0, warned] = o; });
 };
 let fz = +localStorage.fz || 1.25;
 const setFz = (d) => { fz = Math.min(3, Math.max(0.875, fz + d)); localStorage.fz = fz; $("notes").style.fontSize = fz + "rem"; };
@@ -144,13 +147,13 @@ for (const k of ["prev", "next"]) $(k).onclick = () => {
   clearTimeout(wt); wt = setTimeout(() => ($("late").hidden = false), 1000); // 1초 안에 PC 응답이 없으면 알림
 };
 $("black").onclick = () => { if (!locked) { press($("black")); sendMsg({ t: "black", on: !black }); } };
-if (!room || !t || !(Number(exp) > Date.now() / 1000)) { stop = true; lock(EXPIRED); } else connect(); // 만료는 주소의 exp로 접속 전에 판단
+if (!room || !t || !(Number(exp) > Date.now() / 1000)) { stop = true; lock("expired"); } else connect(); // 만료는 주소의 exp로 접속 전에 판단
 // 화면 꺼짐 방지(미지원 브라우저면 무시). 탭이 다시 보이면 재요청.
 const wake = () => navigator.wakeLock?.request("screen").catch(() => {});
 wake(); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wake());
 
 // 더보기 시트
-const toggle = (b, on) => { b.setAttribute("aria-pressed", on); b.querySelector(".sw").textContent = on ? "켬" : "끔"; return on; };
+const toggle = (b, on) => { b.setAttribute("aria-pressed", on); b.querySelector(".sw").textContent = tr(on ? "on" : "off"); return on; };
 const flip = (b) => toggle(b, b.getAttribute("aria-pressed") !== "true");
 $("more").onclick = () => $("md").showModal();
 $("mdx").onclick = () => $("md").close();
@@ -204,7 +207,7 @@ $("list").onclick = () => {
   const g = $("grid"), f = document.createDocumentFragment();
   tio.disconnect(); tvis.clear();
   for (let i = 1; i <= tot; i++) {
-    const b = document.createElement("button"), s = document.createElement("span"); b.dataset.n = i; b.setAttribute("aria-label", i + "장"); if (i === pg) b.setAttribute("aria-current", "true");
+    const b = document.createElement("button"), s = document.createElement("span"); b.dataset.n = i; b.setAttribute("aria-label", tr("slideLbl", { n: i })); if (i === pg) b.setAttribute("aria-current", "true");
     s.textContent = i; b.append(document.createElement("span"), s); b.firstChild.className = "ti"; if (tc.has(i)) thumbImg(b, tc.get(i)); f.append(b);
   }
   g.replaceChildren(f); $("ld").showModal(); for (const b of g.children) tio.observe(b);
@@ -213,7 +216,7 @@ $("grid").onclick = (e) => {
   const b = e.target.closest("button"), n = +b?.dataset.n, old = pg;
   if (!n) return;
   sendMsg({ t: "go", page: n }); $("ld").close();
-  if (n !== old) toast(`${n}장으로 갔어요`, `${old}장으로 돌아가기`, () => sendMsg({ t: "go", page: old }));
+  if (n !== old) toast(tr("wentTo", { n }), tr("backTo", { n: old }), () => sendMsg({ t: "go", page: old }));
 };
 $("ldx").onclick = () => $("ld").close();
 // 발표 끝내기: 확인 뒤 PC에 알림
@@ -222,7 +225,7 @@ $("edn").onclick = () => $("ed").close();
 $("edy").onclick = () => { sendMsg({ t: "end" }); $("ed").close(); };
 // 레이저 포인터(#35): 현재 장 큰 미리보기를 짚는 동안 좌표(0~1)를 160ms 간격으로 보냄. 떼면 끄기
 const askBig = () => { $("pi").src = tc.get(pg) || ""; sendMsg({ t: "thumbs", from: pg, n: 1, big: true }); };
-$("ptrb").onclick = () => { if (locked) return; $("md").close(); $("pd").showModal(); askBig(); };
+$("ptrb").onclick = $("ptrq").onclick = () => { if (locked) return; $("md").close(); $("pd").showModal(); askBig(); };
 $("pdx").onclick = () => $("pd").close();
 let pfx = ["spot", "trail"].includes(localStorage.ptrs) ? localStorage.ptrs : "dot"; // 레이저 효과(#68)
 const setFx = () => { for (const b of $("pfx").children) b.setAttribute("aria-pressed", b.dataset.s === pfx); };
@@ -246,11 +249,19 @@ let hot, hOn = false;
 function showHandoff(m) {
   if (!$("hd").open) return;
   const qr = qrcode(0, "M"); qr.addData(`${location.origin}/remote.html#room=${room}&t=${t}&exp=${exp}&h=${m.h}`); qr.make();
-  $("hi").src = qr.createDataURL(6); $("hi").hidden = false; $("hn").hidden = true; $("ht").textContent = "받을 사람 폰 카메라로 찍게 하세요. 2분 동안 한 번만 쓸 수 있어요. 넘기면 이 폰은 잠겨요.";
-  clearTimeout(hot); hot = setTimeout(() => { $("hi").hidden = true; $("hn").hidden = false; $("ht").textContent = "만료됐어요"; }, Math.max(0, m.until - Date.now()));
+  $("hi").src = qr.createDataURL(6); $("hi").hidden = false; $("hn").hidden = true; $("ht").textContent = tr("hText");
+  clearTimeout(hot); hot = setTimeout(() => { $("hi").hidden = true; $("hn").hidden = false; $("ht").textContent = tr("hExp"); }, Math.max(0, m.until - Date.now()));
 }
-const askHandoff = () => { $("hi").hidden = true; $("hn").hidden = true; $("ht").textContent = "만드는 중…"; hOn = true; sendMsg({ t: "handoff" }); };
+const askHandoff = () => { $("hi").hidden = true; $("hn").hidden = true; $("ht").textContent = tr("hMaking"); hOn = true; sendMsg({ t: "handoff" }); };
 $("ho").onclick = () => { if (locked) return; $("md").close(); $("hd").showModal(); askHandoff(); };
 $("hn").onclick = askHandoff;
 $("hx").onclick = () => $("hd").close();
 $("hd").addEventListener("close", () => { clearTimeout(hot); if (hOn) { hOn = false; sendMsg({ t: "handoff", off: true }); } });
+// 언어 전환(더보기): 정적 글자는 i18n.js가 바꾸고, JS가 쓰는 글자만 여기서 다시 쓴다
+const lgSet = () => { $("lko").setAttribute("aria-pressed", lang() === "ko"); $("len").setAttribute("aria-pressed", lang() === "en"); };
+lgSet(); $("lko").onclick = () => setLang("ko"); $("len").onclick = () => setLang("en");
+addEventListener("langchange", () => {
+  lgSet(); render(); endTxt(); blackTxt(); notesTxt(); $("cs").textContent = tr(csK);
+  if (locked) $("lk").textContent = tr(lkK);
+  for (const b of [$("as"), $("hm"), $("lt"), $("vo")]) toggle(b, b.getAttribute("aria-pressed") === "true");
+});
