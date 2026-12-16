@@ -2,11 +2,14 @@
 // CSP: 외부 스크립트 파일만 쓴다(인라인 금지).
 (function () {
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  // 영문판(site/en/)도 같은 파일을 쓴다. html lang으로 화면 글자를 고르고, 에셋 경로는 이 스크립트 위치 기준
+  var EN = document.documentElement.lang === "en", L = function (ko, en) { return EN ? en : ko; };
+  var ASSET = (document.currentScript && document.currentScript.src || "assets/story.js").replace(/story\.js.*$/, "");
 
   // 시연 영상: 움직임 줄이기면 첫 화면(poster)에서 멈춤
   var v = document.getElementById("promo"), b = document.getElementById("promo-toggle");
   if (v && b) {
-    var sync = function () { b.textContent = v.paused ? "재생" : "일시정지"; };
+    var sync = function () { b.textContent = v.paused ? L("재생", "Play") : L("일시정지", "Pause"); };
     if (reduce.matches) { v.removeAttribute("autoplay"); v.pause(); }
     b.onclick = function () { v.paused ? v.play() : v.pause(); };
     v.onplay = v.onpause = sync; sync();
@@ -31,8 +34,8 @@
   var q = function (s) { return stage.querySelector(s); };
 
   // 데모 덱(site/assets/sample/cue-demo.pptx)의 실제 제목·노트
-  var T = ["Cue 사용법을 1분 안에", "폰으로 넘기기", "노트 보기", "화면 가리기", "타이머와 리허설", "끝내기와 요약"];
-  var N = [
+  var T_KO = ["Cue 사용법을 1분 안에", "폰으로 넘기기", "노트 보기", "화면 가리기", "타이머와 리허설", "끝내기와 요약"];
+  var N_KO = [
     "지금 폰에 보이는 이 글이 발표자 노트예요. 이 샘플은 실제 발표처럼 넘겨 보며 Cue의 핵심 기능을 1분 안에 익힐 수 있게 만들었습니다.",
     "교탁 앞 노트북에서 떨어져 걸어 다니면서도 폰으로 슬라이드를 넘길 수 있어요. PC 키보드의 방향키나 USB 클리커도 함께 쓸 수 있습니다.",
     "지금 읽고 계신 이 문장처럼, 원본 PPTX의 발표자 노트가 폰 화면에만 나타납니다. 청중에게 보이는 PC 화면에는 노트가 뜨지 않습니다.",
@@ -40,6 +43,16 @@
     "첫 장을 넘기는 순간 타이머가 흐르기 시작합니다. 목표 시간을 정해 두면 남은 시간과 진행 막대를 보며 페이스를 맞출 수 있어요.",
     "축하합니다, 1분 체험을 모두 마쳤습니다. 이제 내 발표 PDF와 원본 PPTX를 끌어다 놓고 똑같이 연결해 보세요."
   ];
+  // 영문판: 데모 덱 이미지 글자는 한국어 그대로 두고, 화면에 쓰는 제목·노트만 영어
+  var T = EN ? ["Learn Cue in one minute", "Advance from your phone", "See your notes", "Black out the screen", "Timer and rehearsal", "Finish and summary"] : T_KO;
+  var N = EN ? [
+    "The text on your phone right now is your speaker note. This sample deck walks you through Cue in about a minute.",
+    "Walk away from the laptop and keep advancing from your phone. Arrow keys and USB clickers work too.",
+    "Like this sentence, notes from the original PPTX show only on your phone. The audience's screen never shows them.",
+    "Want the room's eyes on you? Tap Black out. The screen goes dark; tap again to bring it back.",
+    "The timer starts when you leave the first slide. Set a target and pace yourself with the time left and the progress bar.",
+    "That's the tour. Now drop in your own PDF and the original PPTX, and connect the same way."
+  ] : N_KO;
   var GOAL = 300; // 폰에 넣어 둔 발표 시간 5분
   // 장면별 상태: pc 화면, 장, 폰 화면, 누르는 버튼, 경과 초, 신호 방향
   var S = {
@@ -63,7 +76,7 @@
     var q = function (x) { return root.querySelector(x); }, shownT = 0, raf = 0;
     function setT(v) {
       shownT = v; q(".r-el").textContent = pad(v);
-      q(".r-rem").textContent = v <= GOAL ? "남음 " + mss(GOAL - v) : "+" + pad(v - GOAL) + " 초과";
+      q(".r-rem").textContent = v <= GOAL ? L("남음 ", "") + mss(GOAL - v) + L("", " left") : "+" + pad(v - GOAL) + L(" 초과", " over");
     }
     function count(to) { // 이전 값에서 새 값까지 세어 올림
       cancelAnimationFrame(raf); raf = 0;
@@ -82,15 +95,15 @@
       q(".pn").textContent = p;
       q(".r-pg i").style.transform = "scaleX(" + p / 6 + ")";
       if (q(".r-notes").textContent !== N[p - 1]) { q(".r-notes").textContent = N[p - 1]; if (fwd) restart(q(".r-notes"), "in"); }
-      q(".r-end").textContent = last ? "마지막 장" : p === 1 ? "첫 장" : "";
+      q(".r-end").textContent = last ? L("마지막 장", "Last slide") : p === 1 ? L("첫 장", "First") : "";
       q(".r-nx").classList.toggle("last", last);
-      q(".r-next").textContent = last ? "마지막 장" : "다음";
+      q(".r-next").textContent = last ? L("마지막 장", "Last slide") : L("다음", "Next");
       q(".r-next").classList.toggle("dis", last);
       q(".r-prev").classList.toggle("dis", p === 1);
-      if (!last) { q(".r-th").src = "assets/story/slide-" + (p + 1) + ".webp"; q(".r-nl").textContent = "다음 장 " + (p + 1) + " / 6"; q(".r-nt").textContent = T[p]; }
+      if (!last) { q(".r-th").src = ASSET + "story/slide-" + (p + 1) + ".webp"; q(".r-nl").textContent = L("다음 장 ", "Next ") + (p + 1) + " / 6"; q(".r-nt").textContent = T[p]; }
       var gap = (p - 1) / 6 - (s.t || 0) / GOAL;
-      q(".r-pace").textContent = "진도 " + (gap > 0.1 ? "빠름" : gap < -0.1 ? "늦음" : "알맞음");
-      q(".r-cs").textContent = s.ph === "end" ? "종료" : "연결됨";
+      q(".r-pace").textContent = (gap > 0.1 ? L("진도 빠름", "Ahead") : gap < -0.1 ? L("진도 늦음", "Behind") : L("진도 알맞음", "On pace"));
+      q(".r-cs").textContent = s.ph === "end" ? L("종료", "Ended") : L("연결됨", "Connected");
       if (s.t !== undefined && s.count !== false) count(s.t);
       // 앞으로 갈 때만 누르는 엄지와 신호선을 보여 준다(뒤로 갈 땐 상태만 되돌림)
       root.dataset.press = fwd ? s.press || "" : "";
@@ -108,7 +121,7 @@
     var cap = beats[n - 1].querySelector(".cap");
     q(".cn").textContent = n + " / " + beats.length;
     q(".ct").innerHTML = cap.querySelector("h3").innerHTML; // 우리 마크업(형광펜 mark)만 들어 있음
-    q(".cnext").textContent = beats[n] ? "다음: " + beats[n].querySelector("h3").textContent : "";
+    q(".cnext").textContent = beats[n] ? L("다음: ", "Next: ") + beats[n].querySelector("h3").textContent : "";
     q(".cp").textContent = cap.querySelector("p").textContent;
     restart(q(".caption"), "swap");
     V.show(S[n], n > prev);
@@ -164,12 +177,15 @@
       dq(".rm-bar i").style.width = (i + 1) / N * 100 + "%";
       var note = dq(".rm-note"); note.textContent = sls[i].dataset.note; note.classList.remove("in"); void note.offsetWidth; note.classList.add("in");
       var nx = dq(".rm-nx");
-      if (i < N - 1) { nx.style.visibility = ""; dq(".rm-th b").textContent = dq(".rm-nl b").textContent = dTitle(i + 1); dq(".rm-nl small").textContent = "다음 장 " + (i + 2) + " / " + N; }
+      if (i < N - 1) { nx.style.visibility = ""; dq(".rm-th b").textContent = dq(".rm-nl b").textContent = dTitle(i + 1); dq(".rm-nl small").textContent = L("다음 장 ", "Next ") + (i + 2) + " / " + N; }
       else nx.style.visibility = "hidden";
       dq(".rm-prev").disabled = i === 0;
-      dq(".rm-next").textContent = i === N - 1 ? "끝" : "다음";
+      dq(".rm-next").textContent = i === N - 1 ? L("끝", "End") : L("다음", "Next");
+      // 모바일은 슬라이드 안 본문·버튼을 숨기고 모니터 아래에 같은 내용을 보여 준다
+      var cap = deck.querySelector(".deck-cap");
+      if (cap) { cap.textContent = ""; sls[i].querySelectorAll(".sl-p,.actions").forEach(function (n) { cap.append(n.cloneNode(true)); }); }
       if (fwd && at >= 0) { var b = dq(".rm-next"); b.classList.add("tap"); setTimeout(function () { b.classList.remove("tap"); }, 160); }
-      if (at >= 0) dLive.textContent = N + "장 중 " + (i + 1) + "장: " + dTitle(i);
+      if (at >= 0) dLive.textContent = L(N + "장 중 " + (i + 1) + "장: ", "Slide " + (i + 1) + " of " + N + ": ") + dTitle(i);
       at = i;
     }
     function dTop() { return deck.getBoundingClientRect().top + scrollY - 56; }
@@ -207,7 +223,7 @@
       if (!dSeen || document.hidden) return;
       var s = Math.floor((Date.now() - dT0) / 1000), r = Math.max(0, 300 - s);
       var mm = function (x) { return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
-      dq(".rm-el").textContent = mm(s); dq(".rm-rem").textContent = "남은 " + mm(r).replace(/^0/, "");
+      dq(".rm-el").textContent = mm(s); dq(".rm-rem").textContent = L("남은 ", "") + mm(r).replace(/^0/, "") + L("", " left");
     }, 1000);
     dSync();
   }
@@ -229,12 +245,12 @@
       n.type = "button"; n.className = o.className; n.textContent = o.textContent; n.setAttribute("aria-label", label);
       o.replaceWith(n); return n;
     };
-    var bn = btn(".r-next", "다음 장"), bp = btn(".r-prev", "이전 장"), bb = btn(".r-bk", "화면 가리기");
+    var bn = btn(".r-next", L("다음 장", "Next slide")), bp = btn(".r-prev", L("이전 장", "Previous slide")), bb = btn(".r-bk", L("화면 가리기", "Black out"));
     dev.querySelector(".pc").setAttribute("aria-hidden", "true");
-    dev.querySelector(".ann-l").textContent = "눌러 보세요";
+    dev.querySelector(".ann-l").textContent = L("눌러 보세요", "Tap here");
     tryBox.append(dev);
     var TV = view(tryBox), st = { pc: "slide", ph: "rm", p: 1, t: 0, count: false }, t0 = 0, live = document.getElementById("try-live");
-    var say = function () { live.textContent = st.p + " / 6 " + T[st.p - 1] + (st.black ? ", 화면 가림" : ""); };
+    var say = function () { live.textContent = st.p + " / 6 " + T[st.p - 1] + (st.black ? L(", 화면 가림", ", blacked out") : ""); };
     var move = function (d, how) {
       var np = Math.min(6, Math.max(1, st.p + d));
       if (np === st.p) return;

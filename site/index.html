@@ -182,7 +182,7 @@ footer a:hover{color:var(--fg)}
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
+    <a class="brand" href="./"><img decoding="async" src="assets/logo.svg" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="페이지 목차">
       <a href="#story">발표 흐름</a><a href="#privacy">보안</a><a href="#use">쓰는 자리</a><a href="#how">사용법</a><a href="#env">지원 환경</a><a href="#faq">FAQ</a>
     </nav>
@@ -196,6 +196,7 @@ footer a:hover{color:var(--fg)}
   <section class="deck dark" id="deck" aria-labelledby="h-hero">
     <div class="deck-pin" tabindex="0" aria-label="발표 슬라이드 7장. 방향키나 폰의 다음 버튼으로 넘깁니다">
       <div class="deck-stage">
+        <div class="monitor">
         <div class="sl-frame">
           <article class="sl" data-note="지금 이 페이지가 발표 중입니다. 폰의 '다음'을 누르거나, 스크롤하거나, 방향키를 눌러 보세요.">
             <p class="sl-k"><span>Cue · 설치 없는 발표 리모컨</span><span>01 / 07</span></p>
@@ -235,6 +236,9 @@ footer a:hover{color:var(--fg)}
             <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/">지금 PDF 고르기</a><a class="link" href="#story">한 번의 발표를 따라가 보기</a></div>
           </article>
         </div>
+        <i class="stand" aria-hidden="true"></i>
+        </div>
+        <div class="deck-cap"></div>
         <aside class="remote" aria-label="발표 리모컨: 이 페이지의 슬라이드를 넘깁니다">
           <div class="rm-top"><span class="rm-pg"><b class="rm-n">1</b> / 7</span><span class="rm-cs">연결됨</span></div>
           <div class="rm-bar"><i></i></div>
@@ -264,13 +268,27 @@ footer a:hover{color:var(--fg)}
     </dl>
   </div>
 
-  <!-- 사진 리듬 (b) 서로 다른 속도로 지나가는 콜라주. shortcut: more/ 사진이 오면 같은 자리의 파일만 바꾼다 -->
+  <!-- 쓰는 자리: 같은 폰 화면이 상황에 맞춰 바뀐다(실제 앱 캡처, app/tools/capture-landing.mjs) -->
   <section class="collage" aria-labelledby="h-collage">
-    <div class="wrap col-grid">
+    <div class="wrap">
       <h2 id="h-collage" class="col-line">교탁에서, 무대에서, 회의실에서.</h2>
-      <figure class="c1 mask"><img src="assets/media/scene-conference.webp" alt="학회장 무대와 객석" loading="lazy" decoding="async" width="1600" height="1067"></figure>
-      <figure class="c2 mask"><img src="assets/media/scene-lecture.webp" alt="강의실에서 학생들 앞에 선 강사" loading="lazy" decoding="async" width="1600" height="900"></figure>
-      <figure class="c3 mask"><img src="assets/media/scene-meeting.webp" alt="회의실 화면 앞에서 발표하는 사람" loading="lazy" decoding="async" width="1600" height="900"></figure>
+      <div class="uc-grid">
+        <figure class="uc">
+          <svg class="uc-ic draw" viewBox="0 0 64 60" aria-hidden="true"><path d="M14 22h36M18 22l3 30h22l3-30M26 34h12M32 22v-8M27 14h10"/><path d="M20 52h24"/></svg>
+          <div class="uc-ph"><img src="assets/shots/ph-lecture.webp" alt="글자를 크게 키운 발표자 노트가 보이는 폰 리모컨" loading="lazy" decoding="async" width="780" height="1688"></div>
+          <figcaption><b>강의는 노트를 크게</b>작게·크게 버튼으로 글자를 키워, 교탁에서 멀어져도 읽힙니다.</figcaption>
+        </figure>
+        <figure class="uc">
+          <svg class="uc-ic draw" viewBox="0 0 64 60" aria-hidden="true"><path d="M32 6l-14 40M32 6l14 40"/><circle cx="32" cy="6" r="2.5"/><path d="M10 52c7-4 37-4 44 0"/><rect x="27" y="22" width="10" height="16" rx="5"/><path d="M32 38v8M28 46h8"/></svg>
+          <div class="uc-ph"><img src="assets/shots/ph-stage.webp" alt="발표 시간 10분과 진동 설정이 보이는 폰 리모컨 더보기 화면" loading="lazy" decoding="async" width="780" height="1688"></div>
+          <figcaption><b>무대는 시간과 진동</b>발표 시간을 넣어 두면 남은 시간과 진도가 보이고, 시간이 되면 폰이 떨립니다.</figcaption>
+        </figure>
+        <figure class="uc">
+          <svg class="uc-ic draw" viewBox="0 0 64 60" aria-hidden="true"><path d="M8 36h48M14 36l-4 16M50 36l4 16"/><rect x="22" y="22" width="20" height="14" rx="1.5"/><path d="M18 16a4 4 0 1 0 0.1 0M46 16a4 4 0 1 0 0.1 0"/><path d="M10 30c2-6 14-6 16 0M38 30c2-6 14-6 16 0"/></svg>
+          <div class="uc-ph"><img src="assets/shots/ph-meeting.webp" alt="장 썸네일 6개가 격자로 보이는 폰 리모컨 장 목록" loading="lazy" decoding="async" width="780" height="1688"></div>
+          <figcaption><b>회의는 장 목록으로</b>질문이 나온 장으로 썸네일을 눌러 바로 건너갑니다.</figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -284,7 +302,7 @@ footer a:hover{color:var(--fg)}
           <div class="pc-bar"><i></i><i></i><i></i><span>cue.cue-present.workers.dev</span></div>
           <div class="pc-scr">
             <div class="home">
-              <div class="h-bar"><img src="assets/logo.svg" alt="" width="24" height="24">Cue</div>
+              <div class="h-bar"><img decoding="async" src="assets/logo.svg" alt="" width="24" height="24">Cue</div>
               <div class="h-body">
                 <span class="h-step">01</span>
                 <b class="h-t">PDF 고르기</b>
@@ -294,15 +312,15 @@ footer a:hover{color:var(--fg)}
               <div class="file"><span>PDF</span>발표.pdf</div>
             </div>
             <div class="slides">
-              <img src="assets/story/slide-1.webp" alt="" loading="lazy" data-p="1">
-              <img src="assets/story/slide-2.webp" alt="" loading="lazy" data-p="2">
-              <img src="assets/story/slide-3.webp" alt="" loading="lazy" data-p="3">
-              <img src="assets/story/slide-4.webp" alt="" loading="lazy" data-p="4">
-              <img src="assets/story/slide-5.webp" alt="" loading="lazy" data-p="5">
-              <img src="assets/story/slide-6.webp" alt="" loading="lazy" data-p="6">
+              <img decoding="async" width="960" height="540" src="assets/story/slide-1.webp" alt="" loading="lazy" data-p="1">
+              <img decoding="async" width="960" height="540" src="assets/story/slide-2.webp" alt="" loading="lazy" data-p="2">
+              <img decoding="async" width="960" height="540" src="assets/story/slide-3.webp" alt="" loading="lazy" data-p="3">
+              <img decoding="async" width="960" height="540" src="assets/story/slide-4.webp" alt="" loading="lazy" data-p="4">
+              <img decoding="async" width="960" height="540" src="assets/story/slide-5.webp" alt="" loading="lazy" data-p="5">
+              <img decoding="async" width="960" height="540" src="assets/story/slide-6.webp" alt="" loading="lazy" data-p="6">
             </div>
             <div class="blk"><span>화면 가림</span></div>
-            <div class="qr-card"><span class="h-step">02</span><b>폰으로 찍기</b><img src="assets/story/qr-app.png" alt="" loading="lazy"><span class="wait"><i></i>폰 기다리는 중</span></div>
+            <div class="qr-card"><span class="h-step">02</span><b>폰으로 찍기</b><img decoding="async" width="174" height="174" src="assets/story/qr-app.png" alt="" loading="lazy"><span class="wait"><i></i>폰 기다리는 중</span></div>
             <div class="key"><kbd>→</kbd><span>클리커·방향키로 넘김</span></div>
             <div class="dlg d-notes"><b>장별 노트 확인</b><span class="sub">노트가 있는 장 6 / 6</span>
               <ol><li>1장: 지금 폰에 보이는 이 글이 발표자 노트예요.</li><li>2장: 교탁 앞 노트북에서 떨어져 걸어 다니면서도 폰으로 슬라이드를 넘길 수 있어요.</li><li>3장: 원본 PPTX의 발표자 노트가 폰 화면에만 나타납니다.</li><li>4장: 청중의 시선을 모으고 싶을 때 화면 가리기를 눌러 보세요.</li><li>5장: 첫 장을 넘기는 순간 타이머가 흐르기 시작합니다.</li><li>6장: 1분 체험을 모두 마쳤습니다.</li></ol>
@@ -318,7 +336,7 @@ footer a:hover{color:var(--fg)}
         <div class="wire"><i></i></div>
 
         <div class="phone"><svg class="ann" viewBox="0 0 220 70" aria-hidden="true"><path pathLength="1" d="M40 10 C95 0 190 4 210 28 C222 46 182 64 110 64 C46 64 6 54 10 36 C13 20 44 11 78 9"/></svg><span class="ann-l">여기를 누르세요</span><div class="ph-scr">
-          <div class="cam"><div class="vf"><img src="assets/story/qr-app.png" alt="" loading="lazy"></div><span class="cam-l">카메라</span></div>
+          <div class="cam"><div class="vf"><img decoding="async" width="174" height="174" src="assets/story/qr-app.png" alt="" loading="lazy"></div><span class="cam-l">카메라</span></div>
           <div class="rm">
             <div class="r-top"><b class="r-st"><span class="pn">1</span><span class="pt"> / 6</span></b><span class="r-end"></span><span class="r-bk">화면 가리기</span></div>
             <div class="r-pg"><i></i></div>
@@ -326,7 +344,7 @@ footer a:hover{color:var(--fg)}
             <p class="r-ended">발표가 끝났어요. 수고하셨어요</p>
             <p class="r-notes"></p>
             <div class="r-sheet">
-              <div class="r-nx"><img class="r-th" src="assets/story/slide-2.webp" alt="" loading="lazy"><span><small class="r-nl">다음 장 2 / 6</small><b class="r-nt">폰으로 넘기기</b></span><span class="r-last">마지막 장</span></div>
+              <div class="r-nx"><img decoding="async" width="960" height="540" class="r-th" src="assets/story/slide-2.webp" alt="" loading="lazy"><span><small class="r-nl">다음 장 2 / 6</small><b class="r-nt">폰으로 넘기기</b></span><span class="r-last">마지막 장</span></div>
               <div class="r-tools"><span>장 목록</span><span>작게</span><span>크게</span><span>더보기</span></div>
               <span class="r-prev">이전</span>
               <span class="r-next">다음</span>
@@ -400,18 +418,21 @@ footer a:hover{color:var(--fg)}
     <section class="flow" aria-labelledby="h-flow">
       <h2 id="h-flow">발표 파일은 <mark class="hl sv warm">이 PC를 떠나지 않습니다</mark></h2>
       <p class="flow-l">PDF는 PC 브라우저 안에서만 열립니다. 서버를 오가는 것은 장 번호 같은 작은 신호뿐이고, 서버는 그것도 저장하지 않습니다.</p>
-      <div class="lanes">
-        <div class="node n-pc"><b>발표 PC 브라우저</b><span class="doc-chip">발표.pdf</span><span class="doc-chip">발표.pptx</span><small>여기서만 열림</small></div>
-        <div class="lane">
-          <span class="pkt rv">3 / 6</span>
-          <span class="pkt rv">노트 글자</span>
-          <span class="pkt rv">작은 미리보기</span>
-          <span class="pkt no rv"><s>PDF 파일</s> 보내지 않음</span>
-        </div>
-        <div class="node n-srv"><b>중계 서버</b><small>전달만, 저장 안 함</small></div>
-        <div class="lane"><span class="pkt rv">3 / 6</span><span class="pkt rv">다음</span></div>
-        <div class="node n-ph"><b>내 폰</b><small>노트·다음 장 표시</small></div>
-      </div>
+      <figure class="link-map">
+        <svg viewBox="0 0 600 132" role="img" aria-label="발표 PC, 중계 서버, 내 폰을 잇는 그림. 장 번호 같은 작은 신호만 서버를 지나 폰으로 가고, PDF 파일은 PC 밖으로 나가지 않습니다.">
+          <g class="lm-line"><path d="M165 70H246"/><path d="M354 70H450"/></g>
+          <g class="lm-flow"><path d="M165 70H246"/><path d="M354 70H450"/></g>
+          <g class="lm-dev">
+            <rect x="35" y="18" width="130" height="88" rx="6"/><path d="M100 106v14M84 122h32"/>
+            <g class="lm-pdf"><path d="M86 38h20l8 8v34H86z"/><path d="M106 38v8h8"/><text x="100" y="68">PDF</text></g>
+            <path d="M262 86a22 22 0 0 1 4-42a30 30 0 0 1 56-6a24 24 0 0 1 16 48z"/>
+            <rect x="468" y="8" width="64" height="118" rx="12"/><path d="M492 18h16"/><path d="M480 92h40" class="lm-btn"/>
+          </g>
+          <g class="lm-pkt p1"><rect x="-17" y="-14" width="34" height="28" rx="6"/><text y="6">3</text></g>
+          <g class="lm-pkt p2"><rect x="-17" y="-14" width="34" height="28" rx="6"/><text y="6">3</text></g>
+        </svg>
+        <figcaption class="lm-cap"><span><b>발표 PC</b>PDF는 여기서만 열림</span><span><b>중계 서버</b>장 번호만 전달, 저장 안 함</span><span><b>내 폰</b>노트·다음 장 표시</span></figcaption>
+      </figure>
     </section>
 
     <section class="doc" id="privacy" aria-labelledby="h-privacy">
@@ -432,27 +453,30 @@ footer a:hover{color:var(--fg)}
     </section>
   </div>
 
-  <section class="bleed" aria-labelledby="h-bleed">
-    <img decoding="async" src="assets/media/scene-conference.webp" alt="대형 학회장 무대에 선 발표자와 객석을 가득 채운 청중" loading="lazy" width="1600" height="1067">
-    <div class="bleed-cap"><div class="wrap">
-      <h2 id="h-bleed">이 무대에서도, 손안에서.</h2>
-      <p>학회처럼 남의 노트북으로 발표해도 설치 권한이 필요 없습니다. 발표 시간을 넣어 두면 남은 시간과 진도가 폰에 보입니다.</p>
-    </div></div>
+  <section class="bleed dark" aria-labelledby="h-bleed">
+    <div class="wrap bleed-in">
+      <div class="bleed-cap">
+        <h2 id="h-bleed">이 무대에서도, 손안에서.</h2>
+        <p>학회처럼 남의 노트북으로 발표해도 설치 권한이 필요 없습니다. 발표 시간을 넣어 두면 남은 시간과 진도가 폰에 보입니다.</p>
+      </div>
+      <div class="bleed-dev">
+        <figure class="mon"><img src="assets/shots/pc-qr.webp" alt="발표 PC에 뜬 Cue 화면과 연결용 QR 코드" loading="lazy" decoding="async" width="1440" height="900"></figure>
+        <figure class="bleed-ph"><img src="assets/shots/ph-remote.webp" alt="노트와 다음 장 미리보기, 타이머가 보이는 폰 리모컨" loading="lazy" decoding="async" width="780" height="1688"></figure>
+      </div>
+    </div>
   </section>
 
   <div class="wrap">
     <section class="use" id="use" aria-labelledby="h-use">
       <h2 id="h-use">이런 자리에서 씁니다</h2>
       <div class="use-grid">
-        <div class="rv"><figure class="mask"><img decoding="async" src="assets/media/scene-lecture.webp" alt="강의실에서 학생들 앞에 서서 이야기하는 강사" loading="lazy" width="1600" height="900"></figure><h3>수업</h3><p>강의실 뒤쪽까지 걸어가며 넘깁니다. 판서할 순서나 질문할 거리를 노트에 적어 두면 폰에서 바로 봅니다.</p></div>
-        <div class="rv"><figure class="mask"><img decoding="async" src="assets/media/scene-meeting.webp" alt="회의실 화면 앞에서 폰을 들고 발표하는 사람" loading="lazy" width="1600" height="900"></figure><h3>사내 발표</h3><p>회의실 PC에 파일을 올리지 않아도 됩니다. 자료가 외부 서버로 나가지 않아 보안 규정이 까다로운 곳에서도 쓸 수 있습니다.</p></div>
+        <div class="rv"><h3>수업</h3><p>강의실 뒤쪽까지 걸어가며 넘깁니다. 판서할 순서나 질문할 거리를 노트에 적어 두면 폰에서 바로 봅니다.</p></div>
+        <div class="rv"><h3>사내 발표</h3><p>회의실 PC에 파일을 올리지 않아도 됩니다. 자료가 외부 서버로 나가지 않아 보안 규정이 까다로운 곳에서도 쓸 수 있습니다.</p></div>
+        <div class="rv"><h3>강연·학회</h3><p>무대에서 노트와 남은 시간을 폰으로 봅니다. 발표 시간을 넣어 두면 진도가 보이고, Android 폰은 진동으로도 알려 줍니다.</p></div>
       </div>
     </section>
 
   </div>
-
-  <!-- 사진 리듬 (c) 스크롤에 맞춰 가로로 흐르는 띠. 장식이라 숨김 -->
-  <section class="strip" aria-hidden="true"><ul class="strip-track"><li><img src="assets/media/scene-lecture.webp" alt="" loading="lazy" decoding="async" width="1600" height="900"></li><li><img src="assets/media/scene-conference.webp" alt="" loading="lazy" decoding="async" width="1600" height="1067"></li><li><img src="assets/media/scene-meeting.webp" alt="" loading="lazy" decoding="async" width="1600" height="900"></li><li><img src="assets/media/scene-lecture.webp" alt="" loading="lazy" decoding="async" width="1600" height="900"></li><li><img src="assets/media/scene-conference.webp" alt="" loading="lazy" decoding="async" width="1600" height="1067"></li><li><img src="assets/media/scene-meeting.webp" alt="" loading="lazy" decoding="async" width="1600" height="900"></li></ul></section>
 
   <div class="wrap">
     <section class="doc" id="how" aria-labelledby="h-how">
@@ -483,11 +507,11 @@ footer a:hover{color:var(--fg)}
             <h3>뜨는 QR을 폰으로 찍습니다</h3>
             <p>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 스캐너로 찍습니다. 연결되면 PC의 QR은 바로 사라집니다.</p>
             <figure class="shot r-pc" style="margin-top:var(--sp-4)">
-              <img src="assets/screens/02-qr.png" alt="PC 화면의 QR 코드를 폰 카메라로 찍는 모습" loading="lazy" onerror="this.remove()">
+              <img decoding="async" width="1280" height="800" src="assets/screens/02-qr.png" alt="PC 화면의 QR 코드를 폰 카메라로 찍는 모습" loading="lazy" onerror="this.remove()">
               <span class="ph" aria-hidden="true">assets/screens/02-qr.png · 16:10</span>
             </figure>
             <figure class="shot r-pc" style="margin-top:var(--sp-4)">
-              <img src="assets/screens/03-remote.png" alt="폰 리모컨 화면: 장 번호, 이전·다음 버튼, 노트, 다음 장 미리보기, 타이머, 작게·크게, 화면 가리기" loading="lazy" onerror="this.remove()">
+              <img decoding="async" width="1280" height="800" src="assets/screens/03-remote.png" alt="폰 리모컨 화면: 장 번호, 이전·다음 버튼, 노트, 다음 장 미리보기, 타이머, 작게·크게, 화면 가리기" loading="lazy" onerror="this.remove()">
               <span class="ph" aria-hidden="true">assets/screens/03-remote.png · 16:10</span>
             </figure>
           </div></li>
@@ -603,7 +627,6 @@ footer a:hover{color:var(--fg)}
     <a href="legal/open-source/">오픈소스 라이선스</a>
     <a href="https://github.com/Junseung0526/cue-present">GitHub</a>
     <a href="https://github.com/Junseung0526/cue-present/issues/new/choose">버그 신고</a>
-    <span class="credit">사진: <a href="https://unsplash.com/photos/speaker-on-stage-addressing-large-audience-6vAjp0pscX0">Alexandre Pellaes</a>, <a href="https://unsplash.com/photos/professor-teaching-students-in-a-lecture-hall-1oefhxwrgP4">silverkblack</a> (Unsplash)</span>
   </div>
 </footer>
 <script src="assets/story.js" defer></script>

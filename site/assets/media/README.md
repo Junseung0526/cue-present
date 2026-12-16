@@ -33,15 +33,9 @@
 
 ---
 
-## 3. `scenes` — '쓰는 자리' 현장 사진
+## 3. `scenes` — 삭제됨
 
-자연광 위주, 얼굴이 크게 부각되지 않으며 발표자가 교탁·무대에서 떨어져 있거나 청중과 소통하는 실제 현장 사진입니다. 원본 비율을 유지해 1600px 폭 WebP로 최적화했습니다.
-
-| 파일명 | 용도 | 출처 (원본 URL / 작가) | 라이선스 | 크기 (해상도 / 용량) |
-| --- | --- | --- | --- | --- |
-| `scene-lecture.webp` | 대학 강의실 현장 | [Unsplash 원본](https://unsplash.com/photos/professor-teaching-students-in-a-lecture-hall-1oefhxwrgP4) · 작가: `@silverkblack` | [Unsplash License](https://unsplash.com/license) (상업적 사용 가능) | `1600 × 900` / 101 KB |
-| `scene-conference.webp` | 학회·컨퍼런스 발표장 현장 | [Unsplash 원본](https://unsplash.com/photos/speaker-on-stage-addressing-large-audience-6vAjp0pscX0) · 작가: `@apellaes` (Alexandre Pellaes) | [Unsplash License](https://unsplash.com/license) (상업적 사용 가능) | `1600 × 1067` / 274 KB |
-| `scene-meeting.webp` | 회사 회의실 발표 현장 | [Unsplash 원본](https://unsplash.com/photos/woman-presenting-a-graph-to-an-audience-LzBMjkvZfh8) · 작가: `@silverkblack` | [Unsplash License](https://unsplash.com/license) (상업적 사용 가능) | `1600 × 900` / 58 KB |
+사이트가 제품 화면 중심으로 바뀌어 현장 스톡 사진(scene-*.webp)은 지웠습니다. 쓰는 자리 카드는 실제 앱 캡처(`site/assets/shots/`, `app/tools/capture-landing.mjs`)를 씁니다.
 
 ---
 

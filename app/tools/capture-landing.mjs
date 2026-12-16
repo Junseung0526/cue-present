@@ -9,9 +9,9 @@ import { dirname, join } from "node:path";
 
 const BASE = process.env.BASE || "http://127.0.0.1:8797";
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(app, "../site/assets/story"), REF = join(app, "../design/ref/story-app"), SAMPLE = join(app, "../site/assets/sample");
+const OUT = join(app, "../site/assets/story"), SITE = join(app, "../site/assets/shots"), REF = join(app, "../design/ref/story-app"), SAMPLE = join(app, "../site/assets/sample");
 const PORT = 9335, profile = join(app, "test/.chrome-profile-landing");
-mkdirSync(OUT, { recursive: true }); mkdirSync(REF, { recursive: true }); // 앱 화면 캡처는 대조용이라 로컬(design/ref, git 제외)에만
+mkdirSync(OUT, { recursive: true }); mkdirSync(SITE, { recursive: true }); mkdirSync(REF, { recursive: true }); // 앱 화면 캡처는 대조용이라 로컬(design/ref, git 제외)에만
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   ["--headless=new", `--remote-debugging-port=${PORT}`, "--user-data-dir=" + profile, "--hide-scrollbars",
@@ -41,10 +41,12 @@ async function tab(w, h, dpr, mobile, scheme) {
     while (Date.now() - s < ms) { if (await ev(expr)) return; await sleep(100); }
     throw new Error("timeout: " + expr);
   };
-  const shot = async (name) => {
+  // site에 이름을 주면 안내 사이트 그림(site/assets/shots)으로도 저장한다
+  const shot = async (name, site) => {
     await sleep(300);
     const { data } = await send("Page.captureScreenshot", { format: "webp", quality: 82 });
     writeFileSync(join(REF, name + ".webp"), Buffer.from(data, "base64")); console.log("saved", name);
+    if (site) writeFileSync(join(SITE, site + ".webp"), Buffer.from(data, "base64"));
   };
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dpr, mobile });
   await send("Emulation.setFocusEmulationEnabled", { enabled: true });
@@ -71,7 +73,7 @@ try {
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(SAMPLE, "cue-demo.pdf"), join(SAMPLE, "cue-demo.pptx")] });
   await pc.waitFor(`${$("qr")}.style.display === 'block' && !!${$("copy")}.dataset.url`);
   await sleep(800);
-  await pc.shot("s2-pc");
+  await pc.shot("s2-pc", "pc-qr");
   const url = await pc.ev(`${$("copy")}.dataset.url`);
   // 사이트 무대에 쓰는 재료: 앱이 그린 실제 장 이미지(캔버스)와 실제 앱 주소 QR(앱과 같은 qrcode 라이브러리)
   const save = async (name, expr) => { writeFileSync(join(OUT, name), Buffer.from((await pc.ev(expr)).split(",")[1], "base64")); console.log("saved", name); };
@@ -102,8 +104,8 @@ try {
   await pc.waitFor(`${$("info")}.textContent.trim().startsWith('2 /')`);
   await ph.waitFor(`${$("st")}.textContent.trim().startsWith('2 /')`);
   await sleep(4000); // 툴바가 숨은 발표 화면
-  await pc.shot("s4-pc");
-  await ph.shot("s4-ph");
+  await pc.shot("s4-pc", "pc-present");
+  await ph.shot("s4-ph", "ph-remote");
 
   // 6. 타이머와 진도: 시간이 조금 흐른 뒤 3장
   await tap(ph, pc, "next");
@@ -129,6 +131,17 @@ try {
   await pc.shot("s8-pc");
   await ph.shot("s8-ph");
 
+  // 쓰는 자리별 폰 설정: 강의는 노트 크게, 무대는 시간·진동 설정(더보기), 회의는 썸네일로 장 점프
+  await ph.ev(`${$("notes")}.style.fontSize = '2.25rem'`);
+  await ph.shot("u1-ph", "ph-lecture");
+  await ph.ev(`${$("notes")}.style.fontSize = ''`);
+  await ph.ev(`${$("more")}.click()`); await ph.waitFor(`${$("md")}.open`); await ph.ev("document.activeElement.blur()"); await sleep(400);
+  await ph.shot("u2-ph", "ph-stage");
+  await ph.ev(`${$("mdx")}.click()`);
+  await ph.ev(`${$("list")}.click()`); await ph.waitFor(`${$("ld")}.open`); await sleep(1500);
+  await ph.shot("u3-ph", "ph-meeting");
+  await ph.ev(`${$("ldx")}.click()`); await sleep(300);
+
   // 9. PPTX 노트 추출: PC의 장별 노트 확인
   await pc.ev(`${$("nc")}.click()`);
   await pc.waitFor(`document.querySelectorAll('#ndl li').length > 0`);
@@ -142,7 +155,7 @@ try {
   await ph.ev(`${$("edy")}.click()`);
   await pc.waitFor(`${$("sd")}.open`);
   await sleep(1500);
-  await pc.shot("s10-pc");
+  await pc.shot("s10-pc", "pc-summary");
   await ph.shot("s10-ph");
   done(0);
 } catch (e) { console.error(e); done(1); }
