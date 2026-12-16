@@ -16,7 +16,7 @@ jobs:
        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     environment: production
-    defaults: { run: { working-directory: app/worker } }
+    defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
