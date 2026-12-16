@@ -5,14 +5,14 @@ PC 브라우저가 PDF를 직접 열고(pdf.js, 서버 업로드 없음), 폰이
 ## 실행
 
 ```sh
-cd worker
-cp .dev.vars.example .dev.vars   # SECRET= 값을 `openssl rand -hex 32` 결과로 채울 것(32자 미만이면 서버가 500)
-npm i
+cd app
+cp .dev.vars.example .dev.vars   # SECRET= 값을 `openssl rand -hex 32` 결과(64자)로 채울 것(아니면 서버가 500)
+npm ci
 npx wrangler dev                 # PC 한 대에서만: http://localhost:8787
 npx wrangler dev --ip 0.0.0.0    # 같은 와이파이 폰 테스트
 ```
 
-- 배포 시: `npx wrangler secret put SECRET` (wrangler.toml에는 비밀값 없음).
+- 배포 시: `npx wrangler secret put SECRET` (wrangler.toml에는 비밀값 없음, 셀프 호스팅은 Deploy to Cloudflare 설치 화면에서 SECRET 입력).
 - 폰 테스트: PC 브라우저도 `http://<PC의 LAN IP>:8787` 로 열 것(localhost로 열면 QR 주소가 폰에서 안 열림). `navigator.wakeLock`은 https/localhost에서만 동작.
 - 사용: `index.html`에서 PDF(+선택적으로 PPTX, 같이 다중 선택) 선택 → "방 만들기" → QR을 폰으로 스캔. 세로 PDF는 노트 페이지로 감지(위 절반 표시, 아래 텍스트가 폰 노트). PPTX를 같이 고르면 PPTX 노트가 우선.
 - 테스트: `npx wrangler dev --port 8799` 띄운 뒤 `BASE=http://127.0.0.1:8799 node --test test/relay.test.mjs`, 노트 추출 e2e는 `node test/e2e.mjs`(크롬 헤드리스, 서버 불필요, 약 8초), PC↔폰 UI 흐름은 같은 서버에서 `BASE=http://127.0.0.1:8799 node test/ui.mjs`. 픽스처 재생성: `python3 test/make-fixtures.py`.
@@ -39,5 +39,5 @@ npx wrangler dev --ip 0.0.0.0    # 같은 와이파이 폰 테스트
 ## 아직 안 된 것
 
 - 실제 Cloudflare 배포(7단계), 실제 폰+PC 종단 테스트(index.html/remote.html UI의 타이머·진동·썸네일 표시·재연결 띠는 브라우저에서 직접 확인 안 함).
-- 토큰이 screen/remote 공용(4시간 만료). 방 상태는 마지막 접속 6시간 뒤 알람으로 삭제.
-- `POST /rooms`는 IP당 1분 30개 제한(Rate Limiting 바인딩 `ROOMS_LIMIT`). 무료 플랜에서 바인딩이 안 되면 wrangler.toml의 `[[ratelimits]]`를 지우면 제한 없이 동작한다(코드가 바인딩 없음을 허용).
+- 토큰은 역할별(screen/remote, 4시간 만료)이고 리모컨은 첫 연결 폰에 묶인다(PC의 "QR 다시 보기"로 해제). 토큰은 QR `#`에선 서버로 안 가지만 WebSocket 주소(`?t=`)에는 실리므로 Workers 로그를 켜면 남을 수 있다. 방 상태는 마지막 접속 6시간 뒤 알람으로 삭제.
+- `POST /rooms`는 IP당 1분 30개 제한(Rate Limiting 바인딩 `ROOMS_LIMIT`)이지만 데이터센터별 근사치라 최선 노력이며, 이 요청은 아무것도 저장하지 않는다. 무료 플랜에서 바인딩이 안 되면 wrangler.toml의 `[[ratelimits]]`를 지우면 제한 없이 동작한다(코드가 바인딩 없음을 허용).
