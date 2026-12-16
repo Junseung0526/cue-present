@@ -1,9 +1,9 @@
 name = "cue"
-main = "src/index.js"
+main = "worker/src/index.js"
 compatibility_date = "2025-01-01"
 
 [assets]
-directory = "../web"
+directory = "web"
 binding = "ASSETS"
 
 [[durable_objects.bindings]]
