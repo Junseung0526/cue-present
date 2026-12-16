@@ -74,12 +74,17 @@ setInterval(() => {
   ws.send("ping");
 }, 20000);
 
+let roomGen = 0; // 파일을 연달아 열면 마지막 요청의 방만 쓴다(#48)
 async function makeRoom() {
+  const g = ++roomGen;
+  $("qr").style.display = "none"; // 새 방이 준비되기 전 옛 QR을 찍지 않게
   try {
     const r = await fetch("/rooms", { method: "POST" });
     if (!r.ok) throw new Error("방 생성 실패 " + r.status);
-    ({ room, screen, remote, exp } = await r.json());
-  } catch (e) { return err(e); }
+    const j = await r.json();
+    if (g !== roomGen) return;
+    ({ room, screen, remote, exp } = j);
+  } catch (e) { return g === roomGen && err(e); }
   if (ws) { ws.onclose = null; ws.close(); }
   const url = `${location.origin}/remote.html#room=${room}&t=${remote}&exp=${exp}`;
   const qr = qrcode(0, "M"); qr.addData(url); qr.make();
