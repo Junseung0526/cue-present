@@ -6,6 +6,7 @@ updates:
     # pdf.js 메이저 갱신은 따로 한다(판정 문서 4장). 보안 권고 PR은 이 설정과 무관하게 온다
     ignore:
       - { dependency-name: pdfjs-dist, update-types: ["version-update:semver-major"] }
+      - { dependency-name: qrcode-generator, update-types: ["version-update:semver-major"] } # 2.x는 파일 구성이 달라 vendor 경로부터 바꿔야 함
   - package-ecosystem: npm
     directory: /site
     schedule: { interval: weekly }
