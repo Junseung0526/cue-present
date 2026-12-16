@@ -13,3 +13,12 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# 방 생성 남용 방지 (#10): IP당 1분 30개
+[[ratelimits]]
+name = "ROOMS_LIMIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
