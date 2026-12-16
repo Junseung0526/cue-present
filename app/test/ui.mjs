@@ -65,7 +65,8 @@ try {
   // #24 PDF 아닌 파일: 화면 가운데 오류 문구
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "pdf-render.png")] });
   await pc.waitFor("document.getElementById('msg').style.display === 'block'");
-  assert.equal(await pc.ev(txt("msg")), "PDF 파일이 필요해요. .pptx는 노트용이라 PDF와 함께 골라 주세요");
+  assert.equal(await pc.ev(txt("msg")), "PDF만 열 수 있어요. 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기로 저장해서 골라 주세요");
+  assert.ok(await pc.ev("document.body.innerText.includes('파일 → 내보내기 → PDF') && [...document.querySelectorAll('a')].some((a) => a.href.endsWith('/cue-present/#how'))")); // #38
   // #21 PDF를 열면 QR이 바로 뜸(방 만들기 버튼 없음), 300px 이상, 툴바는 폰이 붙기 전 숨지 않음
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "fixtures/notes-page.pdf")] });
   await pc.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
@@ -78,6 +79,10 @@ try {
   await sleep(3500);
   assert.equal(await pc.ev("getComputedStyle(document.getElementById('bar')).opacity"), "1");
   await pc.shot("app-v2-pc-qr.png");
+  // #46 Esc로 QR 카드 닫힘(방은 그대로라 다시 연다)
+  await pc.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  assert.equal(await pc.ev("document.getElementById('qr').style.display"), "none");
+  await pc.ev("document.getElementById('qr').style.display = 'block'");
 
   // #22 폰이 붙으면 양쪽에 연결됨 표시, QR은 닫힘
   const ph = await phone(url);
@@ -85,6 +90,12 @@ try {
   await ph.waitFor("document.getElementById('cs').textContent === '연결됨'");
   await pc.waitFor("document.getElementById('peers').textContent === '폰 연결됨' && document.getElementById('qr').style.display === 'none'");
   assert.equal(await pc.ev("document.getElementById('peer').className"), "on");
+  assert.ok(await pc.ev("document.getElementById('toast').textContent.includes('F11')")); // #44
+  // #46 대문자 B(Caps Lock)로도 블랙아웃, 검은 화면은 툴바 아래
+  await pc.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'B', code: 'KeyB' }))");
+  assert.equal(await pc.ev("document.getElementById('black').style.display"), "block");
+  assert.ok(+(await pc.ev("getComputedStyle(document.getElementById('black')).zIndex")) < +(await pc.ev("getComputedStyle(document.getElementById('bar')).zIndex")));
+  await pc.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'B', code: 'KeyB' }))");
   assert.equal(await pc.ev("document.getElementById('qrbtn').closest('[hidden]') === null"), true);
   await ph.waitFor("document.getElementById('notes').textContent === 'Note A1\\nNote A2' && !document.getElementById('thumb').hidden");
   await ph.shot("app-v2-phone-connected.png");
@@ -94,6 +105,7 @@ try {
   await ph.waitFor("document.getElementById('notes').textContent === 'Note B1' && document.getElementById('thumb').hidden");
   // #24 마지막 장: 표시 + 흐림, 다시 눌러도 오류 없음
   await ph.waitFor("document.getElementById('end').textContent === '마지막 장' && document.getElementById('next').getAttribute('aria-disabled') === 'true'");
+  assert.equal(await ph.ev(txt("next")), "마지막 장"); // 글자로도 표시(흐림 아님)
   await ph.ev("document.getElementById('next').click()");
   await sleep(500);
   assert.equal(await pc.ev("document.getElementById('info').textContent.trim()"), "2 / 2");
@@ -107,7 +119,7 @@ try {
   // #23 4003: 두 번째 폰은 잠김 + 안내
   const p2 = await phone(url);
   await p2.waitFor("!document.getElementById('lk').hidden");
-  assert.equal(await p2.ev(txt("lk")), "이미 다른 폰이 연결됨. 발표 PC에서 'QR 다시 보기'를 누르세요");
+  assert.equal(await p2.ev(txt("lk")), "이미 연결된 폰이 있어요(같은 폰이면 예전 창에서 쓰세요). 바꾸려면 발표 PC에서 'QR 다시 보기'를 누르세요");
   assert.ok(await p2.ev("['prev','next','black'].every((k) => document.getElementById(k).disabled)"));
   await p2.shot("app-v2-phone-locked.png");
 
@@ -145,7 +157,8 @@ try {
   await p4.ev("window.sent = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (d !== 'ping') window.sent++; return o.call(this, d); }");
   await closeTab(pc);
   await p4.waitFor("!document.getElementById('lk').hidden");
-  assert.ok((await p4.ev(txt("lk"))).startsWith("발표 PC와 연결이 끊겼습니다. PC가 다시 붙으면 자동으로 풀려요"));
+  assert.ok((await p4.ev(txt("lk"))).startsWith("PC 화면이 닫혔거나 인터넷이 끊겼어요. PC에서 Cue를 다시 열면 자동으로 이어져요"));
+  assert.equal(await p4.ev("document.getElementById('next').textContent + document.getElementById('prev').textContent"), "연결 대기연결 대기");
   await p4.ev("for (const k of ['next', 'prev', 'black']) { document.getElementById(k).disabled = false; document.getElementById(k).click(); }"); // 비활성이 풀려도 핸들러가 막아야 함
   assert.equal(await p4.ev("window.sent"), 0);
   // #23 만료·잘못된 토큰: 5초 안에 안내
@@ -206,6 +219,16 @@ try {
   await hp.ev("document.getElementById('prev').click()");
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
   await hp.waitFor("document.getElementById('notes').scrollTop === 0");
+  // 이중 탭 막기: 같은 버튼 400ms 안에 두 번이면 1번만 전송
+  await hp.ev("window.sent = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (d !== 'ping') window.sent++; return o.call(this, d); }; document.getElementById('next').click(); document.getElementById('next').click()");
+  assert.equal(await hp.ev("window.sent"), 1);
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '2 / 2'");
+  await hp.waitFor("document.getElementById('st').textContent === '2 / 2' && document.getElementById('prev').textContent === '이전'");
+  await sleep(450); // 앞선 이전 누름과 400ms 이상 띄움
+  await hp.ev("document.getElementById('prev').click()");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
+  await hp.waitFor("document.getElementById('st').textContent === '1 / 2'");
+
   // MVP: 꾹 누를 때만 대본(hold)
   await hp.ev("document.getElementById('hm').click()");
   assert.equal(await hp.ev("document.getElementById('hv').hidden"), false);
@@ -220,7 +243,7 @@ try {
   // MVP: 목표 1분이면 1분 전 진동, 페이스 표시
   await hp.ev("window.vib = null; document.getElementById('min').value = '1'; document.getElementById('min').onchange(); document.getElementById('next').click()");
   await hp.waitFor("window.vib");
-  await hp.waitFor("document.getElementById('pace').textContent === '페이스 빠름'");
+  await hp.waitFor("document.getElementById('pace').textContent === '진도 빠름'");
   await hp.shot("feat1-phone-pace.png");
   // #29 리허설: 장별 목표(1장 1초만 입력, 나머지는 건너뜀) -> PC 표시 + 폰 진동
   await hp.ev("document.getElementById('min').value = ''; document.getElementById('min').onchange(); window.vib = null");

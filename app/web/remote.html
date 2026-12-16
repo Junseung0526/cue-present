@@ -4,91 +4,146 @@
 <title>Cue 리모컨</title>
 <style>
   :root{
-    --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
-    --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
-    --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
-    --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
-    --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
-    --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
-    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px; --sp-9:104px;
-    --r-sm:4px; --r-md:8px; --r-lg:12px;
-  }
-  @media (prefers-color-scheme:dark){:root{
-    --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#3d3d3a;
+    --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#7a7a74;
     --fg:#ededea; --fg-2:#bdbdb8; --fg-3:#93938e;
     --accent:#6ea8fe; --accent-fg:#0b1220; --accent-weak:#13213a;
     --ok:#4ade80; --warn:#facc15; --bad:#f87171;
-  }}
+    --kb:#2a1414; --kf:#fca5a5; --ke:#f87171;
+    --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
+  }
+  :root.light{
+    --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#8a8a85;
+    --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
+    --accent:#1765cc; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
+    --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
+    --kb:#fdecec; --kf:#b91c1c; --ke:#b91c1c;
+  }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:var(--fs-md)/1.5 var(--font);word-break:keep-all;-webkit-font-smoothing:antialiased}
-  body{height:100dvh;display:flex;flex-direction:column;gap:var(--sp-3);padding:max(var(--sp-3),env(safe-area-inset-top)) max(var(--sp-4),env(safe-area-inset-right)) max(var(--sp-3),env(safe-area-inset-bottom)) max(var(--sp-4),env(safe-area-inset-left))}
-  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
-  button{touch-action:manipulation;font:600 var(--fs-md) var(--font);border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);color:var(--fg);min-height:44px;padding:0 var(--sp-4)}
-  button:active,button.sent{border-color:var(--accent);transform:scale(.97);opacity:.8}
-  button:disabled{opacity:.4}
-  #pad button[aria-disabled=true]{opacity:.4}
-  #bandw{position:fixed;top:0;left:0;right:0;z-index:5;background:#b91c1c;color:#fff;text-align:center;font-size:var(--fs-sm);font-weight:600;padding:max(var(--sp-2),env(safe-area-inset-top)) var(--sp-4) var(--sp-2);display:none}
-  #top{display:flex;align-items:baseline;gap:var(--sp-3)}
-  #st{font:700 var(--fs-xl)/1.2 var(--mono);letter-spacing:-.02em}
-  #end{font-size:var(--fs-sm);color:var(--fg-2)}
-  #conn{margin-left:auto;display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2)}
+  html{font-size:100%}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.5 var(--font);word-break:keep-all;-webkit-font-smoothing:antialiased}
+  body{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  html.bk body{outline:2px solid var(--bad);outline-offset:-2px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  button{touch-action:manipulation;font:600 1rem var(--font);border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--fg);min-height:2.75rem;min-width:44px;padding:0 12px;white-space:nowrap}
+  button.sent{box-shadow:0 0 0 3px var(--accent)}
+  #st.sent{background:var(--accent-weak)}
+  @media (prefers-reduced-motion:no-preference){button:active{transform:scale(.97)}}
+  button:disabled{color:var(--fg-3);border-style:dashed}
+  #L{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+  #R{display:flex;flex-direction:column;gap:8px}
+  #top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  #st{font:700 1.75rem/1.2 var(--mono);letter-spacing:-.02em;white-space:nowrap;border-radius:4px}
+  #sn{display:flex;flex-direction:column;align-items:flex-start}
+  #end,#late,#cs{white-space:nowrap}
+  #end{font-size:.9375rem;line-height:1.3;min-height:1.2rem;color:var(--fg-2)}
+  #late{font-size:.9375rem;color:var(--warn)}
+  #conn{display:flex;align-items:center;gap:8px;font-size:.9375rem;color:var(--fg-2);margin-left:auto}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--fg-3);flex:none}
-  #conn.on .dot{background:var(--ok)}
-  #conn.bad .dot{background:var(--bad)}
-  #lk{margin:0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--bad);border-radius:var(--r-lg);font-size:var(--fs-md);font-weight:600}
-  #lk[hidden]{display:none}
-  #bandk{display:none;margin:0 calc(-1 * var(--sp-4));padding:var(--sp-2) var(--sp-4);background:var(--fg);color:var(--bg);text-align:center;font-size:var(--fs-sm);font-weight:600}
-  #tm{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;font-size:var(--fs-sm);color:var(--fg-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-lg)}
-  #el{font:700 var(--fs-xl)/1.2 var(--mono);color:var(--fg);margin-right:auto}
-  #min{width:3.5em;min-height:36px;font:var(--fs-md) var(--mono);text-align:center;background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r-md)}
-  #rst{min-height:36px;padding:0 var(--sp-3);font-size:var(--fs-sm)}
-  #ni{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-3)}
-  #nw{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr)}
-  #nw>*{grid-area:1/1}
-  #hv{z-index:1;font-size:var(--fs-lg);border-radius:var(--r-lg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  #ni.peek #hv{opacity:0}
-  #pace{flex-basis:100%;font-weight:600}
-  #pace:empty{display:none}
+  #conn.on .dot{background:var(--ok)} #conn.bad .dot{background:var(--bad)} #conn.warn .dot{background:var(--warn)}
+  #black{white-space:nowrap}
+  #black.on{background:var(--kb);border:2px solid var(--ke);color:var(--kf)}
+  #tm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;color:var(--fg-2);border-radius:8px}
+  #tm span:empty{display:none}
+  #tm.al{background:var(--kb);color:var(--kf)}
+  #el{font:700 1.25rem/1.4 var(--mono);color:var(--fg);white-space:nowrap}
+  #tm.al #el{color:var(--kf)}
+  #rem::before,#pace::before,#gt::before,#tmsg::before{content:"· "}
   #pace.fast{color:var(--warn)} #pace.slow{color:var(--bad)}
-  #notes{min-height:0;white-space:pre-wrap;overflow:auto;font-size:20px;line-height:1.55;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
-  #notes:empty::before{content:"노트 없음. PPTX를 같이 고르면 노트가 보여요";color:var(--fg-3);font-size:var(--fs-sm)}
-  #nx{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3)}
-  #nx:has(#thumb[hidden]){display:none}
-  #thumb{height:68px;aspect-ratio:16/9;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:var(--r-sm)}
-  #pad{display:grid;grid-template-columns:2fr 3fr;gap:var(--sp-3)}
-  #pad button{height:88px;font-size:var(--fs-lg);border-radius:var(--r-lg)}
-  #next{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-  #tools{display:flex;gap:var(--sp-2)}
-  #black{flex:1}
-  #black.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-  #fm,#fp{min-width:56px;padding:0}
-  #tools2{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
-  #tools2 button{flex:1 1 auto;font-size:var(--fs-sm)}
-  #tools2 button[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-  #sp{flex:1 1 100%;min-height:44px}
-  dialog{width:min(92vw,420px);max-height:80dvh;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--bg);color:var(--fg);padding:var(--sp-4)}
+  #lk,#bandw,#toast{margin:0;padding:8px 12px;border-radius:12px}
+  #lk{border:2px solid var(--bad);font-size:1.0625rem;font-weight:600}
+  #lk[hidden],#ni[hidden],#nw[hidden],#toast[hidden]{display:none}
+  #bandw{display:none;border:2px solid var(--warn);font-size:.9375rem;font-weight:600}
+  #toast{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--line-strong);font-size:.9375rem}
+  #bandk{display:none;text-align:center;background:var(--kb);color:var(--kf);border:2px solid var(--ke);border-radius:8px;padding:4px 12px;font-size:.9375rem;font-weight:600;min-height:2.5rem}
+  #ni{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+  #nw{flex:1;min-height:7rem;position:relative;display:grid;grid-template-rows:minmax(0,1fr)}
+  #nw>*{grid-area:1/1}
+  #hv{z-index:1;font-size:1.25rem;white-space:normal;border-radius:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #ni.peek #hv{opacity:0}
+  #stp{position:absolute;top:8px;right:8px;z-index:2}
+  #notes{min-height:0;white-space:pre-wrap;overflow:auto;font-size:1.25rem;line-height:1.55;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  #notes:empty::before{content:attr(data-e);color:var(--fg-3);font-size:.9375rem}
+  #nx{display:flex;align-items:center;gap:4px 12px;min-height:96px;font-size:.875rem;color:var(--fg-2)}
+  #nxn,#nxe{display:none}
+  #nx.last #nxl{display:none} #nx.last #nxe{display:inline}
+  #nx.nt #nxn{display:inline} #nx.last #nxn{display:none}
+  #thumb{height:96px;aspect-ratio:16/9;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:4px}
+  #nx.last #thumb{display:none}
+  #tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:4px}
+  #tools button{padding:0 4px;font-size:.9375rem}
+  #prev,#next{width:100%;white-space:nowrap}
+  #prev{height:3.5rem;font-size:1.25rem}
+  #next{height:6rem;font-size:1.5rem;font-weight:700;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);margin-top:8px}
+  #prev[aria-disabled=true],#next[aria-disabled=true],#prev:disabled,#next:disabled{background:var(--surface);border:1px dashed var(--line-strong);color:var(--fg-3)}
+  dialog{width:min(92vw,420px);max-height:80dvh;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg);color:var(--fg);padding:16px}
   dialog::backdrop{background:rgba(0,0,0,.5)}
-  dialog h2{margin:0 0 var(--sp-2);font-size:var(--fs-lg)}
-  dialog p{margin:0 0 var(--sp-3);color:var(--fg-2);font-size:var(--fs-sm)}
-  .row{display:flex;gap:var(--sp-2)} .row button{flex:1}
-  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:var(--sp-2);margin-bottom:var(--sp-3)}
-  #grid button{padding:0}
+  dialog h2{margin:0 0 8px;font-size:1.25rem}
+  dialog p{margin:0 0 12px;color:var(--fg-2);font-size:.9375rem}
+  .row{display:flex;gap:8px} .row button{flex:1}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;margin-bottom:12px}
+  #grid button{padding:0;height:56px}
   #grid button[aria-current=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
   .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+  .it{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:3rem;margin:0 0 8px;text-align:left}
+  div.it{padding:0 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);font-weight:600}
+  #min{width:5rem;height:3rem;font:1rem var(--mono);text-align:center;background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:8px}
+  #sp{width:100%;min-height:3rem;margin:0 0 8px}
+  .sw{color:var(--fg-2)} [aria-pressed=true] .sw{color:var(--accent)}
+  #md hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+  #end2{color:var(--bad)}
+  /* B. 작은 높이 */
+  @media (orientation:portrait) and (max-height:699px){
+    #nx{min-height:0} #thumb{display:none} #nxn{display:inline}
+    #prev{height:3.25rem} #next{height:5rem;margin-top:4px}
+  }
+  /* C. 가로 */
+  @media (orientation:landscape) and (max-height:500px){
+    body{display:grid;grid-template-columns:62fr 38fr;grid-template-rows:minmax(0,1fr);column-gap:16px}
+    #R{min-height:0}
+    #tools{grid-template-columns:1fr 1fr}
+    #nx{display:none}
+    #prev{height:3.25rem}
+    #next{flex:1;min-height:6rem;margin-top:4px}
+  }
+  /* D. 200% 확대: 한 열, 페이지 전체 스크롤, 버튼은 아래에 붙임 */
+  @media (max-width:359px),(orientation:portrait) and (max-height:500px){
+    html,body{height:auto} body{min-height:100dvh;display:flex;padding-bottom:0}
+    #L{flex:1 0 auto;min-height:auto} #ni{flex:none} #nw{flex:none;min-height:7rem} #notes{overflow:visible}
+    #nx,#end{display:none}
+    #R{position:sticky;bottom:0;margin:0 -16px;padding:8px 16px max(8px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+    #tools{grid-template-columns:1fr 1fr;margin-bottom:0}
+    #prev{height:2.75rem;font-size:1.0625rem} #next{height:3.5rem;margin-top:0}
+  }
 </style>
-<div id="bandw" role="alert">연결 끊김 - 재연결 중</div>
-<div id="top"><div id="st" aria-live="polite">연결 중…</div><span id="end"></span><span id="conn" role="status"><span class="dot"></span><span id="cs">연결 중</span></span></div>
-<p id="lk" role="alert" hidden></p>
-<div id="bandk" role="status">청중 화면 꺼짐</div>
-<div id="tm"><span id="el" aria-label="경과 시간">00:00</span> <label for="min">목표</label> <input id="min" type="number" min="0" inputmode="numeric"> 분 <button id="rst" aria-label="타이머 리셋">리셋</button><span id="pace" role="status"></span></div>
-<div id="ni">
-  <div id="nw"><div id="notes" aria-label="발표 노트" tabindex="0"></div><button id="hv" hidden aria-label="누르고 있는 동안만 대본 보기">꾹 누르는 동안만 대본이 보여요</button></div>
-  <div id="nx"><span>다음 장</span><img id="thumb" alt="다음 슬라이드 미리보기" hidden></div>
+<div id="L">
+  <div id="top"><div id="sn"><div id="st" aria-live="polite">연결 중…</div><span id="end"></span></div><span id="late" role="status" hidden>전달 늦음</span><span id="conn" role="status"><span class="dot"></span><span id="cs">연결 중</span></span><button id="black" aria-pressed="false">화면 가리기</button></div>
+  <div id="tm"><span id="el">00:00</span><span id="rem"></span><span id="pace" role="status"></span><span id="gt"></span><span id="tmsg" role="status"></span></div>
+  <p id="lk" role="alert" hidden></p>
+  <div id="bandw" role="status">다시 연결하는 중이에요. 그동안 누른 것은 전달되지 않아요</div>
+  <div id="toast" role="status" hidden></div>
+  <div id="ni">
+    <div id="nw"><div id="notes" aria-label="발표 노트" tabindex="0"></div><button id="hv" hidden>누르고 있는 동안만 노트가 보여요</button><button id="stp" hidden>멈춤</button></div>
+    <div id="nx"><span id="nxl">다음 장</span><span id="nxn"></span><img id="thumb" alt="다음 슬라이드 미리보기" hidden><span id="nxe">마지막 장이에요</span></div>
+  </div>
 </div>
-<div id="pad"><button id="prev" aria-label="이전 슬라이드">이전</button><button id="next" aria-label="다음 슬라이드">다음</button></div>
-<div id="tools2"><button id="list" aria-label="장 목록">목록</button><button id="as" aria-pressed="false">자동 스크롤</button><button id="hm" aria-pressed="false">꾹 보기</button><button id="end2">발표 끝내기</button><input id="sp" type="range" min="10" max="120" step="10" value="30" aria-label="자동 스크롤 속도" hidden></div>
-<div id="tools"><button id="black" aria-label="화면 가리기(블랙아웃) 전환">화면 가리기 끔</button><div id="fs" style="display:contents"><button id="fm" aria-label="노트 글자 작게">A-</button><button id="fp" aria-label="노트 글자 크게">A+</button></div></div>
+<div id="R">
+  <div id="bandk" role="status">청중 화면을 가리는 중</div>
+  <div id="tools"><button id="list">장 목록</button><button id="fm" aria-label="노트 글자 작게">작게</button><button id="fp" aria-label="노트 글자 크게">크게</button><button id="more">더보기</button></div>
+  <button id="prev">이전</button>
+  <button id="next">다음</button>
+</div>
+<dialog id="md" aria-labelledby="mdt"><h2 id="mdt">더보기</h2>
+  <button id="as" class="it" aria-pressed="false"><span>노트 자동으로 내리기</span><span class="sw" aria-hidden="true">끔</span></button>
+  <input id="sp" type="range" min="10" max="120" step="10" value="30" aria-label="자동으로 내리는 속도" hidden>
+  <button id="hm" class="it" aria-pressed="false"><span>누를 때만 노트 보기</span><span class="sw" aria-hidden="true">끔</span></button>
+  <div class="it"><label for="min">발표 시간</label><span><input id="min" type="number" min="0" inputmode="numeric"> 분</span></div>
+  <button id="rst" class="it">시간 0부터 다시</button>
+  <button id="lt" class="it" aria-pressed="false"><span>밝은 화면으로 보기</span><span class="sw" aria-hidden="true">끔</span></button>
+  <button id="vo" class="it" aria-pressed="false"><span>진동 끄기</span><span class="sw" aria-hidden="true">끔</span></button>
+  <hr><button id="end2" class="it">발표 끝내기</button>
+  <button id="mdx" class="it">닫기</button>
+</dialog>
 <dialog id="ld" aria-labelledby="ldt"><h2 id="ldt">장 목록</h2><p>누르면 PC가 그 장으로 가요</p><div id="grid"></div><button id="ldx">닫기</button></dialog>
-<dialog id="ed" aria-labelledby="edt"><h2 id="edt">발표를 끝낼까요?</h2><p>PC에 장별 시간 요약이 떠요. 이 폰 연결은 닫혀요.</p><div class="row"><button id="edy" class="primary">끝내기</button><button id="edn">계속하기</button></div></dialog>
+<dialog id="ed" aria-labelledby="edt"><h2 id="edt">발표를 끝낼까요?</h2><p>PC에 장별 시간 요약이 떠요. 이 폰 연결은 닫혀요.</p><div class="row"><button id="edy" class="primary">끝내기</button><button id="edn" autofocus>계속하기</button></div></dialog>
 <script src="remote.js"></script>
