@@ -6,3 +6,7 @@
 node_modules/
 .wrangler/
 .DS_Store
+
+# 작업 확인용 캡처·외부 레퍼런스 캡처는 로컬에만 둔다(용량, 저작권)
+design/ref/
+app/test/.chrome-profile*/
