@@ -39,12 +39,19 @@
   #lk{margin:0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--bad);border-radius:var(--r-lg);font-size:var(--fs-md);font-weight:600}
   #lk[hidden]{display:none}
   #bandk{display:none;margin:0 calc(-1 * var(--sp-4));padding:var(--sp-2) var(--sp-4);background:var(--fg);color:var(--bg);text-align:center;font-size:var(--fs-sm);font-weight:600}
-  #tm{display:flex;gap:var(--sp-2);align-items:center;font-size:var(--fs-sm);color:var(--fg-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-lg)}
+  #tm{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;font-size:var(--fs-sm);color:var(--fg-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-lg)}
   #el{font:700 var(--fs-xl)/1.2 var(--mono);color:var(--fg);margin-right:auto}
   #min{width:3.5em;min-height:36px;font:var(--fs-md) var(--mono);text-align:center;background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r-md)}
   #rst{min-height:36px;padding:0 var(--sp-3);font-size:var(--fs-sm)}
   #ni{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-3)}
-  #notes{flex:1;min-height:0;white-space:pre-wrap;overflow:auto;font-size:20px;line-height:1.55;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+  #nw{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr)}
+  #nw>*{grid-area:1/1}
+  #hv{z-index:1;font-size:var(--fs-lg);border-radius:var(--r-lg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #ni.peek #hv{opacity:0}
+  #pace{flex-basis:100%;font-weight:600}
+  #pace:empty{display:none}
+  #pace.fast{color:var(--warn)} #pace.slow{color:var(--bad)}
+  #notes{min-height:0;white-space:pre-wrap;overflow:auto;font-size:20px;line-height:1.55;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
   #notes:empty::before{content:"노트 없음. PPTX를 같이 고르면 노트가 보여요";color:var(--fg-3);font-size:var(--fs-sm)}
   #nx{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3)}
   #nx:has(#thumb[hidden]){display:none}
@@ -56,16 +63,32 @@
   #black{flex:1}
   #black.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
   #fm,#fp{min-width:56px;padding:0}
+  #tools2{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+  #tools2 button{flex:1 1 auto;font-size:var(--fs-sm)}
+  #tools2 button[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+  #sp{flex:1 1 100%;min-height:44px}
+  dialog{width:min(92vw,420px);max-height:80dvh;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--bg);color:var(--fg);padding:var(--sp-4)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog h2{margin:0 0 var(--sp-2);font-size:var(--fs-lg)}
+  dialog p{margin:0 0 var(--sp-3);color:var(--fg-2);font-size:var(--fs-sm)}
+  .row{display:flex;gap:var(--sp-2)} .row button{flex:1}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:var(--sp-2);margin-bottom:var(--sp-3)}
+  #grid button{padding:0}
+  #grid button[aria-current=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+  .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 </style>
 <div id="bandw" role="alert">연결 끊김 - 재연결 중</div>
 <div id="top"><div id="st" aria-live="polite">연결 중…</div><span id="end"></span><span id="conn" role="status"><span class="dot"></span><span id="cs">연결 중</span></span></div>
 <p id="lk" role="alert" hidden></p>
 <div id="bandk" role="status">청중 화면 꺼짐</div>
-<div id="tm"><span id="el" aria-label="경과 시간">00:00</span> <label for="min">목표</label> <input id="min" type="number" min="0" inputmode="numeric"> 분 <button id="rst" aria-label="타이머 리셋">리셋</button></div>
+<div id="tm"><span id="el" aria-label="경과 시간">00:00</span> <label for="min">목표</label> <input id="min" type="number" min="0" inputmode="numeric"> 분 <button id="rst" aria-label="타이머 리셋">리셋</button><span id="pace" role="status"></span></div>
 <div id="ni">
-  <div id="notes" aria-label="발표 노트" tabindex="0"></div>
+  <div id="nw"><div id="notes" aria-label="발표 노트" tabindex="0"></div><button id="hv" hidden aria-label="누르고 있는 동안만 대본 보기">꾹 누르는 동안만 대본이 보여요</button></div>
   <div id="nx"><span>다음 장</span><img id="thumb" alt="다음 슬라이드 미리보기" hidden></div>
 </div>
 <div id="pad"><button id="prev" aria-label="이전 슬라이드">이전</button><button id="next" aria-label="다음 슬라이드">다음</button></div>
-<div id="tools"><button id="black" aria-label="블랙아웃 전환">블랙아웃 끔</button><div id="fs" style="display:contents"><button id="fm" aria-label="노트 글자 작게">A-</button><button id="fp" aria-label="노트 글자 크게">A+</button></div></div>
+<div id="tools2"><button id="list" aria-label="장 목록">목록</button><button id="as" aria-pressed="false">자동 스크롤</button><button id="hm" aria-pressed="false">꾹 보기</button><button id="end2">발표 끝내기</button><input id="sp" type="range" min="10" max="120" step="10" value="30" aria-label="자동 스크롤 속도" hidden></div>
+<div id="tools"><button id="black" aria-label="화면 가리기(블랙아웃) 전환">화면 가리기 끔</button><div id="fs" style="display:contents"><button id="fm" aria-label="노트 글자 작게">A-</button><button id="fp" aria-label="노트 글자 크게">A+</button></div></div>
+<dialog id="ld" aria-labelledby="ldt"><h2 id="ldt">장 목록</h2><p>누르면 PC가 그 장으로 가요</p><div id="grid"></div><button id="ldx">닫기</button></dialog>
+<dialog id="ed" aria-labelledby="edt"><h2 id="edt">발표를 끝낼까요?</h2><p>PC에 장별 시간 요약이 떠요. 이 폰 연결은 닫혀요.</p><div class="row"><button id="edy" class="primary">끝내기</button><button id="edn">계속하기</button></div></dialog>
 <script src="remote.js"></script>
