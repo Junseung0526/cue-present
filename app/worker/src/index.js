@@ -62,6 +62,7 @@ export default {
   },
 };
 
+const unit = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
 const int = (n) => Number.isInteger(n) && n >= 1 && n <= 100000;
 
 export class Room extends DurableObject {
@@ -88,8 +89,8 @@ export class Room extends DurableObject {
     if (role === "remote") {
       if (key && !safeEq(q.get("session_key") || q.get("s") || "", key)) { // 이미 다른 폰과 짝지어짐. 넘겨받기 창(repair)이 열려 있을 때만 새 폰이 대체
         const o = await this.ctx.storage.get("open");
-        if (!o || o.until < now) return reject(4003, "paired");
-        key = null; why = "repair";
+        if (!o || o.until < now || (o.h && !safeEq(q.get("h") || "", o.h))) return reject(4003, "paired"); // 넘겨주기 창이면 1회용 h도 맞아야 함
+        key = null; why = o.h ? "handoff" : "repair";
       }
     } else for (const o of this.ctx.getWebSockets("screen")) { try { o.close(4009, "replaced"); } catch {} } // screen은 방당 1개
     if (role === "remote") for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, why); } catch {} } // 새 리모컨이 이전 연결을 대체
@@ -132,22 +133,34 @@ export class Room extends DurableObject {
   async webSocketMessage(ws, data) {
     const a = ws.deserializeAttachment();
     const now = Date.now();
-    if (now - a.w >= 1000) { a.w = now; a.n = 0; }
-    if (++a.n > (a.role === "remote" ? 10 : 30)) return ws.close(1008, "rate limit");
+    // 레이저 좌표(#35)는 조작 메시지와 따로 세어 초당 40개까지 허용(부드럽게 따라오도록)
+    const isPtr = a.role === "remote" && typeof data === "string" && data.startsWith('{"t":"ptr"');
+    if (now - a.w >= 1000) { a.w = now; a.n = 0; a.p = 0; }
+    if (isPtr ? (a.p = (a.p || 0) + 1) > 40 : ++a.n > (a.role === "remote" ? 10 : 30)) return ws.close(1008, "rate limit");
     ws.serializeAttachment(a);
 
     if (typeof data !== "string" || data.length > 70000) return drop("size");
     let m;
     try { m = JSON.parse(data); } catch { return drop("json"); }
     if (!m || typeof m !== "object") return drop("shape");
+    if (isPtr && m.t !== "ptr") return drop("shape"); // 접두어만 ptr로 꾸며 조작 제한을 피하는 것 방지(중복 키)
 
+    if (a.role === "remote" && m.t === "handoff") { // 다른 폰에 넘겨주기(#36): 1회용 h를 이 폰에만 알려 줌. 2분 뒤 만료, 새로 만들면 이전 h는 무효
+      if (m.off !== undefined && m.off !== true) return drop("remote", m);
+      if (m.off) { if ((await this.ctx.storage.get("open"))?.h) await this.ctx.storage.delete("open"); return; } // PC의 repair 창은 건드리지 않음
+      const h = hex(crypto.getRandomValues(new Uint8Array(16))), until = now + 120000;
+      await this.ctx.storage.put("open", { until, h });
+      return send(ws, JSON.stringify({ t: "handoff", h, until }));
+    }
     if (a.role === "remote") {
       const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean"
         : m.t === "thumbs" ? int(m.from) && Number.isInteger(m.n) && m.n >= 1 && m.n <= 8 && (m.big === undefined || (m.big === true && m.n === 1)) // 요청형 썸네일(#33)
+        : m.t === "ptr" ? (m.x === undefined && m.y === undefined) || (unit(m.x) && unit(m.y)) // 레이저 포인터(#35). 좌표가 없으면 끄기
         : ["next", "prev", "end"].includes(m.t);
       if (!ok) return drop("remote", m);
-      if (!(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
-      const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : m.t === "thumbs" ? { t: "thumbs", from: m.from, n: m.n, big: m.big } : { t: m.t });
+      // thumbs·ptr는 조작이 아니라서 첫 조작(first) 집계에서 뺌
+      if (m.t !== "thumbs" && m.t !== "ptr" && !(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
+      const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : m.t === "thumbs" ? { t: "thumbs", from: m.from, n: m.n, big: m.big } : m.t === "ptr" ? { t: "ptr", x: m.x === undefined ? undefined : Math.floor(m.x * 1000) / 1000, y: m.y === undefined ? undefined : Math.floor(m.y * 1000) / 1000 } : { t: m.t });
       for (const s of this.ctx.getWebSockets("screen")) send(s, out);
     } else if (m.t === "repair") { // 넘겨받기 창: 기존 폰은 유지하고, 새 폰이 붙는 순간 교체. off면 창만 닫음. 최대 10분
       if (m.off === true) await this.ctx.storage.delete("open");
@@ -167,10 +180,11 @@ export class Room extends DurableObject {
       if (thumb !== undefined && (typeof thumb !== "string" || !thumb.startsWith("data:image/jpeg;base64,") || thumb.length > 60000)) return drop("thumb", m);
       if (m.goal !== undefined && !(Number.isInteger(m.goal) && m.goal >= 1 && m.goal <= 86400)) return drop("goal", m); // 리허설 장별 목표(초). 저장 안 함
       if (m.title !== undefined && (typeof m.title !== "string" || m.title.length > 80)) return drop("title", m);
+      if (m.sg !== undefined && !(Array.isArray(m.sg) && m.sg.length === 2 && int(m.sg[0]) && int(m.sg[1]) && m.sg[1] <= 1000 && m.sg[0] <= m.sg[1])) return drop("sg", m); // 단계 번호·수(저장 안 함)
       const base = { t: "state", page: m.page, total: m.total, black: m.black };
       const saved = JSON.stringify(base); // notes·thumb·goal·title은 저장 안 함
       if (saved !== (await this.ctx.storage.get("state"))) await this.ctx.storage.put("state", saved);
-      const out = JSON.stringify({ ...base, notes, thumb, goal: m.goal, title: m.title });
+      const out = JSON.stringify({ ...base, notes, thumb, goal: m.goal, title: m.title, sg: m.sg });
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else drop("screen", m); // 허용 안 된 종류 또는 잘못된 state
   }

@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 7 0 R 10 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R /Annots [6 0 R] >>
+endobj
+5 0 obj
+<< /Length 37 >>
+stream
+BT /F1 36 Tf 72 200 Td (Intro) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Annot /Subtype /Link /Rect [72 180 400 250] /Border [0 0 0] /A << /S /URI /URI (https://example.com/video) >> >>
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 36 >>
+stream
+BT /F1 36 Tf 72 200 Td (Step) Tj ET
+endstream
+endobj
+9 0 obj
+<< >>
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 38 >>
+stream
+BT /F1 36 Tf 72 200 Td (Step A) Tj ET
+endstream
+endobj
+12 0 obj
+<< >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000128 00000 n 
+0000000198 00000 n 
+0000000340 00000 n 
+0000000426 00000 n 
+0000000564 00000 n 
+0000000690 00000 n 
+0000000775 00000 n 
+0000000796 00000 n 
+0000000924 00000 n 
+0000001012 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+1034
+%%EOF

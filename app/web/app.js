@@ -1,10 +1,10 @@
 import * as pdfjs from "./vendor/pdf.min.mjs";
-import { isNotePdf, pdfNotes, pptxNotes, thumb } from "./notes.js";
+import { groups, isNotePdf, pdfNotes, pptxNotes, thumb } from "./notes.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 const $ = (id) => document.getElementById(id);
 let pdf, page = 1, target = 1, ws, room, screen, remote, exp, rendering = false, rt, last = 0;
-let notePdf = false, pptx = null, black = false, cur = {};
-let repairing = false, everPaired = false; // repairing: QR 다시 보기 창이 열려 기존 폰을 유지하는 중
+let grp = null, notePdf = false, pptx = null, black = false, cur = {};
+let repairing = false, everPaired = false, swap = false; // repairing: QR 다시 보기 창이 열려 기존 폰을 유지하는 중
 let t0 = 0, at = 0, cp = 1, rec = {}, rh = null, fp = "", csvData = ""; // 장별 시간 기록(PC 메모리만). rh = 리허설 {goals: 장별 목표 초}
 const NOPDF = "PDF만 열 수 있어요. 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기로 저장해서 골라 주세요";
 const NOPDF_PPTX = ".pptx만 골랐어요. PDF가 꼭 필요해요. 파워포인트에서 파일 → 내보내기 → PDF/XPS 문서 만들기로 저장한 뒤 .pptx와 함께 골라 주세요";
@@ -17,13 +17,35 @@ const err = (e, msg) => {
 async function open(src, notes) {
   pdf = await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise;
   pptx = notes || null;
-  tcache.clear(); titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || "";
+  tcache.clear(); grp = null; titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || "";
   notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
-  await show(1);
+  await show(1); calcGroups();
   if (pptx && pptx.length !== pdf.numPages) toast(`PPTX는 ${pptx.length}장, PDF는 ${pdf.numPages}장이에요. 노트가 다른 장에 붙을 수 있어요`, false, 9000);
   await makeRoom(); // PDF를 열면 방과 QR을 바로 만든다
+}
+// 단계 묶음(#37): 백그라운드로 한 번 계산. 끝나면 현재 장 다시 그려 다음 묶음 썸네일을 반영
+async function calcGroups() {
+  const d = pdf, np = notePdf;
+  try { const g = await groups(d, np); if (d === pdf && np === notePdf) { grp = g; show(target); } } catch {}
+}
+const nextStart = (p) => (grp ? grp.find((s) => s > p) ?? pdf.numPages + 1 : p + 1); // 다음 묶음의 첫 장(묶음이 없으면 다음 장)
+const sgf = () => grp && grp.length > 1 && grp.length < pdf.numPages && grp.length <= 1000 ? [grp.filter((s) => s <= page).length, grp.length] : undefined;
+// PDF 안 http(s) 링크를 canvas 위에 투명 링크로 얹음(#37). 노트 PDF는 위쪽 절반만
+function showLinks(a, vp, w, h) {
+  const r = $("c").getBoundingClientRect(), out = [];
+  for (const an of a) {
+    let u; try { u = new URL(an.url); } catch { continue; }
+    if (an.subtype !== "Link" || !/^https?:$/.test(u.protocol)) continue;
+    const [x1, y1, x2, y2] = vp.convertToViewportRectangle(an.rect).map((v) => v / devicePixelRatio);
+    if (Math.max(y1, y2) > h / devicePixelRatio + 1) continue;
+    const e = document.createElement("a");
+    e.href = u.href; e.target = "_blank"; e.rel = "noopener noreferrer"; e.setAttribute("aria-label", "링크 열기: " + u.hostname);
+    Object.assign(e.style, { left: r.left + Math.min(x1, x2) + "px", top: r.top + Math.min(y1, y2) + "px", width: Math.abs(x2 - x1) + "px", height: Math.abs(y2 - y1) + "px" });
+    out.push(e);
+  }
+  $("links").replaceChildren(...out);
 }
 // 다음 장 제목: PDF 목차 → 그 장에서 가장 큰 글씨의 첫 줄. 장마다 한 번만 구해 캐시
 let titles = {}, outline = null;
@@ -66,13 +88,14 @@ async function show(n) {
       const c = $("c"); c.width = vp.width; c.height = h;
       c.style.width = vp.width / devicePixelRatio + "px"; c.style.height = h / devicePixelRatio + "px";
       await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      try { showLinks(await p.getAnnotations({ intent: "display" }), vp, vp.width, h); } catch { $("links").replaceChildren(); }
       $("info").textContent = `${page} / ${pdf.numPages}`;
-      cur = { notes: pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined, thumb: await thumb(pdf, page + 1, notePdf), title: await chTitle(page + 1) };
+      cur = { notes: pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined, thumb: await thumb(pdf, nextStart(page), notePdf), title: await chTitle(nextStart(page)) };
     } while (page !== target);
   } catch (e) { err(e); } finally { rendering = false; }
   sendState();
 }
-const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, ...cur }));
+const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, sg: sgf(), ...cur }));
 // 폰이 요청한 장들의 썸네일(#33): 메인 렌더가 끝난 뒤 차례로 만들어 보냄. 합계 65,000자에서 자르고 빠진 장은 폰이 다시 요청
 const tcache = new Map(); let tq = Promise.resolve();
 const sendThumbs = (m) => (tq = tq.then(async () => {
@@ -89,6 +112,16 @@ const sendThumbs = (m) => (tq = tq.then(async () => {
   }
   if (list.length) ws.send(JSON.stringify({ t: "thumbs", list }));
 }).catch(() => {}));
+// 폰 레이저 포인터(#35): 좌표는 canvas 기준 0~1. 2초 동안 소식이 없으면(끄기를 잃어도) 숨김
+let ptrT;
+function onPtr(m) {
+  const d = $("ptr"); clearTimeout(ptrT);
+  if (black || typeof m.x !== "number" || typeof m.y !== "number") return (d.style.display = "none");
+  const r = $("c").getBoundingClientRect();
+  const shown = d.style.display === "block"; d.style.transition = shown ? "" : "none"; // 새로 나타날 땐 이전 자리에서 날아오지 않게
+  d.style.transform = `translate(${r.left + m.x * r.width}px,${r.top + m.y * r.height}px)`; d.style.display = "block";
+  ptrT = setTimeout(() => (d.style.display = "none"), 2000);
+}
 const setBlack = (on) => { black = on; $("black").style.display = on ? "block" : "none"; sendState(); };
 
 function connect() {
@@ -107,8 +140,12 @@ function connect() {
     else if (m.t === "go") show(m.page);
     else if (m.t === "black") setBlack(m.on);
     else if (m.t === "thumbs") sendThumbs(m);
+    else if (m.t === "ptr") onPtr(m);
     else if (m.t === "peer") onPeer(m.on);
-    else if (m.t === "paired") { if (repairing) { repairing = false; qrMode(false); $("qr").style.display = "none"; toast("새 폰 연결됨 · 이전 폰은 풀렸어요"); } } // 새 폰이 짝을 넘겨받음
+    else if (m.t === "paired") { // 새 폰이 짝을 넘겨받음(QR 다시 보기 또는 폰의 넘겨주기). 첫 짝짓기는 알리지 않음
+      if (repairing) { repairing = false; qrMode(false); $("qr").style.display = "none"; }
+      if (swap) toast("새 폰 연결됨 · 이전 폰은 풀렸어요");
+    }
     else if (m.t === "end") finish(); // 폰에서 확인을 거쳐 보낸 끝내기
   };
 }
@@ -144,7 +181,7 @@ const toast = (txt, off, ms = 5000) => { const t = $("toast"); t.textContent = t
 function onPeer(on) {
   clearTimeout(offT);
   if (on) {
-    peerOn = everPaired = true; if (!repairing) $("qr").style.display = "none"; document.body.classList.add("started"); startRec();
+    swap = everPaired; peerOn = everPaired = true; if (!repairing) $("qr").style.display = "none"; document.body.classList.add("started"); startRec();
     $("peer").className = "on"; $("peers").textContent = "폰 연결됨"; toast("폰 연결됨 · 전체화면은 F11, 툴바는 마우스를 움직이면 나와요"); sendState();
   } else if (peerOn) offT = setTimeout(() => {
     peerOn = false; $("peer").className = ""; $("peers").textContent = "폰 연결 안 됨";
@@ -169,7 +206,7 @@ $("qrbtn").onclick = () => { // 짝짓기 해제 후 QR 표시. 방이 없으면
   $("qr").style.display = "block";
 };
 addEventListener("beforeunload", (e) => { if (room) { e.preventDefault(); e.returnValue = ""; } });
-$("npm").onchange = () => { notePdf = $("npm").checked; show(target); };
+$("npm").onchange = () => { notePdf = $("npm").checked; grp = null; show(target); calcGroups(); };
 $("full").onclick = async () => {
   const el = document.documentElement;
   try { await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.()); } catch {}

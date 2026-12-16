@@ -65,3 +65,4 @@ def simple_pdf(name, pages, w=800, h=450):
 
 pdf(); pptx()
 simple_pdf("many.pdf", [(f"Page {i}", None) for i in range(1, 121)]) # #33 120장 썸네일 스크롤
+simple_pdf("steps.pdf", [("Intro", "https://example.com/video"), ("Step", None), ("Step A", None)]) # #37 링크 1개, 2·3장은 같은 단계

@@ -2,14 +2,17 @@
 <script src="../web/vendor/jszip.min.js"></script>
 <script type="module">
 import * as pdfjs from "../web/vendor/pdf.min.mjs";
-import { isNotePdf, pdfNotes, pptxNotes, thumb } from "../web/notes.js";
+import { groups, isNotePdf, pdfNotes, pptxNotes, thumb } from "../web/notes.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "../web/vendor/pdf.worker.min.mjs";
 const buf = async (u) => (await fetch(u)).arrayBuffer();
 try {
   const pdf = await pdfjs.getDocument({ data: await buf("fixtures/notes-page.pdf") }).promise;
   const t = await thumb(pdf, 2, true);
+  const st = await pdfjs.getDocument({ data: await buf("fixtures/steps.pdf") }).promise;
   const ko = await pdfjs.getDocument({ data: await buf("fixtures/notes-ko.pdf") }).promise;
   window.result = {
+    groups: await groups(st, false),
+    links: (await (await st.getPage(1)).getAnnotations({ intent: "display" })).filter((a) => a.subtype === "Link" && /^https:/.test(a.url)).length,
     isNote: await isNotePdf(pdf),
     notes: [await pdfNotes(await pdf.getPage(1)), await pdfNotes(await pdf.getPage(2))],
     ko: [await pdfNotes(await ko.getPage(1)), await pdfNotes(await ko.getPage(2))],

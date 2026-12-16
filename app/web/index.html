@@ -120,6 +120,12 @@
   .nl{margin:0 0 var(--sp-3);padding:0;list-style:none}
   .nl li{padding:var(--sp-2) 0;border-bottom:1px solid var(--line);white-space:pre-wrap}
   .nl li.none{color:var(--fg-3)}
+  #links a{position:fixed;display:block;cursor:pointer;border:2px solid transparent;border-radius:var(--r-sm)} /* PDF 링크(#37): 투명, canvas 위 */
+  #links a:hover,#links a:focus-visible{border-color:var(--accent)}
+  #links{position:fixed;inset:0;z-index:1;pointer-events:none}
+  #links a{pointer-events:auto}
+  #ptr{position:fixed;left:0;top:0;display:none;will-change:transform;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#e11d1d;border:2px solid #fff;z-index:1;pointer-events:none} /* 폰 레이저 포인터(#35): canvas 위, black 아래 */
+  @media (prefers-reduced-motion:no-preference){#ptr{transition:transform 60ms linear}}
   #rh{position:fixed;left:var(--sp-4);bottom:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font:var(--fs-sm) var(--mono);display:none}
   #rh.over{color:var(--bad);border-color:var(--bad)}
 </style>
@@ -167,6 +173,8 @@
   <p>회사·학교망이면 폰 핫스팟에 연결하거나, 리모컨 없이 방향키로 발표하세요.</p>
   <div class="row"><button class="primary" id="rretry">다시 시도</button><button class="link" id="rclose">리모컨 없이 시작</button></div>
 </div>
+<div id="links"></div>
+<div id="ptr"></div>
 <div id="rh" role="status"></div>
 <dialog id="nd" aria-labelledby="ndt"><h2 id="ndt">장별 노트 확인</h2><p id="ndw" class="bad" hidden></p><p id="nds"></p><ol class="nl" id="ndl"></ol><div class="row"><button class="primary" data-close>닫기</button></div></dialog>
 <dialog id="rd" aria-labelledby="rdt"><h2 id="rdt">리허설</h2><p>혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div><div class="row"><button class="primary" id="rds">리허설 시작</button><button data-close>취소</button></div></dialog>

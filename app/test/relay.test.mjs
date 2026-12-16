@@ -80,6 +80,18 @@ test("5. 허용 외 메시지 무시", async () => {
   screen.close(); remote.close();
 });
 
+test("6b. 레이저 좌표는 따로 세어 초당 30개도 허용, 접두어만 꾸민 조작은 버림", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st), remote = await open(room, "remote", rt);
+  for (let i = 0; i < 30; i++) remote.send(JSON.stringify({ t: "ptr", x: i / 30, y: 0.5 }));
+  remote.send('{"t":"ptr","t":"next"}');
+  remote.send('{"t":"next"}');
+  await until(() => screen.queue.find((m) => m.t === "next"));
+  assert.equal(screen.queue.filter((m) => m.t === "ptr").length, 30);
+  assert.equal(screen.queue.filter((m) => m.t === "next").length, 1);
+  screen.close(); remote.close();
+});
+
 test("6. 초당 10개 초과 시 연결 끊김", async () => {
   const { room, remote: rt } = await newRoom();
   const remote = await open(room, "remote", rt);
@@ -333,6 +345,85 @@ test("p. thumbs: 잘못된 요청·응답은 버리고, 정상이면 그대로 �
   const r2 = await open(room, "remote", rt, await key(remote)); // 재접속해도 썸네일은 다시 오지 않음
   await sleep(300);
   assert.equal(r2.queue.some((m) => m.t === "thumbs"), false);
+  screen.close(); r2.close();
+});
+
+test("q. ptr: 0~1 유한 숫자 좌표만 소수 3자리로 전달, 좌표 없으면 끄기, 저장 안 함", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  const got = () => screen.queue.filter((m) => m.t === "ptr");
+  for (const bad of ['{"t":"ptr","x":1.5,"y":0.5}', '{"t":"ptr","x":-0.1,"y":0.5}', '{"t":"ptr","x":"0.5","y":0.5}', '{"t":"ptr","x":null,"y":0.5}', '{"t":"ptr","x":0.5}', '{"t":"ptr","y":0.5}']) remote.send(bad);
+  remote.send('{"t":"ptr","x":0.123456,"y":1}');
+  assert.deepEqual(await until(() => got()[0]), { t: "ptr", x: 0.123, y: 1 });
+  remote.send('{"t":"ptr"}');
+  assert.deepEqual(await until(() => got()[1]), { t: "ptr" });
+  assert.equal(got().length, 2);
+  screen.send('{"t":"ptr","x":0.5,"y":0.5}'); // PC가 보낸 ptr은 무시
+  const r2 = await open(room, "remote", rt, await key(remote));
+  await sleep(300);
+  assert.equal(r2.queue.some((m) => m.t === "ptr"), false);
+  screen.close(); r2.close();
+});
+
+test("r. handoff: 1회용 h로만 넘겨받고(옛 폰은 4009 handoff), 재사용·취소 뒤·틀린 h는 4003", async () => {
+  const withH = (room, rt, h) => new Promise((res, rej) => {
+    const ws = new WebSocket(`${WS}/rooms/${room}/ws?role=remote&token=${rt}&exp=${exps[room]}${h ? "&h=" + h : ""}`);
+    ws.queue = []; ws.addEventListener("message", (e) => ws.queue.push(JSON.parse(e.data)));
+    ws.addEventListener("close", (e) => { ws.code = e.code; ws.reason = e.reason; });
+    ws.addEventListener("open", () => res(ws)); ws.addEventListener("error", () => rej(new Error("ws error")));
+  });
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const a = await open(room, "remote", rt);
+  const ka = await key(a);
+  screen.send('{"t":"handoff"}'); // PC가 보낸 handoff는 무시
+  await sleep(200);
+  const pre = await withH(room, rt); // 창이 없으면 h 없는 접속은 4003
+  assert.equal(await until(() => pre.code, 20000), 4003);
+  a.send('{"t":"handoff"}');
+  const { h, until: u } = await until(() => a.queue.find((m) => m.t === "handoff"));
+  assert.match(h, /^[0-9a-f]{32}$/); assert.ok(u > Date.now() && u <= Date.now() + 120000);
+  assert.equal(screen.queue.some((m) => m.t === "handoff"), false); // 서버가 PC로 전달하지 않음
+  const bad = await withH(room, rt, "0".repeat(32));
+  assert.equal(await until(() => bad.code, 20000), 4003);
+  const none = await withH(room, rt);
+  assert.equal(await until(() => none.code, 20000), 4003);
+  assert.equal(a.readyState, 1);
+  const b = await withH(room, rt, h);
+  assert.ok(await key(b));
+  const ac = await until(() => a.code, 20000); assert.equal(ac, 4009);
+  assert.ok(await until(() => screen.queue.find((m) => m.t === "paired")));
+  const c = await withH(room, rt, h); // 1회용
+  assert.equal(await until(() => c.code, 20000), 4003);
+  const old = await open(room, "remote", rt, ka); // 옛 폰의 키는 무효
+  assert.equal(await until(() => old.code, 20000), 4003);
+  // 취소(off) 뒤에는 h를 써도 4003, 새로 만들면 이전 h는 무효
+  b.send('{"t":"handoff"}'); const h1 = (await until(() => b.queue.find((m) => m.t === "handoff"))).h;
+  b.send('{"t":"handoff","off":true}'); await sleep(200);
+  const d = await withH(room, rt, h1);
+  assert.equal(await until(() => d.code, 20000), 4003);
+  b.send('{"t":"handoff"}'); await until(() => b.queue.filter((m) => m.t === "handoff").length === 2);
+  b.send('{"t":"handoff"}'); const h3 = await until(() => b.queue.filter((m) => m.t === "handoff")[2]?.h);
+  const e = await withH(room, rt, h1);
+  assert.equal(await until(() => e.code, 20000), 4003);
+  const f = await withH(room, rt, h3);
+  assert.ok(await key(f));
+  screen.close(); f.close();
+});
+
+test("s. state sg(단계 번호·수): 길이 2 정수 1~1000, 첫째 ≤ 둘째만 전달, 저장 안 함", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  const st1 = (sg) => JSON.stringify({ t: "state", page: 1, total: 3, black: false, sg });
+  for (const bad of [[3, 2], [1], ["1", 2], [0, 2], [1, 1001], [1, 2, 3], "x", null]) screen.send(st1(bad));
+  screen.send(st1([1, 2]));
+  const got = await until(() => remote.queue.find((m) => m.t === "state"));
+  assert.deepEqual(got.sg, [1, 2]);
+  assert.equal(remote.queue.filter((m) => m.t === "state").length, 1);
+  const r2 = await open(room, "remote", rt, await key(remote));
+  assert.equal((await until(() => r2.queue.find((m) => m.t === "state"))).sg, undefined);
   screen.close(); r2.close();
 });
 

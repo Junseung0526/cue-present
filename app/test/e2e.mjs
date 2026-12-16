@@ -27,6 +27,8 @@ try {
   });
   const res = JSON.parse(got);
   console.log(JSON.stringify(res));
+  assert.deepEqual(res.groups, [1, 2]); // #37 2·3장은 접두가 같은 단계
+  assert.equal(res.links, 1);
   assert.equal(res.isNote, true);
   assert.deepEqual(res.notes, ["Note A1\nNote A2", "Note B1"]);
   // 크롬 --print-to-pdf 한글 노트 페이지: 글자마다 따로 나와도 띄어쓰기만 남아야 함(#42)

@@ -353,6 +353,41 @@ try {
   for (let i = 0; i < 60 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.getElementById('ld'); l.scrollTop += l.clientHeight / 2; })()"); await sleep(250); }
   await hm.waitFor("!!document.querySelector('#grid button:last-child img')");
   assert.ok((await hm.ev("window.treq")) <= 15, "썸네일 요청 묶음 수 " + (await hm.ev("window.treq")));
+  // #35 레이저 포인터: 폰 미리보기 가운데를 누르면 PC 캔버스 가운데에 점, 떼면 사라짐
+  await hm.ev("document.getElementById('ld').close(); document.getElementById('ptrb').click()");
+  await hm.waitFor("document.getElementById('pd').open && document.getElementById('pi').naturalWidth > 0");
+  const ptrEv = (type) => hm.ev(`(() => { const i = document.getElementById('pi'), r = i.getBoundingClientRect(); i.dispatchEvent(new PointerEvent('${type}', { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 7, bubbles: true })); })()`);
+  await ptrEv("pointerdown");
+  await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'block'");
+  await sleep(400); // 이동 애니메이션
+  const near = await pc4.ev("(() => { const c = document.getElementById('c').getBoundingClientRect(), p = document.getElementById('ptr').getBoundingClientRect(); return Math.abs(p.left + p.width / 2 - (c.left + c.width / 2)) <= 10 && Math.abs(p.top + p.height / 2 - (c.top + c.height / 2)) <= 10; })()");
+  assert.ok(near, "포인터 점이 캔버스 가운데에서 벗어남");
+  await ptrEv("pointerup");
+  await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'none'");
+  await hm.ev("document.getElementById('pdx').click()");
+  // #36 넘겨주기: 폰1이 QR(주소)을 만들고, 폰2가 그 주소로 붙으면 폰1은 잠기고 폰2가 동작, PC에 새 폰 안내
+  await hm.ev("window.hurl = ''; const q = window.qrcode; window.qrcode = (...a) => { const o = q(...a), ad = o.addData; o.addData = (d) => { window.hurl = d; return ad.call(o, d); }; return o; }; document.getElementById('ho').click()");
+  await hm.waitFor("document.getElementById('hd').open && !document.getElementById('hi').hidden && document.getElementById('hi').src.startsWith('data:') && /&h=[0-9a-f]{32}$/.test(window.hurl)");
+  const hurl = await hm.ev("window.hurl");
+  const hm2 = await phone(hurl);
+  await hm2.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 120'");
+  await hm.waitFor("!document.getElementById('lk').hidden");
+  assert.equal(await hm.ev(txt("lk")), "리모컨을 다른 폰에 넘겼어요");
+  assert.equal(await hm.ev("document.getElementById('hd').open"), false);
+  assert.ok(!(await hm2.ev("location.hash")).includes("h="), "받은 h가 주소에 남음");
+  await pc4.waitFor("document.getElementById('toast').textContent.includes('새 폰 연결됨')");
+  await hm2.ev("document.getElementById('next').click()");
+  await pc4.waitFor("document.getElementById('info').textContent.trim() === '2 / 120'");
+  // #37 PDF 링크와 단계 묶음: PC에 https 링크 1개, 폰에 단계 표시
+  await pc4.send("DOM.setFileInputFiles", { nodeId: (await pc4.send("DOM.querySelector", { nodeId: (await pc4.send("DOM.getDocument")).root.nodeId, selector: "#file" })).nodeId, files: [join(dir, "fixtures/steps.pdf")] });
+  await pc4.waitFor("document.getElementById('info').textContent.trim() === '1 / 3' && document.getElementById('qr').style.display === 'block'");
+  await pc4.waitFor("document.querySelectorAll('#links a[href^=\"https://\"]').length === 1");
+  assert.equal(await pc4.ev("document.querySelector('#links a').rel"), "noopener noreferrer");
+  const hs = await phone(await pc4.ev("document.getElementById('copy').dataset.url"));
+  await hs.waitFor("document.getElementById('end').textContent.includes('단계 1/2')");
+  await hs.ev("document.getElementById('next').click()");
+  await hs.waitFor("document.getElementById('end').textContent === '단계 2/2'");
+  await pc4.waitFor("document.querySelectorAll('#links a').length === 0"); // 링크는 그 장에서만
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
   console.log("ui OK");

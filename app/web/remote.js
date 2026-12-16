@@ -16,10 +16,10 @@ function render() {
   const end = !locked && !reco && tot > 0 && pg >= tot;
   setBtn($("next"), locked ? lt : reco ? "연결 중" : end ? "마지막 장" : "다음", end ? "다음 (마지막 장이라 없음)" : "", end);
 }
-const LOCKED = ["prev", "next", "black", "list", "end2"];
+const LOCKED = ["prev", "next", "black", "list", "end2", "ptrb", "ho"];
 // 잠금: 버튼을 막고 원인과 할 일을 보여 준다
 function lock(msg, conn = "끊김") {
-  locked = true; reco = false; if (!info) st.textContent = ""; $("lk").textContent = msg; $("lk").hidden = false; $("bandw").style.display = "none"; $("ni").hidden = true;
+  locked = true; $("pd").close(); $("hd").close(); reco = false; if (!info) st.textContent = ""; $("lk").textContent = msg; $("lk").hidden = false; $("bandw").style.display = "none"; $("ni").hidden = true;
   for (const k of LOCKED) $(k).disabled = true;
   $("conn").className = "bad"; $("cs").textContent = conn; render();
 }
@@ -34,12 +34,12 @@ function lost() { // 폰 쪽 연결이 끊김: 자동으로 다시 붙는 동안
 function connect() {
   clearTimeout(rt);
   if (ws) { ws.onclose = null; ws.close(); }
-  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${sessionStorage[room] ? "&session_key=" + sessionStorage[room] : ""}`);
+  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${sessionStorage[room] ? "&session_key=" + sessionStorage[room] : ""}${h.get("h") ? "&h=" + h.get("h") : ""}`);
   ws.onopen = () => { everOpen = true; delay = 1000; fails = 0; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
     if (e.code === 4003) { stop = true; return lock("이미 연결된 폰이 있어요(같은 폰이면 예전 창에서 쓰세요). 바꾸려면 발표 PC에서 'QR 다시 보기'를 누르세요"); }
     if (e.code === 4010) { stop = true; return lock("발표가 끝났어요. 수고하셨어요", "종료"); }
-    if (e.code === 4009) { stop = true; return lock(e.reason === "repair" ? "발표자가 새 폰으로 바꿨습니다" : "이 폰이 다른 탭에서 다시 연결됨"); }
+    if (e.code === 4009) { stop = true; return lock(e.reason === "repair" ? "발표자가 새 폰으로 바꿨습니다" : e.reason === "handoff" ? "리모컨을 다른 폰에 넘겼어요" : "이 폰이 다른 탭에서 다시 연결됨"); }
     if (!everOpen && ++fails >= 3) { stop = true; return lock(EXPIRED); } // 한 번도 붙은 적 없는 링크는 3번 실패하면 중단
     if (!everOpen) { rt = setTimeout(connect, delay); delay *= 2; return; }
     lost();
@@ -50,9 +50,10 @@ function connect() {
     last = Date.now();
     if (e.data === "pong") return;
     const m = JSON.parse(e.data);
-    if (m.t === "paired") return (sessionStorage[room] = m.key);
+    if (m.t === "paired") { sessionStorage[room] = m.key; if (h.has("h")) { h.delete("h"); history.replaceState(null, "", "#" + h); } return; } // 넘겨받은 1회용 h는 주소에서 지움. 새로고침하면 세션 키로 붙음
+    if (m.t === "handoff") return showHandoff(m); // 넘겨주기 QR(#36)
     if (m.t === "thumbs") { // 요청한 장의 썸네일(#33)
-      for (const { page, img } of m.list) { tc.set(page, img); const b = $("grid").children[page - 1]; if (b) thumbImg(b, img); }
+      for (const { page, img } of m.list) { tc.set(page, img); if (page === pg && $("pd").open) $("pi").src = img; const b = $("grid").children[page - 1]; if (b) thumbImg(b, img); }
       return;
     }
     if (m.t === "peer") { // 발표 PC 유무. PC가 다시 붙으면 자동으로 풀림
@@ -65,7 +66,7 @@ function connect() {
     if (m.total !== tot) { tc.clear(); treq.clear(); } // 장 수가 바뀌면 다른 파일: 썸네일 캐시 비움
     gl = m.goal || 0;
     info = `${m.page} / ${m.total}`; st.replaceChildren(String(m.page), Object.assign(document.createElement("span"), { textContent: ` / ${m.total}` })); pg = m.page; tot = m.total;
-    $("end").textContent = pg >= tot ? "마지막 장" : pg === 1 ? "첫 장" : "";
+    $("end").textContent = (pg >= tot ? "마지막 장" : pg === 1 ? "첫 장" : "") + (m.sg ? (pg >= tot || pg === 1 ? " · " : "") + `단계 ${m.sg[0]}/${m.sg[1]}` : "");
     $("bandk").style.display = m.black ? "block" : "none"; document.documentElement.classList.toggle("bk", !!m.black);
     if (m.black && !black) vib([60, 60, 60]);
     black = m.black; $("black").textContent = black ? "가림 풀기" : "화면 가리기"; $("black").className = black ? "on" : ""; $("black").setAttribute("aria-pressed", black);
@@ -75,6 +76,7 @@ function connect() {
     $("nx").className = (pg >= tot ? "last" : "") + (m.thumb ? "" : " nt"); $("nxn").textContent = pg + 1 + " / " + tot; $("nxt").textContent = typeof m.title === "string" ? m.title : "";
     $("pg").hidden = false; $("pg").setAttribute("aria-valuenow", pg); $("pg").setAttribute("aria-valuemax", tot); $("pg").firstChild.style.width = pg / tot * 100 + "%";
     clearTimeout(wt); $("late").hidden = true; render();
+    if ($("pd").open) askBig();
   };
 }
 let anyNotes = false, wt;
@@ -218,3 +220,32 @@ $("ldx").onclick = () => $("ld").close();
 $("end2").onclick = () => { if (!locked) { $("md").close(); $("ed").showModal(); } };
 $("edn").onclick = () => $("ed").close();
 $("edy").onclick = () => { sendMsg({ t: "end" }); $("ed").close(); };
+// 레이저 포인터(#35): 현재 장 큰 미리보기를 짚는 동안 좌표(0~1)를 160ms 간격으로 보냄. 떼면 끄기
+const askBig = () => { $("pi").src = tc.get(pg) || ""; sendMsg({ t: "thumbs", from: pg, n: 1, big: true }); };
+$("ptrb").onclick = () => { if (locked) return; $("md").close(); $("pd").showModal(); askBig(); };
+$("pdx").onclick = () => $("pd").close();
+let plast = 0, pnext, ptmr;
+const psend = () => { ptmr = 0; plast = Date.now(); if (pnext) sendMsg(pnext); pnext = null; };
+const ptr = (e) => { // 40ms(초당 25회)로 묶어 보내되, 멈춘 자리는 늦게라도 꼭 보냄
+  const r = $("pi").getBoundingClientRect(), c = (v) => Math.min(1, Math.max(0, v));
+  pnext = { t: "ptr", x: c((e.clientX - r.left) / r.width), y: c((e.clientY - r.top) / r.height) };
+  const wait = 40 - (Date.now() - plast);
+  if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
+};
+$("pi").onpointerdown = (e) => { try { $("pi").setPointerCapture(e.pointerId); } catch {} $("pi").dataset.on = 1; ptr(e); };
+$("pi").onpointermove = (e) => $("pi").dataset.on && ptr(e);
+for (const ev of ["pointerup", "pointercancel"]) $("pi").addEventListener(ev, () => { delete $("pi").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); });
+$("pd").addEventListener("close", () => { delete $("pi").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; sendMsg({ t: "ptr" }); });
+// 다른 폰에 넘겨주기(#36): 1회용 h를 받아 QR로 보여 줌. 2분 안에 한 번만 쓸 수 있고, 넘기면 이 폰은 잠김
+let hot, hOn = false;
+function showHandoff(m) {
+  if (!$("hd").open) return;
+  const qr = qrcode(0, "M"); qr.addData(`${location.origin}/remote.html#room=${room}&t=${t}&exp=${exp}&h=${m.h}`); qr.make();
+  $("hi").src = qr.createDataURL(6); $("hi").hidden = false; $("hn").hidden = true; $("ht").textContent = "받을 사람 폰 카메라로 찍게 하세요. 2분 동안 한 번만 쓸 수 있어요. 넘기면 이 폰은 잠겨요.";
+  clearTimeout(hot); hot = setTimeout(() => { $("hi").hidden = true; $("hn").hidden = false; $("ht").textContent = "만료됐어요"; }, Math.max(0, m.until - Date.now()));
+}
+const askHandoff = () => { $("hi").hidden = true; $("hn").hidden = true; $("ht").textContent = "만드는 중…"; hOn = true; sendMsg({ t: "handoff" }); };
+$("ho").onclick = () => { if (locked) return; $("md").close(); $("hd").showModal(); askHandoff(); };
+$("hn").onclick = askHandoff;
+$("hx").onclick = () => $("hd").close();
+$("hd").addEventListener("close", () => { clearTimeout(hot); if (hOn) { hOn = false; sendMsg({ t: "handoff", off: true }); } });
