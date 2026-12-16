@@ -1,28 +1,101 @@
 <!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<title>슬라이드 리모컨 - PC</title>
+<title>Cue — 발표</title>
 <style>
-  html,body{margin:0;height:100%;background:#000;color:#fff;font:16px sans-serif;overflow:hidden}
-  #bar{position:fixed;top:8px;left:8px;z-index:2;display:flex;gap:8px;align-items:center}
-  #info{text-shadow:0 0 4px #000,0 0 2px #000,1px 1px 2px #000}
+  :root{
+    --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
+    --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
+    --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
+    --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
+    --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
+    --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
+    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px; --sp-9:104px;
+    --r-sm:4px; --r-md:8px; --r-lg:12px;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#3d3d3a;
+    --fg:#ededea; --fg-2:#bdbdb8; --fg-3:#93938e;
+    --accent:#6ea8fe; --accent-fg:#0b1220; --accent-weak:#13213a;
+    --ok:#4ade80; --warn:#facc15; --bad:#f87171;
+  }}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:var(--fs-md)/1.6 var(--font);word-break:keep-all;overflow:hidden;-webkit-font-smoothing:antialiased}
+  body.has-pdf{background:#000}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
+  button{font:600 var(--fs-sm) var(--font);cursor:pointer;border-radius:var(--r-md);padding:10px 18px;border:1px solid var(--line-strong);background:var(--bg);color:var(--fg)}
+  button:disabled{opacity:.5;cursor:default}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+  button.link{border:0;background:none;padding:var(--sp-1) 0;color:var(--fg-2);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;font-weight:600}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .step{font:600 var(--fs-sm) var(--mono);color:var(--accent)}
+
+  #bar{position:fixed;top:0;left:0;right:0;z-index:4;height:56px;display:flex;gap:var(--sp-3);align-items:center;padding:0 var(--sp-5);background:var(--bg);border-bottom:1px solid var(--line);color:var(--fg)}
+  .brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:700;letter-spacing:-.01em;margin-right:auto}
+  .brand img{width:24px;height:24px}
+  #bar label{font-size:var(--fs-sm);color:var(--fg-2);display:flex;gap:var(--sp-2);align-items:center}
+  #info{font:var(--fs-sm) var(--mono);color:var(--fg-2)}
+  body:not(.has-pdf) #make,body:not(.has-pdf) #full,body:not(.has-pdf) #bar label{display:none}
+  body.has-pdf:not(.show) #bar{opacity:0;pointer-events:none}
+  body.has-pdf:not(.show){cursor:none}
+  #bar:focus-within,#bar:hover{opacity:1!important;pointer-events:auto!important}
+
+  #home{position:absolute;inset:56px 0 0;overflow:auto;display:flex;justify-content:center;padding:var(--sp-7) var(--sp-5)}
+  body.has-pdf #home{display:none}
+  #home>div{width:100%;max-width:720px;align-self:center}
+  #home h1{font-size:var(--fs-lg);margin:var(--sp-2) 0 var(--sp-4);letter-spacing:-.025em}
+  .drop{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:var(--sp-2);min-height:280px;padding:var(--sp-6);border:1px dashed var(--line-strong);border-radius:var(--r-lg);background:var(--surface);cursor:pointer}
+  .drop:hover,.drop.over,#file:focus-visible+.drop{border-color:var(--accent);background:var(--accent-weak)}
+  #file:focus-visible+.drop{outline:2px solid var(--accent);outline-offset:2px}
+  .drop b{font-size:var(--fs-xl);letter-spacing:-.025em;line-height:1.3}
+  .drop span{color:var(--fg-2);font-size:var(--fs-sm)}
+  .drop .btn{margin-top:var(--sp-3);padding:10px 18px;border-radius:var(--r-md);background:var(--accent);color:var(--accent-fg);font-weight:600;font-size:var(--fs-sm)}
+  .priv{color:var(--fg-3);font-size:var(--fs-sm);margin:var(--sp-4) 0 0}
+
   canvas{position:absolute;inset:0;margin:auto;max-width:100vw;max-height:100vh}
+  body:not(.has-pdf) canvas{display:none}
   #black{position:fixed;inset:0;background:#000;display:none;z-index:10}
-  #qr{position:fixed;right:8px;top:8px;z-index:3;background:#fff;color:#000;padding:8px;display:none;text-align:center}
-  #qr img{width:200px;height:200px;display:block}
-  #warn{position:fixed;bottom:8px;left:8px;z-index:3;background:#c00;padding:6px 10px;display:none}
+  #qr{position:fixed;right:var(--sp-4);top:72px;z-index:3;width:264px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-4);display:none}
+  #qr h2{margin:0 0 var(--sp-1);font-size:var(--fs-sm);font-weight:600}
+  #qr p{margin:0 0 var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3);line-height:1.5}
+  #qr img{width:230px;height:230px;display:block;background:#fff;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md)}
+  #qrurl{font:var(--fs-xs)/1.4 var(--mono);color:var(--fg-3);word-break:break-all;margin:var(--sp-3) 0}
+  .wait{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2);margin-bottom:var(--sp-2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+  #warn{position:fixed;bottom:var(--sp-4);right:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);display:none;align-items:center;gap:var(--sp-2)}
+  #warn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--bad)}
+  #warn[style*="block"]{display:flex!important}
 </style>
 <div id="bar">
-  <input type="file" id="file" accept="application/pdf,.pptx" multiple>
-  <button id="make" disabled>방 만들기</button>
-  <button id="full">전체화면</button>
-  <button id="qrbtn" hidden>QR 다시 보기</button>
+  <span class="brand"><img src="assets/logo.svg" alt="" width="24" height="24">Cue</span>
+  <span id="info" aria-live="polite"></span>
   <label><input type="checkbox" id="npm"> 노트 페이지 모드</label>
-  <span id="info"></span>
+  <button id="qrbtn" hidden aria-label="QR 다시 보기">QR 다시 보기</button>
+  <button id="full" aria-label="전체화면">전체화면</button>
+  <button id="make" class="primary" disabled aria-label="방 만들기">방 만들기</button>
 </div>
+<main id="home"><div>
+  <span class="step">01</span>
+  <h1>PDF 고르기</h1>
+  <input type="file" id="file" class="sr" accept="application/pdf,.pptx" multiple>
+  <label class="drop" id="drop" for="file">
+    <b>PDF를 끌어다 놓거나 선택</b>
+    <span>노트용 .pptx도 함께 고를 수 있습니다.</span>
+    <span class="btn">파일 고르기</span>
+  </label>
+  <p class="priv">파일은 이 PC 밖으로 나가지 않습니다.</p>
+</div></main>
 <canvas id="c"></canvas><div id="black"></div>
-<div id="qr"><img id="qrimg"><div id="qrurl" style="font-size:10px;max-width:200px;word-break:break-all"></div></div>
-<div id="warn">연결 끊김 - 방향키로 넘기세요</div>
+<div id="qr">
+  <span class="step">02</span>
+  <h2>폰으로 찍기</h2>
+  <p>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.</p>
+  <img id="qrimg" alt="리모컨 연결 QR 코드"><div id="qrurl"></div>
+  <div class="wait"><span class="dot"></span>폰 기다리는 중</div>
+  <button class="link" id="qrclose">리모컨 없이 시작</button>
+</div>
+<div id="warn" role="status">연결 끊김 - 방향키로 넘기세요</div>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script type="module">
@@ -39,6 +112,7 @@ async function open(src, notes) {
   pptx = notes || null;
   notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
   $("make").disabled = false;
+  document.body.classList.add("has-pdf"); poke();
   await show(1);
 }
 async function show(n) {
@@ -102,6 +176,7 @@ $("make").onclick = async () => {
   $("qr").style.display = "block"; $("qrbtn").hidden = false;
   connect();
 };
+$("qrclose").onclick = () => ($("qr").style.display = "none");
 $("qrbtn").onclick = () => ($("qr").style.display = "block");
 $("npm").onchange = () => { notePdf = $("npm").checked; show(target); };
 $("full").onclick = async () => {
@@ -113,6 +188,14 @@ $("file").onchange = async (e) => {
   if (!f) return;
   try { await open({ data: await f.arrayBuffer() }, x && (await pptxNotes(await x.arrayBuffer()))); } catch (e) { err(e); }
 };
+// 발표 중 바는 마우스를 움직일 때만 보이고 3초 뒤 숨김
+let hideT;
+function poke() { document.body.classList.add("show"); clearTimeout(hideT); hideT = setTimeout(() => document.body.classList.remove("show"), 3000); }
+addEventListener("mousemove", poke);
+for (const ev of ["dragover", "dragleave", "drop"]) $("drop").addEventListener(ev, (e) => {
+  e.preventDefault(); $("drop").classList.toggle("over", ev === "dragover");
+  if (ev === "drop" && e.dataTransfer.files.length) { $("file").files = e.dataTransfer.files; $("file").dispatchEvent(new Event("change")); }
+});
 addEventListener("keydown", (e) => {
   if (!pdf) return;
   if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(target + 1); }
