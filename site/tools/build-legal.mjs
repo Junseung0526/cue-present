@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const SITE = fileURLToPath(new URL('../', import.meta.url));
-const ORIGIN = 'https://junseung0526.github.io';
-const BASE = '/cue-present/'; // 404.html 만 절대 경로를 쓴다(어느 깊이에서도 뜨므로)
+const ORIGIN = 'https://guide.cue-present.workers.dev';
+const BASE = '/'; // 404.html 만 절대 경로를 쓴다(어느 깊이에서도 뜨므로)
 const GH = 'https://github.com/Junseung0526/cue-present';
 const APP = 'https://cue.cue-present.workers.dev/';
 const NOTE = '요약은 이해를 돕기 위한 것이며, 본문과 다르면 본문이 우선합니다.';
@@ -114,7 +114,7 @@ function parseDoc(doc) {
     },
   } });
   const ext = (href, text, t, bare) => {
-    const external = new URL(href).host !== 'junseung0526.github.io';
+    const external = new URL(href).host !== 'guide.cue-present.workers.dev';
     return `<a class="${external ? 'ext' : ''}${bare ? ' bare' : ''}" href="${esc(href)}" data-url="${esc(href)}"${t}${external ? ' rel="noopener"' : ''}>${text}${external ? '<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span>' : ''}</a>`;
   };
 

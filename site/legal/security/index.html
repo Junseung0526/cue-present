@@ -8,20 +8,20 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
-<link rel="canonical" href="https://junseung0526.github.io/cue-present/legal/security/">
+<link rel="canonical" href="https://guide.cue-present.workers.dev/legal/security/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Cue">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:url" content="https://junseung0526.github.io/cue-present/legal/security/">
+<meta property="og:url" content="https://guide.cue-present.workers.dev/legal/security/">
 <meta property="og:title" content="보안 정책 · Cue">
 <meta property="og:description" content="지키는 원칙, 취약점 신고 방법, 알려진 한계를 안내합니다.">
-<meta property="og:image" content="https://junseung0526.github.io/cue-present/assets/og.png">
+<meta property="og:image" content="https://guide.cue-present.workers.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="보안 정책 · Cue">
 <meta name="twitter:description" content="지키는 원칙, 취약점 신고 방법, 알려진 한계를 안내합니다.">
-<meta name="twitter:image" content="https://junseung0526.github.io/cue-present/assets/og.png">
+<meta name="twitter:image" content="https://guide.cue-present.workers.dev/assets/og.png">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../../assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -62,7 +62,7 @@
 </thead>
 <tbody><tr>
 <td>발표 파일은 서버에 안 올린다</td>
-<td>PDF·PPTX는 PC 브라우저에서만 연다. 서버로는 장 번호·노트 글자·작은 썸네일만 지나가고 저장하지 않는다</td>
+<td>PDF·PPTX는 PC 브라우저에서만 연다. 서버로는 장 번호·노트 글자·요청한 장들의 작은 썸네일만 지나가고 저장하지 않는다</td>
 </tr>
 <tr>
 <td>아무나 못 넘긴다</td>
@@ -82,7 +82,7 @@
 </tr>
 <tr>
 <td>정해진 명령만 받는다</td>
-<td><code>next</code> <code>prev</code> <code>go</code> <code>black</code> <code>state</code> 외 메시지는 서버가 버린다. 크기 제한(노트 8,000자, 썸네일 60,000자)</td>
+<td><code>next</code> <code>prev</code> <code>go</code> <code>black</code> <code>state</code> <code>thumbs</code> 외 메시지는 서버가 버린다. 크기 제한(노트 8,000자, 썸네일 60,000자)</td>
 </tr>
 <tr>
 <td>폭탄 메시지 차단</td>
@@ -108,7 +108,7 @@
 <h2 id="알려진-한계">알려진 한계<a class="anchor" href="#알려진-한계" aria-label="‘알려진 한계’ 링크"><span aria-hidden="true">#</span></a></h2>
 <ul>
 <li>방 생성 제한(IP당 1분 30개, Workers Rate Limiting)은 Cloudflare 데이터센터별 근사 제한이라 정확히 막지 못한다. 최선 노력이다. <code>POST /rooms</code>는 아무것도 저장하지 않고 토큰만 계산하므로 피해는 작다. 대량 공격은 Cloudflare WAF 규칙으로 따로 막아야 한다</li>
-<li>토큰(<code>#</code>)은 QR을 여는 단계에선 서버로 가지 않지만, WebSocket 접속 주소(<code>?token=</code>, 세션 키 <code>?s=</code>)에는 실린다. Workers 로그(7일 보관)를 켰고, Cloudflare가 이름에 token·key·auth가 들어간 쿼리 값을 가려서 저장하므로 <code>token</code> 값은 로그에 남지 않는다. 세션 키(<code>s</code>)는 가려지지 않아 운영자 로그에 남을 수 있다. 서버가 버린 메시지는 종류(<code>t</code>)만 로그에 남기고 내용은 남기지 않는다. 토큰은 4시간 뒤 만료되고, 세션 키는 발표 PC에서 &quot;QR 다시 보기&quot;를 누르면 무효가 된다(그 전까지는 유효). 운영자 로그 접근은 계정 2단계 인증으로 보호한다</li>
+<li>토큰(<code>#</code>)은 QR을 여는 단계에선 서버로 가지 않지만, WebSocket 접속 주소(<code>?token=</code>, 세션 키 <code>?session_key=</code>)에는 실린다. Workers 로그(7일 보관)를 켰고, Cloudflare가 이름에 token·key·auth가 들어간 쿼리 값을 가려서 저장하므로 <code>token</code>과 <code>session_key</code> 값은 로그에 남지 않는다(구버전 폰이 보내던 <code>s</code> 이름은 가려지지 않으므로 서버는 한동안만 받고 곧 없앤다). 서버가 버린 메시지는 종류(<code>t</code>)만 로그에 남기고 내용은 남기지 않는다. 토큰은 4시간 뒤 만료되고, 세션 키는 발표 PC에서 &quot;QR 다시 보기&quot;를 누르면 무효가 된다(그 전까지는 유효). 운영자 로그 접근은 계정 2단계 인증으로 보호한다</li>
 <li>이전 페이지 주소(Referer)나 들어온 경로로 접속을 제한하지 않는다. Referer는 위조·생략되고, 폰은 QR로 앱 주소에 바로 들어오기 때문이다. 남용은 Rate Limiting으로 막고, 지표가 기준을 넘으면 Turnstile을 붙인다(<code>운영.md</code> 정기 확인)</li>
 <li>종단간 암호화는 하지 않는다. 노트 글자는 중계 서버 메모리를 거친다(저장은 안 함)</li>
 </ul>

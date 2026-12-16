@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://cue.cue-present.workers.dev/"><b>지금 쓰기 &rarr;</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://junseung0526.github.io/cue-present/">사용법 보기</a>
+  <a href="https://guide.cue-present.workers.dev/">사용법 보기</a>
 </p>
 
 <p align="center">
@@ -94,7 +94,7 @@ PC에서는 <kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd>로 다음 장, <
 **무료인가요?**
 지금은 무료입니다. 소스가 공개되어 있어 내 계정에 직접 설치할 수도 있습니다.
 
-더 많은 질문과 지원 환경은 [사용 안내 사이트](https://junseung0526.github.io/cue-present/)에 있습니다.
+더 많은 질문과 지원 환경은 [사용 안내 사이트](https://guide.cue-present.workers.dev/)에 있습니다.
 
 <br>
 
@@ -174,7 +174,7 @@ flowchart LR
 - 리모컨은 방당 1대, 연결당 초당 10개 메시지까지, 정해진 명령 외에는 버립니다.
 - 회원가입이 없습니다. 운영자는 접속 기록을 남기지 않고, 개선용으로 "방 생성·첫 연결·첫 넘기기" 횟수와 걸린 시간만 익명으로 셉니다(IP·토큰·방 번호 없음). 인프라 기본 로그는 Cloudflare 정책을 따릅니다.
 
-[보안 정책](https://junseung0526.github.io/cue-present/legal/security/)([원문](SECURITY.md)) · [개인정보처리방침](https://junseung0526.github.io/cue-present/legal/privacy/)([원문](legal/개인정보처리방침.md)) · [이용약관](https://junseung0526.github.io/cue-present/legal/terms/)([원문](legal/이용약관.md)) · [오픈소스 라이선스 고지](https://junseung0526.github.io/cue-present/legal/open-source/)([원문](legal/오픈소스-라이선스.md)). 취약점은 공개 이슈 대신 GitHub의 Security 탭에서 비공개로 알려 주세요.
+[보안 정책](https://guide.cue-present.workers.dev/legal/security/)([원문](SECURITY.md)) · [개인정보처리방침](https://guide.cue-present.workers.dev/legal/privacy/)([원문](legal/개인정보처리방침.md)) · [이용약관](https://guide.cue-present.workers.dev/legal/terms/)([원문](legal/이용약관.md)) · [오픈소스 라이선스 고지](https://guide.cue-present.workers.dev/legal/open-source/)([원문](legal/오픈소스-라이선스.md)). 취약점은 공개 이슈 대신 GitHub의 Security 탭에서 비공개로 알려 주세요.
 
 ### 기획·토론 문서
 

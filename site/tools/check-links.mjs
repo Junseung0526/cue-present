@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SITE = fileURLToPath(new URL('../', import.meta.url));
-const PREFIXES = ['https://junseung0526.github.io/cue-present/', '/cue-present/'];
+const PREFIXES = ['https://guide.cue-present.workers.dev/', '/'];
 const files = ['index.html', '404.html'];
 const walk = (d) => readdirSync(join(SITE, d)).forEach((n) => {
   const rel = join(d, n);

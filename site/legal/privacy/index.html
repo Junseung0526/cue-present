@@ -8,20 +8,20 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
-<link rel="canonical" href="https://junseung0526.github.io/cue-present/legal/privacy/">
+<link rel="canonical" href="https://guide.cue-present.workers.dev/legal/privacy/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Cue">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:url" content="https://junseung0526.github.io/cue-present/legal/privacy/">
+<meta property="og:url" content="https://guide.cue-present.workers.dev/legal/privacy/">
 <meta property="og:title" content="개인정보처리방침 · Cue">
 <meta property="og:description" content="처리하는 항목과 보유 기간, 처리 위탁, 국외 이전(Cloudflare·GitHub), 정보주체의 권리와 행사 방법을 안내합니다.">
-<meta property="og:image" content="https://junseung0526.github.io/cue-present/assets/og.png">
+<meta property="og:image" content="https://guide.cue-present.workers.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="개인정보처리방침 · Cue">
 <meta name="twitter:description" content="처리하는 항목과 보유 기간, 처리 위탁, 국외 이전(Cloudflare·GitHub), 정보주체의 권리와 행사 방법을 안내합니다.">
-<meta name="twitter:image" content="https://junseung0526.github.io/cue-present/assets/og.png">
+<meta name="twitter:image" content="https://guide.cue-present.workers.dev/assets/og.png">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../../assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -94,7 +94,7 @@
 <td>서버로 보내지 않는다</td>
 </tr>
 <tr>
-<td>장 번호, 노트 글자, 다음 장 미리보기 그림</td>
+<td>장 번호, 노트 글자, 폰이 요청한 장들의 미리보기 그림</td>
 <td>중계 서버 메모리(전달만)</td>
 <td>저장하지 않음(전달 즉시 사라짐)</td>
 <td>노트에 이용자가 쓴 개인정보가 있을 수 있다</td>
@@ -115,7 +115,7 @@
 <td>접속 IP 주소, 접속 시각, 브라우저 정보</td>
 <td>Cloudflare·GitHub 인프라</td>
 <td>각 회사 정책에 따름(아래 7번)</td>
-<td>Cloudflare Workers Logs를 켜 서버 오류와 서버가 버린 메시지의 종류를 기록한다(보관 7일). 방 접속 토큰 값은 Cloudflare가 가려서 저장하지만, 폰의 재접속 세션 키(아래 9번)는 가려지지 않아 접속 주소에 실려 남을 수 있다. 메시지 내용·노트·파일은 기록하지 않는다. 그 밖에 별도 접속 기록은 남기지 않는다(아래 익명 집계 숫자만 저장)</td>
+<td>Cloudflare Workers Logs를 켜 서버 오류와 서버가 버린 메시지의 종류를 기록한다(보관 7일). 방 접속 토큰과 폰의 재접속 세션 키(아래 9번) 값은 이름에 token·key가 들어가 Cloudflare가 가려서 저장한다. 메시지 내용·노트·파일은 기록하지 않는다. 그 밖에 별도 접속 기록은 남기지 않는다(아래 익명 집계 숫자만 저장)</td>
 </tr>
 <tr>
 <td>사용 단계 익명 집계: 단계 이름 6가지(<code>room</code> 방 생성, <code>room_sample</code> 샘플 체험으로 방 생성, <code>room_after_sample</code> 샘플 체험 뒤 내 파일로 방 생성, <code>connect</code> 폰 첫 연결, <code>first</code> 첫 넘기기 명령, <code>end</code> 발표 끝내기)와 방 생성 후 경과 시간(밀리초). 방 생성 단계는 0</td>
@@ -269,7 +269,7 @@
 <td>폰 sessionStorage <code>&lt;방 번호&gt;</code></td>
 <td>폰 재접속용 세션 키(서버가 첫 연결 때 발급)</td>
 <td>탭을 닫으면</td>
-<td>재접속할 때 접속 주소(<code>s=</code>)로 보낸다. 서버 로그에 남을 수 있다(2번 표)</td>
+<td>재접속할 때 접속 주소(<code>session_key=</code>)로 보낸다. 값은 Cloudflare 로그에서 가려진다(2번 표)</td>
 </tr>
 <tr>
 <td>PC sessionStorage <code>triedSample</code></td>
