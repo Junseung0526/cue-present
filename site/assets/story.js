@@ -173,7 +173,7 @@
     function dShow(i) {
       if (i === at) return;
       var fwd = i > at;
-      sls.forEach(function (x, k) { x.classList.toggle("on", k === i); x.classList.toggle("past", k < i); x.inert = k !== i; });
+      sls.forEach(function (x, k) { x.classList.toggle("on", k === i); x.classList.toggle("past", k < i); x.classList.toggle("p1", k === i - 1); x.classList.toggle("n1", k === i + 1); x.classList.toggle("n2", k === i + 2); x.inert = k !== i; });
       dq(".rm-n").textContent = i + 1;
       dq(".rm-bar i").style.width = (i + 1) / N * 100 + "%";
       var note = dq(".rm-note"); note.textContent = sls[i].dataset.note; note.classList.remove("in"); void note.offsetWidth; note.classList.add("in");

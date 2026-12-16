@@ -367,13 +367,21 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 .sl .link{color:#111}
 .remote{display:none}
 
-.deck-on .deck{height:calc(6 * 80svh + 20svh);padding:0}
+.deck-on .deck{height:calc(7 * 80svh + 20svh);padding:0}
 .deck-on .deck-pin{position:sticky;top:56px;height:calc(100svh - 56px);display:flex;align-items:center;justify-content:center;padding:var(--sp-5)}
 .deck-on .deck-stage{position:relative;width:min(100%,(100svh - 56px - 48px) * 16 / 9)}
-.deck-on .sl-frame{display:block;position:relative;width:100%;aspect-ratio:16/9;max-width:none;background:#fff;border-radius:6px;overflow:hidden}
-.deck-on .sl{position:absolute;inset:0;border-radius:0;padding-right:24cqi;opacity:0;transform:translateX(8%);transition:opacity .35s ease,transform .6s cubic-bezier(.25,1.3,.5,1);visibility:hidden}
-.deck-on .sl.past{transform:translateX(-8%)}
-.deck-on .sl.on{opacity:1;transform:none;visibility:visible}
+/* 3D: 뒤 장 2장이 카드 더미처럼 위로 살짝 비치고, 넘어가는 장은 기울며 빠진다. 정면(.on)은 transform 없음이라 글자가 흐려지지 않는다 */
+.deck-on .sl-frame{display:block;position:relative;width:100%;aspect-ratio:16/9;max-width:none;perspective:1400px;--lift:26px;--tilt:10deg}
+.deck-on .sl{position:absolute;inset:0;border-radius:6px;padding-right:24cqi;opacity:0;visibility:hidden;transform:translateY(calc(var(--lift) * -3)) scale(.9);transition:opacity .4s ease,transform .7s cubic-bezier(.2,.9,.25,1),visibility 0s .7s}
+.deck-on .sl.n1,.deck-on .sl.n2,.deck-on .sl.p1,.deck-on .sl.on{visibility:visible;transition:opacity .4s ease,transform .7s cubic-bezier(.2,.9,.25,1),visibility 0s}
+.deck-on .sl.n1{opacity:.5;transform:translateY(calc(var(--lift) * -1)) scale(.965);z-index:-1}
+.deck-on .sl.n2{opacity:.25;transform:translateY(calc(var(--lift) * -2)) scale(.93);z-index:-2}
+.deck-on .sl.past{transform:translateX(-16%) rotateY(var(--tilt));transform-origin:0 50%;transition:opacity .18s ease,transform .5s ease,visibility 0s .5s}
+/* 두 장의 글자가 겹쳐 보이지 않게: 뒤 장은 빈 카드로 보이고, 글자는 앞에 선 장에서만 나타난다 */
+.deck-on .sl>*{transition:opacity .2s ease}
+.deck-on .sl:not(.on)>*{opacity:0}
+.deck-on .sl.on>*{transition-delay:.2s}
+.deck-on .sl.on{opacity:1;transform:none;z-index:1}
 .deck-on .sl-k{display:flex;justify-content:space-between;position:absolute;top:3.4cqi;left:6cqi;right:6cqi;margin:0;padding-bottom:1cqi;border-bottom:1px solid #e6e6e3;font-size:max(11px,1cqi);color:#8a8a85;letter-spacing:.02em}
 .deck-on .sl.on .hl{animation:hl .8s cubic-bezier(.3,.6,.3,1) .35s both}
 
@@ -406,7 +414,7 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 @media (max-width:860px){
   .deck-on .deck-pin{flex-direction:column;justify-content:flex-start;padding:var(--sp-4) var(--sp-4) 0}
   .deck-on .deck-stage{width:100%;flex:1;display:flex;flex-direction:column;gap:var(--sp-3);padding-bottom:var(--sp-4)}
-  .deck-on .sl-frame{aspect-ratio:auto;flex:1}
+  .deck-on .sl-frame{aspect-ratio:auto;flex:1;--lift:14px;--tilt:5deg}
   .deck-on .sl{padding:9cqi 7cqi 7cqi;justify-content:center;gap:4cqi}
   .deck-on .sl-k{top:5cqi;left:7cqi;right:7cqi;font-size:11px}
   .sl h1,.sl h2{font-size:10.5cqi}
@@ -475,3 +483,39 @@ h1,h2,h3,.caption .ct{word-break:keep-all}
 @keyframes par3{from{transform:translateY(90px)}to{transform:translateY(-90px)}}
 @keyframes strip{from{transform:translateX(0)}to{transform:translateX(calc(-100% + 100vw))}}
 @keyframes unmask{from{clip-path:inset(14% 14% 14% 14% round 8px);transform:scale(1.12)}to{clip-path:inset(0 0 0 0 round 0);transform:none}}
+
+/* 비교: 이기고 지는 줄을 색으로 가르지 않고 ✓와 – 표시만 */
+.compare{padding:var(--sp-9) 0;border-top:1px solid var(--line)}
+.compare h2{margin:0 0 var(--sp-3);font-size:clamp(30px,4.2vw,60px);line-height:1.12;letter-spacing:-.04em;font-weight:800;max-width:15em}
+.cmp-lead{margin:0 0 var(--sp-6);color:var(--fg-2);font-size:var(--fs-lg);word-break:keep-all}
+.cmp{width:100%;border-collapse:collapse;font-size:var(--fs-md)}
+.cmp th,.cmp td{text-align:left;padding:var(--sp-4) var(--sp-4) var(--sp-4) 0;border-bottom:1px solid var(--line);vertical-align:top;word-break:keep-all}
+.cmp thead th{font-size:var(--fs-sm);color:var(--fg-3);font-weight:600;border-bottom-color:var(--line-strong)}
+.cmp tbody th{font-weight:600;width:22%;font-size:inherit}
+.cmp td{width:39%}
+.cmp .mk{display:inline-block;width:1.4em;font-style:normal;color:var(--fg-3)}
+.cmp-after{margin:var(--sp-5) 0 0;color:var(--fg-2);word-break:keep-all}
+.cmp-after b{color:var(--fg)}
+@media (max-width:640px){
+  .cmp thead{display:none}
+  .cmp,.cmp tbody,.cmp tr,.cmp th,.cmp td{display:block;width:auto}
+  .cmp tr{padding:var(--sp-4) 0;border-bottom:1px solid var(--line)}
+  .cmp tbody th,.cmp td{border:0;padding:var(--sp-1) 0}
+  .cmp tbody th{margin-bottom:var(--sp-1);width:auto}
+  .cmp td{display:grid;grid-template-columns:7.5em 1.4em 1fr;font-size:var(--fs-sm)}
+  .cmp td::before{content:attr(data-l);color:var(--fg-3)}
+}
+
+/* 3D: 이야기 무대에 들어올 때 기기가 비스듬히 있다가 스크롤만큼 정면으로 펴진다. 폰은 PC보다 앞 레이어 */
+.story{view-timeline:--story block}
+.story .stage{--rx:15deg;--ry:-12deg;--pz:70px}
+@media (max-width:860px){.story .stage{--rx:7deg;--ry:-6deg;--pz:35px}}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .story .stage{perspective:1400px}
+    .story .devices{transform-style:preserve-3d;animation:unfold linear both;animation-timeline:--story;animation-range:entry 0% entry 100%}
+    .story .devices>.phone{animation:lift linear both;animation-timeline:--story;animation-range:entry 0% entry 100%}
+  }
+}
+@keyframes unfold{from{transform:rotateX(var(--rx)) rotateY(var(--ry)) scale(.9)}to{transform:none}}
+@keyframes lift{from{transform:translateZ(var(--pz))}to{transform:none}}
