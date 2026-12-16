@@ -40,4 +40,4 @@ npx wrangler dev --ip 0.0.0.0    # 같은 와이파이 폰 테스트
 
 - 실제 Cloudflare 배포(7단계), 실제 폰+PC 종단 테스트(index.html/remote.html UI의 타이머·진동·썸네일 표시·재연결 띠는 브라우저에서 직접 확인 안 함).
 - 토큰이 screen/remote 공용(4시간 만료). 방 상태는 마지막 접속 6시간 뒤 알람으로 삭제.
-- `POST /rooms`는 인증 없이 누구나 호출 가능해 남용을 무료 플랜에서 완전히 막지 못함(이슈 #10).
+- `POST /rooms`는 IP당 1분 30개 제한(Rate Limiting 바인딩 `ROOMS_LIMIT`). 무료 플랜에서 바인딩이 안 되면 wrangler.toml의 `[[ratelimits]]`를 지우면 제한 없이 동작한다(코드가 바인딩 없음을 허용).
