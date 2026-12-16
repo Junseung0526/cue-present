@@ -76,6 +76,14 @@
   #qr img{width:min(320px,max(120px,calc(100vh - 340px)));aspect-ratio:1;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto;background:#fff;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md)}
   #qr .exp{margin:var(--sp-2) 0 0;text-align:center}
   @media (max-height:640px){#qr p:not(.exp){display:none}}
+  /* #65: 낮은 화면(배율 150~200%)은 QR을 왼쪽에 두고 글자·버튼을 오른쪽에 붙여 스크롤 없이 다 보이게 */
+  @media (max-height:440px){
+    #qr{width:min(560px,calc(100vw - 16px))}
+    #qr img{float:left;margin:0 var(--sp-4) 0 0;width:calc(100vh - 164px);max-width:55%}
+    #qr .step{display:none}
+    #qr .exp{text-align:left}
+    #qr .row{flex-wrap:wrap;gap:var(--sp-2)}
+  }
   .wait{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2);margin-bottom:var(--sp-2)}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
   #toast{position:fixed;bottom:var(--sp-4);right:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);display:none;align-items:center;gap:var(--sp-2)}
@@ -85,6 +93,17 @@
   #warn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--bad)}
   #warn[style*="block"]{display:flex!important}
   #bar .pv{padding:10px 14px;min-height:44px}
+  /* #65: 툴바는 한 줄 유지. 좁으면 간격·글자를 줄이고 덜 중요한 것(로고 글자, 전체화면 버튼, 폰 연결 글자)을 숨김 */
+  #bar,#bar button,#bar label,#peer{white-space:nowrap}
+  @media (max-width:1000px){
+    #bar{gap:6px;padding:0 var(--sp-2)}
+    #bar button,.qrw button{font-size:var(--fs-xs);padding:6px 8px}
+    #bar .pv{padding:6px 8px;min-height:36px}
+    #bar label,#peer{font-size:var(--fs-xs)}
+    .brand{font-size:0}
+    #full{display:none}
+    #peers{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  }
   dialog{width:min(92vw,560px);max-height:85vh;overflow:auto;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--bg);color:var(--fg);padding:var(--sp-5)}
   dialog::backdrop{background:rgba(0,0,0,.5)}
   dialog h2{margin:0 0 var(--sp-2);font-size:var(--fs-lg)}
