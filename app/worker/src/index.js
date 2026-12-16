@@ -77,6 +77,7 @@ export class Room extends DurableObject {
     c.n++;
     await this.ctx.storage.put("conn:" + role, c);
     if (c.n > 20) return reject(1013, "too many connections");
+    if (await this.ctx.storage.get("ended")) return reject(4010, "ended"); // 발표 끝내기로 닫힌 방
     let key = await this.ctx.storage.get("key");
     if (role === "remote") {
       if (key && !safeEq(q.get("s") || "", key)) return reject(4003, "paired"); // 이미 다른 폰과 짝지어짐
@@ -129,7 +130,7 @@ export class Room extends DurableObject {
     if (!m || typeof m !== "object") return;
 
     if (a.role === "remote") {
-      const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean" : ["next", "prev"].includes(m.t);
+      const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean" : ["next", "prev", "end"].includes(m.t);
       if (!ok) return;
       if (!(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
       const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : { t: m.t });
@@ -137,14 +138,19 @@ export class Room extends DurableObject {
     } else if (m.t === "repair") { // 짝짓기 해제: 현재 리모컨을 끊고 다음 접속을 새 짝으로 받음
       await this.ctx.storage.delete("key");
       for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, "repair"); } catch {} }
+    } else if (m.t === "end") { // 발표 끝내기: 방을 닫고 리모컨을 내보냄. 이후 접속은 4010
+      await this.ctx.storage.put("ended", 1); await this.ctx.storage.delete("state");
+      track(this.env, "end", since(a.exp));
+      for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4010, "ended"); } catch {} }
     } else if (m.t === "state" && int(m.page) && int(m.total) && typeof m.black === "boolean") {
       const { notes, thumb } = m;
       if (notes !== undefined && (typeof notes !== "string" || notes.length > 8000)) return;
       if (thumb !== undefined && (typeof thumb !== "string" || !thumb.startsWith("data:image/jpeg;base64,") || thumb.length > 60000)) return;
+      if (m.goal !== undefined && !(Number.isInteger(m.goal) && m.goal >= 1 && m.goal <= 86400)) return; // 리허설 장별 목표(초). 저장 안 함
       const base = { t: "state", page: m.page, total: m.total, black: m.black };
-      const saved = JSON.stringify(base); // notes·thumb는 저장 안 함
+      const saved = JSON.stringify(base); // notes·thumb·goal은 저장 안 함
       if (saved !== (await this.ctx.storage.get("state"))) await this.ctx.storage.put("state", saved);
-      const out = JSON.stringify({ ...base, notes, thumb });
+      const out = JSON.stringify({ ...base, notes, thumb, goal: m.goal });
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     }
   }
