@@ -6,13 +6,13 @@
 **PDF 끌어다 놓고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다.**
 노트 · 다음 장 · 타이머까지. 발표 파일은 서버에 올라가지 않습니다.
 
-![status](https://img.shields.io/badge/상태-MVP_개발중-orange)
+![status](https://img.shields.io/badge/상태-베타-blue)
 ![relay](https://img.shields.io/badge/중계-Cloudflare_Durable_Objects-F38020?logo=cloudflare&logoColor=white)
 ![pdf](https://img.shields.io/badge/렌더-pdf.js-red)
 ![install](https://img.shields.io/badge/설치-필요_없음-brightgreen)
 ![ci](https://github.com/Junseung0526/cue-present/actions/workflows/ci.yml/badge.svg)
 
-[사용법 안내](https://junseung0526.github.io/cue-present/) · [기능](#기능) · [동작 방식](#동작-방식) · [실행](#로컬-실행) · [기획 문서](#기획-문서) · [로드맵](#로드맵) · [보안](SECURITY.md)
+[바로 쓰기](https://cue.cue-present.workers.dev/) · [사용법 안내](https://junseung0526.github.io/cue-present/) · [기능](#기능) · [동작 방식](#동작-방식) · [실행](#로컬-실행) · [기획 문서](#기획-문서) · [로드맵](#로드맵) · [보안](SECURITY.md)
 
 </div>
 
@@ -78,7 +78,7 @@ npx wrangler dev --ip 0.0.0.0    # 같은 와이파이 폰에서 http://<PC IP>:
 
 ## 로드맵
 - [x] 토론으로 구조 확정 · 프로토타입(릴레이 테스트 6/6)
-- [ ] **MVP** — 재연결 · 노트 · 썸네일 · 타이머 · workers.dev 배포 ([마일스톤](../../milestone/1))
+- [x] **MVP** — 재연결 · 노트 · 썸네일 · 타이머 · workers.dev 배포 ([마일스톤](../../milestone/1))
 - [ ] **베타** — 실제 발표 10회 · 연결 성공률 90% · 미확인 항목 검증 ([마일스톤](../../milestone/2))
 - [ ] 정식 출시 — 도메인 · 결제 · 크롬 확장(수요 확인 후)
 
