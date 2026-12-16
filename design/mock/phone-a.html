@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Cue 폰 리모컨 시안 A: 계기판</title>
+<style>
+:root{
+  --bg:#111111; --surface:#1A1A19; --raise:#242423; --line:#2C2C2A; --line-strong:#6B6B66;
+  --fg:#EDEDEA; --fg-2:#BDBDB8; --fg-3:#93938E;
+  --accent:#6EA8FE; --brand:#1A73E8; --on-brand:#FFFFFF;
+  --ok:#4ADE80; --warn:#FACC15; --bad:#F87171; --bad-bg:#2A1414; --bad-fg:#FCA5A5;
+  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:#E6E6E2;font-family:var(--font);color:#1A1A18;padding:40px 48px 56px;word-break:keep-all}
+.page-h{margin:0 0 4px;font-size:22px;font-weight:700;letter-spacing:-0.02em}
+.page-d{margin:0 0 32px;font-size:15px;color:#4A4A46;max-width:72ch}
+.row{display:flex;gap:40px;align-items:flex-start;margin-bottom:48px}
+figure{margin:0}
+figcaption{font-size:14px;color:#4A4A46;margin:0 0 10px;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* 화면 */
+.scr{width:390px;height:844px;background:var(--bg);color:var(--fg);border-radius:28px;overflow:hidden;position:relative;
+  display:flex;flex-direction:column;padding:16px 20px 24px;font-variant-numeric:tabular-nums}
+.scr.black::after{content:"";position:absolute;inset:0;border:2px solid var(--bad);border-radius:inherit;pointer-events:none}
+
+.top{display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:12px}
+.pos{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.pos b{font-size:2.5rem;font-weight:650;letter-spacing:-0.03em;line-height:1}
+.pos span{font-size:1.125rem;color:var(--fg-3);font-weight:500}
+.pos em{font-style:normal;font-size:.9375rem;color:var(--fg-2);margin-left:6px;font-weight:500}
+.blk{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line-strong);background:transparent;font-size:.9375rem;font-weight:600;white-space:nowrap}
+.black .blk{background:var(--bad-bg);border-color:var(--bad);color:var(--bad-fg)}
+
+.ticks{display:grid;grid-template-columns:repeat(var(--t),1fr);gap:3px;margin-top:12px}
+.ticks i{height:4px;border-radius:2px;background:var(--line)}
+.ticks i.d{background:#5E5E5A}
+.ticks i.c{background:var(--fg)}
+
+.time{display:flex;align-items:baseline;gap:16px;margin-top:12px;white-space:nowrap}
+.time .el{font-size:1.25rem;font-weight:600;letter-spacing:-0.01em}
+.time .rm,.time .pc{font-size:.9375rem;color:var(--fg-2)}
+.conn{margin-left:auto;font-size:.875rem;color:var(--ok);display:flex;align-items:center;gap:6px}
+.conn::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.conn.bad{color:var(--bad)}
+
+.notes{flex:1;min-height:7rem;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);font-size:1.25rem;line-height:1.6;overflow:hidden}
+.notes p{margin:0}
+.alert{border:2px solid var(--bad);border-radius:14px;padding:14px 16px;margin-bottom:16px;background:var(--surface)}
+.alert strong{display:block;font-size:1.0625rem;font-weight:650;margin-bottom:4px}
+.alert span{display:block;font-size:.9375rem;line-height:1.5;color:var(--fg-2)}
+
+.nx{display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.thumb{width:171px;height:96px;flex:none;border-radius:6px;overflow:hidden;outline:1px solid var(--line);outline-offset:-1px}
+.thumb svg{display:block;width:100%;height:100%}
+.thumb.end{display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line-strong);outline:0;color:var(--fg-3);font-size:.9375rem;font-weight:600}
+.nxt small{display:block;font-size:.8125rem;color:var(--fg-3);margin-bottom:4px}
+.nxt b{display:block;font-size:1.0625rem;font-weight:600;line-height:1.35}
+.nxt span{display:block;font-size:.875rem;color:var(--fg-2);margin-top:4px;line-height:1.4}
+
+.band{height:44px;border-radius:12px;background:var(--bad-bg);border:1.5px solid var(--bad);color:var(--bad-fg);font-size:.9375rem;font-weight:600;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+
+.tools{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line-strong);border-radius:14px;overflow:hidden}
+.tools button{height:48px;background:transparent;border:0;font-size:.9375rem;font-weight:500;white-space:nowrap}
+.tools button+button{border-left:1px solid var(--line)}
+.prev{margin-top:12px;height:56px;border-radius:16px;border:1px solid var(--line-strong);background:transparent;font-size:1.125rem;font-weight:600}
+.next{margin-top:16px;height:96px;border-radius:22px;border:0;background:var(--brand);color:var(--on-brand);font-size:1.5rem;font-weight:700;letter-spacing:-0.01em}
+.off{background:var(--surface)!important;border:1.5px dashed var(--line-strong)!important;color:var(--fg-3)!important}
+
+/* 가로 */
+.scr.land{width:844px;height:390px;display:grid;grid-template-columns:62fr 38fr;column-gap:24px;padding:16px 24px 20px}
+.col{display:flex;flex-direction:column;min-height:0}
+.land .notes{margin-top:12px;padding-top:12px;font-size:1.1875rem;line-height:1.55}
+.land .tools{grid-template-columns:1fr 1fr}
+.land .tools button{height:44px}
+.land .tools button:nth-child(3){border-left:0}
+.land .tools button:nth-child(n+3){border-top:1px solid var(--line)}
+.land .prev{margin-top:8px;height:52px}
+.land .next{margin-top:12px;flex:1;min-height:96px;height:auto}
+
+/* 더보기 시트 */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1C1C1B;border-radius:24px 24px 0 0;padding:8px 16px 24px;border-top:1px solid var(--line)}
+.grab{width:36px;height:5px;border-radius:3px;background:#48484A;margin:0 auto 8px}
+.sheet h2{font-size:1.25rem;font-weight:700;margin:4px 4px 12px;letter-spacing:-0.01em}
+.grp{background:#262625;border-radius:14px;margin-bottom:12px}
+.it{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;font-size:1rem}
+.it+.it{border-top:1px solid #363634}
+.it.sub{min-height:48px}
+.it.sub label{font-size:.9375rem;color:var(--fg-2)}
+.sw{width:51px;height:31px;border-radius:16px;background:#4A4A47;position:relative;flex:none;border:0;padding:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#F4F4F1}
+.sw[aria-checked=true]{background:var(--accent)}
+.sw[aria-checked=true]::after{left:22px;background:#fff}
+.range{flex:1;margin-left:16px;height:4px;border-radius:2px;background:#4A4A47;position:relative;max-width:200px}
+.range::before{content:"";position:absolute;inset:0 60% 0 0;background:var(--accent);border-radius:2px}
+.range::after{content:"";position:absolute;left:40%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#F4F4F1}
+.num{display:flex;align-items:center;gap:8px;color:var(--fg-2)}
+.num input{width:72px;height:40px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);color:var(--fg);font:inherit;font-size:1.0625rem;font-weight:600;text-align:right;padding:0 12px;font-variant-numeric:tabular-nums}
+.link{color:var(--accent);font-weight:600;background:none;border:0;padding:0;height:52px;width:100%;text-align:left}
+.danger{color:var(--bad);font-weight:600;background:none;border:0;padding:0;height:52px;width:100%;text-align:left}
+.close{width:100%;height:52px;border-radius:14px;border:0;background:#333331;font-size:1rem;font-weight:600}
+</style>
+</head>
+<body>
+<h1 class="page-h">시안 A. 계기판</h1>
+<p class="page-d">Keynote 리모컨과 iOS 타이머처럼 한 평면 위에 정보를 줄 세운 안. 테두리는 이전·화면 가리기·보조 줄 묶음 세 곳에만, 나머지 위계는 글자 크기와 회색 단계로 만든다. 장 위치는 12칸 눈금으로 보여 준다.</p>
+<div id="out"></div>
+
+<script>
+const NOTES6=["첫 번째 제안은 간편 가입입니다.","휴대폰 인증 하나로 가입을 끝냅니다.","나머지 정보는 첫 구매 때 받습니다.","단계를 5개에서 2개로 줄입니다.","지난달 이탈의 48%는 3단계였습니다.","그래서 이탈 절반을 막을 수 있습니다.","질문이 나오면: 수집 항목은 늘지 않습니다."];
+const NOTES12=["들어 주셔서 감사합니다.","질문 받겠습니다.","예상 질문: 챗봇 오답 대응, 예산 근거, 출시 순서."];
+const THUMB=`<svg viewBox="0 0 171 96" aria-hidden="true"><rect width="171" height="96" fill="#FAFAF8"/>
+<text x="12" y="22" font-size="10.5" font-weight="700" fill="#1A1A18" font-family="-apple-system,'Apple SD Gothic Neo',sans-serif">제안 2: 결제 재시도</text>
+<text x="12" y="34" font-size="6.5" fill="#6B6B66" font-family="-apple-system,'Apple SD Gothic Neo',sans-serif">실패한 결제를 자동으로 3번 다시 시도</text>
+<rect x="14" y="62" width="16" height="22" fill="#CFCFCA"/><rect x="36" y="54" width="16" height="30" fill="#CFCFCA"/><rect x="58" y="44" width="16" height="40" fill="#1A73E8"/>
+<line x1="10" y1="84.5" x2="82" y2="84.5" stroke="#8A8A85" stroke-width="1"/>
+<text x="96" y="58" font-size="16" font-weight="700" fill="#1A73E8" font-family="-apple-system,sans-serif">+12%</text>
+<text x="96" y="70" font-size="6.5" fill="#6B6B66" font-family="-apple-system,'Apple SD Gothic Neo',sans-serif">결제 성공률</text></svg>`;
+
+function screen(o){
+  const n=o.n||6, T=12, st=o.state||"normal";
+  const last=st==="last", wait=st==="wait", black=st==="black";
+  const ticks=`<div class="ticks" style="--t:${T}" aria-hidden="true">${Array.from({length:T},(_,i)=>`<i class="${i+1<n?'d':i+1===n?'c':''}"></i>`).join("")}</div>`;
+  const top=`<div class="top"><div class="pos" aria-live="polite"><b>${n}</b><span>/ ${T}</span>${last?'<em>마지막 장</em>':''}</div>
+    <button class="blk" aria-pressed="${black}">${black?'가림 풀기':'화면 가리기'}</button></div>`;
+  const time=`<div class="time"><span class="el">${o.el}</span><span class="rm">남음 ${o.rm}</span><span class="pc">${o.pace}</span>
+    <span class="conn ${wait?'bad':''}">${wait?'끊김':'연결됨'}</span></div>`;
+  const alert=wait?`<div class="alert" role="alert"><strong>PC와 연결이 끊겼어요</strong><span>PC 화면이 닫혔거나 인터넷이 끊겼어요. PC에서 Cue를 다시 열면 자동으로 이어져요. 급하면 PC 방향키로 넘기세요.</span></div>`:"";
+  const notes=`<div class="notes">${alert}${(last?NOTES12:NOTES6).map(t=>`<p>${t}</p>`).join("")}</div>`;
+  const nx=last?`<div class="nx"><div class="thumb end">끝</div><div class="nxt"><small>다음 장</small><b>마지막 장이에요</b><span>질문을 받은 뒤 더보기에서 발표를 끝내세요</span></div></div>`
+    :`<div class="nx"><div class="thumb">${THUMB}</div><div class="nxt"><small>다음 장 ${n+1} / ${T}</small><b>제안 2: 결제 재시도</b></div></div>`;
+  const band=black?`<div class="band" role="status">청중 화면을 가리는 중</div>`:"";
+  const tools=`<div class="tools"><button>장 목록</button><button aria-label="노트 글자 작게">작게</button><button aria-label="노트 글자 크게">크게</button><button>더보기</button></div>`;
+  const prevTxt=wait?'연결 대기':'이전', nextTxt=wait?'연결 대기':last?'마지막 장':'다음';
+  const prev=`<button class="prev ${wait?'off':''}">${prevTxt}</button>`;
+  const next=`<button class="next ${wait||last?'off':''}">${nextTxt}</button>`;
+  const sheet=o.sheet?`<div class="dim"></div><div class="sheet" role="dialog" aria-label="더보기"><div class="grab"></div><h2>더보기</h2>
+    <div class="grp"><div class="it">노트 자동으로 내리기<button class="sw" role="switch" aria-checked="true" aria-label="노트 자동으로 내리기"></button></div>
+      <div class="it sub"><label>속도</label><div class="range" role="slider" aria-valuenow="40"></div></div>
+      <div class="it">누를 때만 노트 보기<button class="sw" role="switch" aria-checked="false" aria-label="누를 때만 노트 보기"></button></div></div>
+    <div class="grp"><div class="it">발표 시간<span class="num"><input value="15" inputmode="numeric" aria-label="발표 시간(분)">분</span></div>
+      <div class="it"><button class="link">시간 0부터 다시</button></div></div>
+    <div class="grp"><div class="it">밝은 화면으로 보기<button class="sw" role="switch" aria-checked="false" aria-label="밝은 화면으로 보기"></button></div>
+      <div class="it">진동 끄기<button class="sw" role="switch" aria-checked="false" aria-label="진동 끄기"></button></div></div>
+    <div class="grp"><div class="it"><button class="danger">발표 끝내기</button></div></div>
+    <button class="close">닫기</button></div>`:"";
+  if(o.land) return `<div class="scr land ${black?'black':''}"><div class="col">${top}${ticks}${time}${notes}</div><div class="col">${band}${tools}${prev}${next}</div></div>`;
+  return `<div class="scr ${black?'black':''}">${top}${ticks}${time}${notes}${wait?'':nx}${band}${tools}${prev}${next}${sheet}</div>`;
+}
+const base={n:6,el:"02:25",rm:"12:35",pace:"진도 빠름"};
+const P=[["일반",base],["화면 가리기 켬",{...base,state:"black"}],["마지막 장",{n:12,el:"14:10",rm:"00:50",pace:"진도 알맞음",state:"last"}],["PC 연결 끊김",{...base,state:"wait"}],["더보기 시트",{...base,sheet:true}]];
+const L=[["가로 일반",{...base,land:true}],["가로 화면 가리기 켬",{...base,land:true,state:"black"}]];
+const fig=([c,o])=>`<figure><figcaption>${c}</figcaption>${screen(o)}</figure>`;
+document.getElementById("out").innerHTML=`<div class="row">${P.map(fig).join("")}</div><div class="row">${L.map(fig).join("")}</div>`;
+</script>
+</body>
+</html>
