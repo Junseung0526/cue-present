@@ -188,13 +188,25 @@
     }
     function dTop() { return deck.getBoundingClientRect().top + scrollY - 56; }
     function dSpan() { return deck.offsetHeight - pin.offsetHeight; }
-    function dSync() { var p = (scrollY - dTop()) / dSpan(); dShow(Math.max(0, Math.min(N - 1, Math.floor(p * N)))); }
+    // 버튼·키로 넘길 때는 부드러운 스크롤이 끝날 때까지 위치 계산을 멈춘다(중간 장이 끼어들어 버벅이던 문제)
+    var lock = -1, lockT = 0;
+    function unlock() { lock = -1; clearTimeout(lockT); }
+    function dSync() {
+      var i = Math.max(0, Math.min(N - 1, Math.floor((scrollY - dTop()) / dSpan() * N)));
+      if (lock >= 0) { if (i !== lock) return; unlock(); }
+      dShow(i);
+    }
     function dGo(i) {
       if (i < 0 || i >= N) return false;
+      lock = i; clearTimeout(lockT); lockT = setTimeout(function () { unlock(); dSync(); }, 1200);
       scrollTo({ top: dTop() + (i + 0.5) / N * dSpan(), behavior: "smooth" });
       dShow(i); return true;
     }
     addEventListener("scroll", dSync, { passive: true });
+    addEventListener("scrollend", function () { if (lock >= 0) { unlock(); dSync(); } });
+    // 휠·터치로 직접 스크롤하면 잠금을 바로 풀어 사용자 조작을 우선
+    addEventListener("wheel", unlock, { passive: true });
+    addEventListener("touchstart", unlock, { passive: true });
     addEventListener("resize", dSync);
     dq(".rm-next").addEventListener("click", function () { if (!dGo(at + 1)) scrollTo({ top: dTop() + dSpan() + pin.offsetHeight, behavior: "smooth" }); });
     dq(".rm-prev").addEventListener("click", function () { dGo(at - 1); });
