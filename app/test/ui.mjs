@@ -155,6 +155,129 @@ try {
     assert.equal(await p.ev(txt("lk")), "링크가 만료됐어요. PC의 QR을 다시 찍어 주세요", why);
     assert.ok(Date.now() - s < 5500, why + " 안내가 5초를 넘김");
   }
+
+  // ===== 기능 완성 1차: #30 노트 확인, #33 목록, #34 자동 스크롤, MVP 점검, #29 리허설, #27 끝내기
+  const pc2Url = await tab(BASE + "/index.html"), pc2 = { ...(await conn(pc2Url)), wsUrl: pc2Url };
+  await pc2.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await pc2.send("Page.enable"); await pc2.send("DOM.enable");
+  await pc2.waitFor("!!document.getElementById('file').onchange");
+  const input2 = (await pc2.send("DOM.querySelector", { nodeId: (await pc2.send("DOM.getDocument")).root.nodeId, selector: "#file" })).nodeId;
+  const pick = (...f) => pc2.send("DOM.setFileInputFiles", { nodeId: input2, files: f.map((x) => join(dir, x)) });
+  const dlg = (id) => `document.getElementById('${id}').open`;
+  // #30 노트 확인: 장 수가 다르면(PDF 3장, PPTX 2장) 경고
+  await pick("sample.pdf", "fixtures/notes.pptx");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 3'");
+  await pc2.ev("document.getElementById('nc').click()");
+  await pc2.waitFor("!document.getElementById('ndw').hidden");
+  assert.ok((await pc2.ev(txt("ndw"))).includes("PPTX는 2장, PDF는 3장"));
+  assert.equal(await pc2.ev("document.querySelectorAll('#ndl li').length"), 3);
+  await pc2.shot("feat1-pc-notes-warn.png");
+  await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  await pick("fixtures/notes-page.pdf", "fixtures/notes.pptx"); // 장 수가 같으면 경고 없이 장별 노트 목록
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
+  await pc2.ev("document.getElementById('nc').click()");
+  await pc2.waitFor("document.querySelectorAll('#ndl li').length === 2");
+  assert.equal(await pc2.ev("document.getElementById('ndw').hidden"), true);
+  assert.ok((await pc2.ev(txt("ndl"))).includes("First note line 1") && (await pc2.ev(txt("nds"))).includes("2 / 2"));
+  await pc2.shot("feat1-pc-notes.png");
+  await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  const url2 = await pc2.ev("document.getElementById('copy').dataset.url");
+  const hp = await phone(url2);
+  await hp.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 2'");
+  await hp.ev("navigator.vibrate = (p) => { window.vib = p; return true; }");
+  // #33 목록: 번호 격자 -> 누르면 PC가 그 장으로
+  await hp.ev("document.getElementById('list').click()");
+  await hp.waitFor("document.getElementById('ld').open && document.querySelectorAll('#grid button').length === 2");
+  assert.ok(await hp.ev("[...document.querySelectorAll('#grid button')].every((b) => b.getBoundingClientRect().height >= 44)"));
+  await hp.shot("feat1-phone-list.png");
+  await hp.ev("[...document.querySelectorAll('#grid button')].find((b) => b.textContent === '2').click()");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '2 / 2'");
+  assert.equal(await hp.ev(dlg("ld")), false);
+  // #34 자동 스크롤: 켜면 내려가고, 끄면 멈추고, 장이 바뀌면 맨 위로
+  await hp.ev("document.getElementById('notes').textContent = 'line\\n'.repeat(200); document.getElementById('as').click()");
+  await hp.waitFor("document.getElementById('notes').scrollTop > 20 && document.getElementById('as').getAttribute('aria-pressed') === 'true' && !document.getElementById('sp').hidden");
+  await hp.shot("feat1-phone-autoscroll.png");
+  await hp.ev("document.getElementById('as').click()");
+  const y = await hp.ev("document.getElementById('notes').scrollTop");
+  await sleep(400);
+  assert.equal(await hp.ev("document.getElementById('notes').scrollTop"), y);
+  await hp.ev("document.getElementById('prev').click()");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
+  await hp.waitFor("document.getElementById('notes').scrollTop === 0");
+  // MVP: 꾹 누를 때만 대본(hold)
+  await hp.ev("document.getElementById('hm').click()");
+  assert.equal(await hp.ev("document.getElementById('hv').hidden"), false);
+  assert.equal(await hp.ev("getComputedStyle(document.getElementById('hv')).opacity"), "1");
+  await hp.shot("feat1-phone-hold.png");
+  await hp.ev("document.getElementById('hv').dispatchEvent(new Event('pointerdown'))");
+  assert.equal(await hp.ev("getComputedStyle(document.getElementById('hv')).opacity"), "0");
+  await hp.ev("document.getElementById('hv').dispatchEvent(new Event('pointerup'))");
+  assert.equal(await hp.ev("getComputedStyle(document.getElementById('hv')).opacity"), "1");
+  await hp.ev("document.getElementById('hm').click()");
+  assert.equal(await hp.ev("document.getElementById('hv').hidden"), true);
+  // MVP: 목표 1분이면 1분 전 진동, 페이스 표시
+  await hp.ev("window.vib = null; document.getElementById('min').value = '1'; document.getElementById('min').onchange(); document.getElementById('next').click()");
+  await hp.waitFor("window.vib");
+  await hp.waitFor("document.getElementById('pace').textContent === '페이스 빠름'");
+  await hp.shot("feat1-phone-pace.png");
+  // #29 리허설: 장별 목표(1장 1초만 입력, 나머지는 건너뜀) -> PC 표시 + 폰 진동
+  await hp.ev("document.getElementById('min').value = ''; document.getElementById('min').onchange(); window.vib = null");
+  await pc2.ev("document.getElementById('rb').click()");
+  await pc2.waitFor("document.querySelectorAll('#rdl input').length === 2");
+  await pc2.shot("feat1-pc-rehearsal-setup.png");
+  await pc2.ev("document.querySelector('#rdl input').value = '0.02'; document.getElementById('rds').click()");
+  await pc2.waitFor("document.getElementById('rh').className === 'over' && document.getElementById('rh').textContent.startsWith('리허설 1장')");
+  await hp.waitFor("window.vib", 8000);
+  await pc2.shot("feat1-pc-rehearsal.png");
+  // #27 PC에서 끝내기: 확인창 -> 요약(목표 대비), 폰 종료 안내, CSV
+  await sleep(1500); // 1장 목표(1초)를 확실히 넘김
+  await hp.ev("document.getElementById('next').click()");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '2 / 2'");
+  await pc2.ev("document.getElementById('eb').click()");
+  await pc2.waitFor(dlg("ed"));
+  await pc2.ev("document.getElementById('edy').click()");
+  await pc2.waitFor(dlg("sd"));
+  assert.equal(await pc2.ev("document.querySelectorAll('#sdt2 tr').length"), 4); // 머리글 + 2장 + 합계
+  assert.ok((await pc2.ev(txt("sdt2"))).includes("목표") && (await pc2.ev("document.querySelector('#sdt2 td.over') !== null")));
+  await pc2.shot("feat1-pc-summary.png");
+  await hp.waitFor("!document.getElementById('lk').hidden");
+  assert.equal(await hp.ev(txt("lk")), "발표가 끝났어요. 수고하셨어요");
+  await pc2.ev("const o = URL.createObjectURL; URL.createObjectURL = (b) => (window.bl = b, o(b)); HTMLAnchorElement.prototype.click = function () { window.dl = this.download; }; document.getElementById('csv').click()"); // CSP가 blob fetch를 막으므로 Blob을 직접 읽음
+  assert.equal(await pc2.ev("window.dl"), "cue-장별시간.csv");
+  const csv = await pc2.ev("window.bl.text()");
+  assert.ok(csv.startsWith("장,시간(초),목표(초)\r\n1,") && csv.includes("합계,")); // text()는 BOM을 떼므로 앞 3바이트를 따로 확인
+  assert.equal(await pc2.ev("window.bl.slice(0, 3).arrayBuffer().then((b) => [...new Uint8Array(b)].join())"), "239,187,191");
+  // 방은 닫힘: 같은 폰 링크로 다시 들어가면 종료 안내
+  const hp2 = await phone(url2);
+  await hp2.waitFor("!document.getElementById('lk').hidden");
+  assert.equal(await hp2.ev(txt("lk")), "발표가 끝났어요. 수고하셨어요");
+  // #29 두 번째 리허설: 지난 기록과 비교, 목표는 브라우저에 남아 있음(서버 저장 없음)
+  await pc2.ev("document.querySelector('#sd [data-close]').click(); document.getElementById('rb').click()");
+  await pc2.waitFor("document.querySelector('#rdl input').value === '0.02'");
+  await pc2.ev("document.getElementById('rds').click()");
+  await pc2.waitFor("document.getElementById('rh').style.display === 'block'");
+  await pc2.ev("document.getElementById('eb').click()");
+  await pc2.waitFor(dlg("ed"));
+  await pc2.ev("document.getElementById('edy').click()");
+  await pc2.waitFor(dlg("sd") + " && document.getElementById('sds').textContent.includes('리허설 2번째')");
+  assert.ok((await pc2.ev(txt("sdt2"))).includes("지난 리허설"));
+  // #27 폰에서 끝내기: 확인창 -> PC 요약(목표 없는 일반 발표)
+  await pc2.ev("document.querySelector('#sd [data-close]').click()");
+  await pick("fixtures/notes-page.pdf");
+  await pc2.waitFor("document.getElementById('qr').style.display === 'block' && document.getElementById('info').textContent.trim() === '1 / 2'");
+  const hp3 = await phone(await pc2.ev("document.getElementById('copy').dataset.url"));
+  await hp3.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 2'");
+  await hp3.ev("document.getElementById('end2').click()");
+  await hp3.waitFor(dlg("ed"));
+  assert.ok(await hp3.ev("[...document.querySelectorAll('#ed button')].every((b) => b.getBoundingClientRect().height >= 44)"));
+  await hp3.shot("feat1-phone-end-confirm.png");
+  await hp3.ev("document.getElementById('edy').click()");
+  await pc2.waitFor(dlg("sd"));
+  assert.equal(await pc2.ev("document.querySelectorAll('#sdt2 tr').length"), 4);
+  assert.equal(await pc2.ev("document.querySelector('#sdt2 th:nth-child(3)')"), null); // 목표 열 없음
+  await hp3.waitFor("!document.getElementById('lk').hidden");
+  assert.equal(await hp3.ev(txt("lk")), "발표가 끝났어요. 수고하셨어요");
+  await hp3.shot("feat1-phone-ended.png");
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
   console.log("ui OK");
