@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const SITE = fileURLToPath(new URL('../', import.meta.url));
 const PREFIXES = ['https://guide.cue-present.workers.dev/', '/'];
-const files = ['index.html', '404.html'];
+const files = ['index.html', 'en/index.html', '404.html'];
 const walk = (d) => readdirSync(join(SITE, d)).forEach((n) => {
   const rel = join(d, n);
   if (statSync(join(SITE, rel)).isDirectory()) walk(rel); else if (n.endsWith('.html')) files.push(rel);
