@@ -11,15 +11,21 @@ const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chro
   ["--headless=new", "--remote-debugging-port=9334", "--user-data-dir=" + join(dir, ".chrome-profile-ui"),
     "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
 const done = (code) => { chrome.kill(); process.exit(code); };
+const csp = []; // CSP 위반 콘솔 메시지
 async function conn(wsUrl) {
   const ws = new WebSocket(wsUrl), pend = new Map(); let id = 0;
   await new Promise((r) => (ws.onopen = r));
-  ws.onmessage = (e) => { const m = JSON.parse(e.data); pend.get(m.id)?.(m); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data); pend.get(m.id)?.(m);
+    const txt = m.method === "Log.entryAdded" ? m.params.entry.text : m.method === "Runtime.consoleAPICalled" ? m.params.args.map((a) => a.value).join(" ") : "";
+    if (txt.includes("Content Security Policy")) csp.push(txt);
+  };
   const send = (method, params = {}) => new Promise((res, rej) => {
     pend.set(++id, (m) => (m.error ? rej(new Error(m.error.message)) : res(m.result)));
     ws.send(JSON.stringify({ id, method, params }));
   });
   await send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await send("Log.enable"); await send("Runtime.enable");
   const ev = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   const waitFor = async (expr, ms = 15000) => {
     const s = Date.now();
@@ -57,6 +63,10 @@ try {
   await ph.ev("document.getElementById('black').click()");
   await pc.waitFor("document.getElementById('black').style.display === 'block'");
   await ph.waitFor("document.getElementById('black').className === 'on' && document.getElementById('black').textContent === '블랙아웃 켬'");
+  // QR 다시 보기 -> 짝짓기 해제, 폰은 끊김
+  await pc.ev("document.getElementById('qrbtn').click()");
+  await ph.waitFor("document.getElementById('st').textContent === '다른 기기에서 연결됨'");
+  assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   console.log("ui OK");
   done(0);
 } catch (e) { console.error("ui FAIL", e); done(1); }
