@@ -6,7 +6,7 @@ const WS = BASE.replace(/^http/, "ws");
 
 const exps = {}; // room -> exp
 const open = (room, role, t, s = "", exp = exps[room]) => new Promise((res, rej) => {
-  const ws = new WebSocket(`${WS}/rooms/${room}/ws?role=${role}&t=${t}&exp=${exp}${s ? "&s=" + s : ""}`);
+  const ws = new WebSocket(`${WS}/rooms/${room}/ws?role=${role}&token=${t}&exp=${exp}${s ? "&s=" + s : ""}`);
   ws.queue = [];
   ws.addEventListener("message", (e) => ws.queue.push(JSON.parse(e.data)));
   ws.addEventListener("close", (e) => (ws.code = e.code));
@@ -15,7 +15,7 @@ const open = (room, role, t, s = "", exp = exps[room]) => new Promise((res, rej)
 });
 const key = (ws) => until(() => ws.queue.find((m) => m.t === "paired")?.key);
 const closed = (ws) => new Promise((res) => ws.addEventListener("close", (e) => res(e.code)));
-const until = async (f, ms = 2000) => { const s = Date.now(); while (Date.now() - s < ms) { const v = f(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } };
+const until = async (f, ms = Number(process.env.UNTIL_MS) || 2000) => { const s = Date.now(); while (Date.now() - s < ms) { const v = f(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const newRoom = async () => { const r = await (await fetch(`${BASE}/rooms`, { method: "POST" })).json(); exps[r.room] = r.exp; return r; };
 
@@ -261,7 +261,8 @@ test("k. state goal(리허설 장별 목표 초): 정수 1~86400만 전달, 저�
 });
 
 // 마지막에 둠: 이 IP의 방 생성 한도를 소진함
-test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", async () => {
+// 테스트 서버(--env test)는 한도가 크므로 운영 설정 서버에서 RATE_LIMIT_TEST=1로만 실행
+test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", { skip: !process.env.RATE_LIMIT_TEST }, async () => {
   const codes = [];
   for (let i = 0; i < 40; i++) codes.push((await fetch(`${BASE}/rooms`, { method: "POST" })).status);
   assert.ok(codes.includes(429), `429 없음: ${codes.join(",")}`);

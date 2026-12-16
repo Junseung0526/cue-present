@@ -8,7 +8,9 @@ const send = (s, d) => { try { s.send(d); } catch {} }; // 닫히는 중인 소�
 const peer = (on) => JSON.stringify({ t: "peer", on });
 const live = (ctx, role) => ctx.getWebSockets(role).filter((s) => s.readyState === 1);
 // 익명 단계 집계(#26): 단계 이름과 방 생성 뒤 경과 ms만 기록. IP·토큰·방 ID는 넣지 않음. 바인딩이 없으면 건너뜀
-const track = (env, step, ms) => { try { env.STEPS?.writeDataPoint({ blobs: [step], doubles: [ms], indexes: [step] }); } catch {} };
+const track = (env, step, ms) => { try { env.STEPS?.writeDataPoint({ blobs: [step], doubles: [ms], indexes: [step] }); } catch (e) { console.error("track failed", e?.name); } };
+// 버린 메시지 기록(#50): 종류 t만 남김. 내용·토큰·키는 찍지 않는다
+const drop = (why, m) => console.warn("drop", why, typeof m?.t === "string" ? m.t.slice(0, 16) : "");
 const since = (exp) => Math.max(0, Date.now() - (exp - TTL) * 1000); // 방 생성 시각 = exp - TTL
 
 // 상수 시간 비교(토큰·세션 키 공용)
@@ -29,8 +31,10 @@ async function makeToken(env, room, exp, role) {
 export default {
   async fetch(req, env) {
     // fail closed: SECRET이 64자 hex가 아니면(없음·예시값 포함) 모든 요청 거부
-    if (!/^[0-9a-f]{64}$/i.test(env.SECRET || ""))
+    if (!/^[0-9a-f]{64}$/i.test(env.SECRET || "")) {
+      console.error("SECRET invalid");
       return new Response("SECRET must be 64 hex chars (openssl rand -hex 32)", { status: 500 });
+    }
     const url = new URL(req.url);
     if (req.method === "POST" && url.pathname === "/rooms") {
       // IP당 1분 30개. 바인딩이 없는 환경(설정 제거 시)에선 건너뜀
@@ -48,7 +52,7 @@ export default {
     if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
     const role = url.searchParams.get("role");
     if (role !== "remote" && role !== "screen") return new Response("bad role", { status: 400 });
-    const t = url.searchParams.get("t") || "";
+    const t = url.searchParams.get("token") || url.searchParams.get("t") || ""; // `t`는 구버전 클라이언트용. token은 Workers Logs가 값을 가림
     const exp = Number(url.searchParams.get("exp"));
     if (!Number.isInteger(exp) || exp < Date.now() / 1000 || !safeEq(t, await makeToken(env, m[1], exp, role)))
       return new Response("unauthorized", { status: 401 });
@@ -124,14 +128,14 @@ export class Room extends DurableObject {
     if (++a.n > (a.role === "remote" ? 10 : 30)) return ws.close(1008, "rate limit");
     ws.serializeAttachment(a);
 
-    if (typeof data !== "string" || data.length > 70000) return;
+    if (typeof data !== "string" || data.length > 70000) return drop("size");
     let m;
-    try { m = JSON.parse(data); } catch { return; }
-    if (!m || typeof m !== "object") return;
+    try { m = JSON.parse(data); } catch { return drop("json"); }
+    if (!m || typeof m !== "object") return drop("shape");
 
     if (a.role === "remote") {
       const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean" : ["next", "prev", "end"].includes(m.t);
-      if (!ok) return;
+      if (!ok) return drop("remote", m);
       if (!(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
       const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : { t: m.t });
       for (const s of this.ctx.getWebSockets("screen")) send(s, out);
@@ -144,14 +148,16 @@ export class Room extends DurableObject {
       for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4010, "ended"); } catch {} }
     } else if (m.t === "state" && int(m.page) && int(m.total) && typeof m.black === "boolean") {
       const { notes, thumb } = m;
-      if (notes !== undefined && (typeof notes !== "string" || notes.length > 8000)) return;
-      if (thumb !== undefined && (typeof thumb !== "string" || !thumb.startsWith("data:image/jpeg;base64,") || thumb.length > 60000)) return;
-      if (m.goal !== undefined && !(Number.isInteger(m.goal) && m.goal >= 1 && m.goal <= 86400)) return; // 리허설 장별 목표(초). 저장 안 함
+      if (notes !== undefined && (typeof notes !== "string" || notes.length > 8000)) return drop("notes", m);
+      if (thumb !== undefined && (typeof thumb !== "string" || !thumb.startsWith("data:image/jpeg;base64,") || thumb.length > 60000)) return drop("thumb", m);
+      if (m.goal !== undefined && !(Number.isInteger(m.goal) && m.goal >= 1 && m.goal <= 86400)) return drop("goal", m); // 리허설 장별 목표(초). 저장 안 함
       const base = { t: "state", page: m.page, total: m.total, black: m.black };
       const saved = JSON.stringify(base); // notes·thumb·goal은 저장 안 함
       if (saved !== (await this.ctx.storage.get("state"))) await this.ctx.storage.put("state", saved);
       const out = JSON.stringify({ ...base, notes, thumb, goal: m.goal });
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
-    }
+    } else drop("screen", m); // 허용 안 된 종류 또는 잘못된 state
   }
+
+  async webSocketError(ws, e) { console.error("ws error", e?.name); }
 }

@@ -52,7 +52,7 @@ const setBlack = (on) => { black = on; $("black").style.display = on ? "block" :
 
 function connect() {
   clearTimeout(rt);
-  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=screen&t=${screen}&exp=${exp}`);
+  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=screen&token=${screen}&exp=${exp}`);
   ws.onopen = () => { last = Date.now(); $("warn").style.display = "none"; sendState(); };
   ws.onclose = (e) => {
     if (e.code === 4009) return ($("warn").textContent = "다른 창에서 연결됨", $("warn").style.display = "block"); // 재연결하면 서로 뺏으므로 중단

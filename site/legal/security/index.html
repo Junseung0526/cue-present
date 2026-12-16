@@ -108,7 +108,7 @@
 <h2 id="알려진-한계">알려진 한계<a class="anchor" href="#알려진-한계" aria-label="‘알려진 한계’ 링크"><span aria-hidden="true">#</span></a></h2>
 <ul>
 <li>방 생성 제한(IP당 1분 30개, Workers Rate Limiting)은 Cloudflare 데이터센터별 근사 제한이라 정확히 막지 못한다. 최선 노력이다. <code>POST /rooms</code>는 아무것도 저장하지 않고 토큰만 계산하므로 피해는 작다. 대량 공격은 Cloudflare WAF 규칙으로 따로 막아야 한다</li>
-<li>토큰(<code>#</code>)은 QR을 여는 단계에선 서버로 가지 않지만, WebSocket 접속 주소(<code>?t=</code>, 세션 키 <code>?s=</code>)에는 실린다. Workers 로그를 켜면 운영자 로그에 남을 수 있다. 토큰은 4시간 뒤 만료되고, 세션 키는 발표 PC에서 &quot;QR 다시 보기&quot;를 누르면 무효가 된다(그 전까지는 유효). 운영자 로그 접근은 계정 2단계 인증으로 보호한다</li>
+<li>토큰(<code>#</code>)은 QR을 여는 단계에선 서버로 가지 않지만, WebSocket 접속 주소(<code>?token=</code>, 세션 키 <code>?s=</code>)에는 실린다. Workers 로그(7일 보관)를 켰고, Cloudflare가 이름에 token·key·auth가 들어간 쿼리 값을 가려서 저장하므로 <code>token</code> 값은 로그에 남지 않는다. 세션 키(<code>s</code>)는 가려지지 않아 운영자 로그에 남을 수 있다. 서버가 버린 메시지는 종류(<code>t</code>)만 로그에 남기고 내용은 남기지 않는다. 토큰은 4시간 뒤 만료되고, 세션 키는 발표 PC에서 &quot;QR 다시 보기&quot;를 누르면 무효가 된다(그 전까지는 유효). 운영자 로그 접근은 계정 2단계 인증으로 보호한다</li>
 <li>종단간 암호화는 하지 않는다. 노트 글자는 중계 서버 메모리를 거친다(저장은 안 함)</li>
 </ul>
 

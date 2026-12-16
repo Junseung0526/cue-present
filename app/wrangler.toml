@@ -28,3 +28,23 @@ namespace_id = "1001"
 [[analytics_engine_datasets]]
 binding = "STEPS"
 dataset = "cue_steps"
+
+# 서버 오류·버린 메시지 기록(#50). 보관 7일. 토큰·키 값은 코드에서 찍지 않는다
+[observability]
+enabled = true
+
+# 테스트 전용(#49): `wrangler dev --env test`. 방 생성 한도만 크게. 운영 한도는 위 30/60 그대로
+[env.test]
+name = "cue-test"
+
+  [[env.test.durable_objects.bindings]]
+  name = "ROOM"
+  class_name = "Room"
+
+  [[env.test.ratelimits]]
+  name = "ROOMS_LIMIT"
+  namespace_id = "1002"
+
+    [env.test.ratelimits.simple]
+    limit = 100000
+    period = 60
