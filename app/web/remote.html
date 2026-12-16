@@ -25,16 +25,27 @@
   body{height:100dvh;display:flex;flex-direction:column;gap:var(--sp-3);padding:max(var(--sp-3),env(safe-area-inset-top)) max(var(--sp-4),env(safe-area-inset-right)) max(var(--sp-3),env(safe-area-inset-bottom)) max(var(--sp-4),env(safe-area-inset-left))}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
   button{touch-action:manipulation;font:600 var(--fs-md) var(--font);border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);color:var(--fg);min-height:44px;padding:0 var(--sp-4)}
-  button:active{border-color:var(--accent)}
+  button:active,button.sent{border-color:var(--accent);transform:scale(.97);opacity:.8}
+  button:disabled{opacity:.4}
+  #pad button[aria-disabled=true]{opacity:.4}
   #bandw{position:fixed;top:0;left:0;right:0;z-index:5;background:#b91c1c;color:#fff;text-align:center;font-size:var(--fs-sm);font-weight:600;padding:max(var(--sp-2),env(safe-area-inset-top)) var(--sp-4) var(--sp-2);display:none}
+  #top{display:flex;align-items:baseline;gap:var(--sp-3)}
   #st{font:700 var(--fs-xl)/1.2 var(--mono);letter-spacing:-.02em}
+  #end{font-size:var(--fs-sm);color:var(--fg-2)}
+  #conn{margin-left:auto;display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--fg-3);flex:none}
+  #conn.on .dot{background:var(--ok)}
+  #conn.bad .dot{background:var(--bad)}
+  #lk{margin:0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--bad);border-radius:var(--r-lg);font-size:var(--fs-md);font-weight:600}
+  #lk[hidden]{display:none}
+  #bandk{display:none;margin:0 calc(-1 * var(--sp-4));padding:var(--sp-2) var(--sp-4);background:var(--fg);color:var(--bg);text-align:center;font-size:var(--fs-sm);font-weight:600}
   #tm{display:flex;gap:var(--sp-2);align-items:center;font-size:var(--fs-sm);color:var(--fg-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-lg)}
   #el{font:700 var(--fs-xl)/1.2 var(--mono);color:var(--fg);margin-right:auto}
   #min{width:3.5em;min-height:36px;font:var(--fs-md) var(--mono);text-align:center;background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r-md)}
   #rst{min-height:36px;padding:0 var(--sp-3);font-size:var(--fs-sm)}
   #ni{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-3)}
   #notes{flex:1;min-height:0;white-space:pre-wrap;overflow:auto;font-size:20px;line-height:1.55;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
-  #notes:empty::before{content:"노트 없음";color:var(--fg-3);font-size:var(--fs-sm)}
+  #notes:empty::before{content:"노트 없음. PPTX를 같이 고르면 노트가 보여요";color:var(--fg-3);font-size:var(--fs-sm)}
   #nx{display:flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3)}
   #nx:has(#thumb[hidden]){display:none}
   #thumb{height:68px;aspect-ratio:16/9;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:var(--r-sm)}
@@ -47,7 +58,9 @@
   #fm,#fp{min-width:56px;padding:0}
 </style>
 <div id="bandw" role="alert">연결 끊김 - 재연결 중</div>
-<div id="st" aria-live="polite">연결 중…</div>
+<div id="top"><div id="st" aria-live="polite">연결 중…</div><span id="end"></span><span id="conn" role="status"><span class="dot"></span><span id="cs">연결 중</span></span></div>
+<p id="lk" role="alert" hidden></p>
+<div id="bandk" role="status">청중 화면 꺼짐</div>
 <div id="tm"><span id="el" aria-label="경과 시간">00:00</span> <label for="min">목표</label> <input id="min" type="number" min="0" inputmode="numeric"> 분 <button id="rst" aria-label="타이머 리셋">리셋</button></div>
 <div id="ni">
   <div id="notes" aria-label="발표 노트" tabindex="0"></div>
