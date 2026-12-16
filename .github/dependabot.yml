@@ -3,6 +3,12 @@ updates:
   - package-ecosystem: npm
     directory: /app
     schedule: { interval: weekly }
+    # pdf.js 메이저 갱신은 따로 한다(판정 문서 4장). 보안 권고 PR은 이 설정과 무관하게 온다
+    ignore:
+      - { dependency-name: pdfjs-dist, update-types: ["version-update:semver-major"] }
+  - package-ecosystem: npm
+    directory: /site
+    schedule: { interval: weekly }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

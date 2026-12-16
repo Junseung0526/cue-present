@@ -2,11 +2,24 @@
   "name": "cue",
   "private": true,
   "type": "module",
-  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev", "test": "node --test test/relay.test.mjs" },
-  "devDependencies": { "wrangler": "^4" },
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node --test test/relay.test.mjs",
+    "vendor": "node scripts/sync-vendor.mjs",
+    "vendor:check": "node scripts/sync-vendor.mjs --check"
+  },
+  "devDependencies": {
+    "jszip": "3.10.1",
+    "pdfjs-dist": "4.10.38",
+    "qrcode-generator": "1.4.4",
+    "wrangler": "^4"
+  },
   "cloudflare": {
     "bindings": {
-      "SECRET": { "description": "방 토큰 서명용 비밀값. 터미널에서 `openssl rand -hex 32` 결과(64자)를 붙여 넣으세요." }
+      "SECRET": {
+        "description": "방 토큰 서명용 비밀값. 터미널에서 `openssl rand -hex 32` 결과(64자)를 붙여 넣으세요."
+      }
     }
   }
 }

@@ -15,7 +15,7 @@ npx wrangler dev --ip 0.0.0.0    # 같은 와이파이 폰 테스트
 - 배포 시: `npx wrangler secret put SECRET` (wrangler.toml에는 비밀값 없음, 셀프 호스팅은 Deploy to Cloudflare 설치 화면에서 SECRET 입력).
 - 폰 테스트: PC 브라우저도 `http://<PC의 LAN IP>:8787` 로 열 것(localhost로 열면 QR 주소가 폰에서 안 열림). `navigator.wakeLock`은 https/localhost에서만 동작.
 - 사용: `index.html`에서 PDF(+선택적으로 PPTX, 같이 다중 선택) 선택 → QR이 바로 뜸 → 폰으로 스캔. 세로 PDF는 노트 페이지로 감지(위 절반 표시, 아래 텍스트가 폰 노트). PPTX를 같이 고르면 PPTX 노트가 우선.
-- 테스트: `npx wrangler dev --port 8799` 띄운 뒤 `BASE=http://127.0.0.1:8799 node --test test/relay.test.mjs`, 노트 추출 e2e는 `node test/e2e.mjs`(크롬 헤드리스, 서버 불필요, 약 8초), PC↔폰 UI 흐름은 같은 서버에서 `BASE=http://127.0.0.1:8799 node test/ui.mjs`. 픽스처 재생성: `python3 test/make-fixtures.py`.
+- 테스트: `npx wrangler dev --env test --port 8799`(방 생성 한도를 크게 한 테스트 환경, 1분 안 재실행 가능) 띄운 뒤 `BASE=http://127.0.0.1:8799 node --test test/relay.test.mjs`, 노트 추출 e2e는 `node test/e2e.mjs`(크롬 헤드리스, 서버 불필요, 약 8초), PC↔폰 UI 흐름은 같은 서버에서 `BASE=http://127.0.0.1:8799 node test/ui.mjs`. 방 생성 한도 테스트(11번)는 운영 설정 서버(`--env test` 없이)에서 `RATE_LIMIT_TEST=1`로만 돈다. 라이브러리(vendor) 갱신: `npm i -E pdfjs-dist@<버전> ...` 후 `npm run vendor`, 일치 검사는 `npm run vendor:check`(CI). 픽스처 재생성: `python3 test/make-fixtures.py`.
 - 라이브러리는 `web/vendor/`(pdfjs-dist 4.10.38, qrcode-generator 1.4.4, jszip 3.10.1)에 포함, CDN 없음.
 
 ## 검증 결과 (로컬 wrangler dev, Node 26)
