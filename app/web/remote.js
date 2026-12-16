@@ -37,7 +37,7 @@ function connect() {
     if (m.t === "paired") return (sessionStorage[room] = m.key);
     if (m.t === "peer") { // 발표 PC 유무. PC가 다시 붙으면 자동으로 풀림
       if (m.on && (!locked || peerLock)) unlock();
-      else if (!m.on && !locked) { peerLock = true; lock("발표 PC와 연결이 끊겼습니다"); }
+      else if (!m.on && !locked) { peerLock = true; lock("발표 PC와 연결이 끊겼습니다. PC가 다시 붙으면 자동으로 풀려요. 계속 이러면 PC에서 PDF를 다시 열고 새 QR을 찍으세요"); }
       return;
     }
     if (m.t !== "state") return;
