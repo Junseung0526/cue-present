@@ -121,7 +121,7 @@ mark.blank{background:var(--warn-weak);color:inherit;border-bottom:1px dashed va
 .blank-val+.blank-tag{margin-left:2px}
 
 /* 표 */
-.table-wrap{overflow-x:auto;margin:var(--sp-4) 0 var(--sp-5);border-radius:var(--r-sm)}
+.table-wrap{position:relative;overflow-x:auto;margin:var(--sp-4) 0 var(--sp-5);border-radius:var(--r-sm)}
 .table-wrap:focus-visible{outline-offset:0}
 table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);line-height:1.6}
 th,td{text-align:left;vertical-align:top;padding:var(--sp-3) var(--sp-4) var(--sp-3) 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
