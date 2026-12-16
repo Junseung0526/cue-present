@@ -226,6 +226,8 @@ try {
   await hp.ev("document.getElementById('list').click()");
   await hp.waitFor("document.getElementById('ld').open && document.querySelectorAll('#grid button').length === 2");
   assert.ok(await hp.ev("[...document.querySelectorAll('#grid button')].every((b) => b.getBoundingClientRect().height >= 44)"));
+  await hp.waitFor("document.querySelectorAll('#grid img').length === 2 && [...document.querySelectorAll('#grid img')].every((i) => i.complete && i.naturalWidth > 0)"); // #33 썸네일이 PC에서 와서 보임
+  assert.equal(await hp.ev("document.querySelector('#grid button').textContent"), "1");
   await hp.shot("feat1-phone-list.png");
   await hp.ev("[...document.querySelectorAll('#grid button')].find((b) => b.textContent === '2').click()");
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '2 / 2'");
@@ -336,6 +338,20 @@ try {
   await hd.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('notes').textContent.length > 0");
   await pc3.ev("document.getElementById('mine').click()");
   await pc3.waitFor("!!document.getElementById('file').onchange && !document.body.classList.contains('has-pdf') && getComputedStyle(document.getElementById('home')).display !== 'none'");
+  // #33 120장 덱: 목록을 끝까지 내려도 요청 묶음은 15개 이하이고 마지막 칸 썸네일까지 도착
+  const pc4Url = await tab(BASE + "/index.html"), pc4 = { ...(await conn(pc4Url)), wsUrl: pc4Url };
+  await pc4.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await pc4.send("Page.enable"); await pc4.send("DOM.enable");
+  await pc4.waitFor("!!document.getElementById('file').onchange");
+  await pc4.send("DOM.setFileInputFiles", { nodeId: (await pc4.send("DOM.querySelector", { nodeId: (await pc4.send("DOM.getDocument")).root.nodeId, selector: "#file" })).nodeId, files: [join(dir, "fixtures/many.pdf")] });
+  await pc4.waitFor("document.getElementById('info').textContent.trim() === '1 / 120' && document.getElementById('qr').style.display === 'block'");
+  const hm = await phone(await pc4.ev("document.getElementById('copy').dataset.url"));
+  await hm.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 120'");
+  await hm.ev("window.treq = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('\"thumbs\"')) window.treq++; return o.call(this, d); }; document.getElementById('list').click()");
+  await hm.waitFor("document.querySelectorAll('#grid img').length > 0");
+  for (let i = 0; i < 60 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.getElementById('ld'); l.scrollTop += l.clientHeight / 2; })()"); await sleep(250); }
+  await hm.waitFor("!!document.querySelector('#grid button:last-child img')");
+  assert.ok((await hm.ev("window.treq")) <= 15, "썸네일 요청 묶음 수 " + (await hm.ev("window.treq")));
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
   console.log("ui OK");

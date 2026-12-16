@@ -86,7 +86,7 @@ export class Room extends DurableObject {
     let key = await this.ctx.storage.get("key");
     let why = "replaced", fresh = false; // fresh: 새 폰이 짝을 넘겨받음
     if (role === "remote") {
-      if (key && !safeEq(q.get("s") || "", key)) { // 이미 다른 폰과 짝지어짐. 넘겨받기 창(repair)이 열려 있을 때만 새 폰이 대체
+      if (key && !safeEq(q.get("session_key") || q.get("s") || "", key)) { // 이미 다른 폰과 짝지어짐. 넘겨받기 창(repair)이 열려 있을 때만 새 폰이 대체
         const o = await this.ctx.storage.get("open");
         if (!o || o.until < now) return reject(4003, "paired");
         key = null; why = "repair";
@@ -142,14 +142,21 @@ export class Room extends DurableObject {
     if (!m || typeof m !== "object") return drop("shape");
 
     if (a.role === "remote") {
-      const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean" : ["next", "prev", "end"].includes(m.t);
+      const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean"
+        : m.t === "thumbs" ? int(m.from) && Number.isInteger(m.n) && m.n >= 1 && m.n <= 8 && (m.big === undefined || (m.big === true && m.n === 1)) // 요청형 썸네일(#33)
+        : ["next", "prev", "end"].includes(m.t);
       if (!ok) return drop("remote", m);
       if (!(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
-      const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : { t: m.t });
+      const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : m.t === "thumbs" ? { t: "thumbs", from: m.from, n: m.n, big: m.big } : { t: m.t });
       for (const s of this.ctx.getWebSockets("screen")) send(s, out);
     } else if (m.t === "repair") { // 넘겨받기 창: 기존 폰은 유지하고, 새 폰이 붙는 순간 교체. off면 창만 닫음. 최대 10분
       if (m.off === true) await this.ctx.storage.delete("open");
       else await this.ctx.storage.put("open", { until: Date.now() + 10 * 60 * 1000 });
+    } else if (m.t === "thumbs") { // 요청한 장들의 작은 이미지. 저장 안 함
+      const okImg = (x) => x && typeof x === "object" && int(x.page) && typeof x.img === "string" && x.img.startsWith("data:image/jpeg;base64,") && x.img.length <= 60000;
+      if (!Array.isArray(m.list) || m.list.length < 1 || m.list.length > 8 || !m.list.every(okImg)) return drop("thumbs", m);
+      const out = JSON.stringify({ t: "thumbs", list: m.list.map(({ page, img }) => ({ page, img })) });
+      for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else if (m.t === "end") { // 발표 끝내기: 방을 닫고 리모컨을 내보냄. 이후 접속은 4010
       await this.ctx.storage.put("ended", 1); await this.ctx.storage.delete("state");
       track(this.env, "end", since(a.exp));

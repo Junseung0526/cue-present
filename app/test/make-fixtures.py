@@ -42,4 +42,26 @@ def pptx():
         z.writestr(f"ppt/slides/_rels/slide{n}.xml.rels", rels([("rId1", "notesSlide", f"../notesSlides/notesSlide{n}.xml")]))
         z.writestr(f"ppt/notesSlides/notesSlide{n}.xml", notes(paras))
     z.close()
+def simple_pdf(name, pages, w=800, h=450):
+    """pages: [(글자, 링크 URL 또는 None)]. 슬라이드 크기 가로 PDF"""
+    n = len(pages)
+    objs = ["<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [%s] /Count %d >>" % (" ".join(f"{4+3*i} 0 R" for i in range(n)), n),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    for i, (text, uri) in enumerate(pages):
+        txt = f"BT /F1 36 Tf 72 200 Td ({text}) Tj ET\n"
+        annot = f" /Annots [{6+3*i} 0 R]" if uri else ""
+        objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] /Resources << /Font << /F1 3 0 R >> >> /Contents {5+3*i} 0 R{annot} >>")
+        objs.append(f"<< /Length {len(txt)} >>\nstream\n{txt}endstream")
+        objs.append(f"<< /Type /Annot /Subtype /Link /Rect [72 180 400 250] /Border [0 0 0] /A << /S /URI /URI ({uri}) >> >>" if uri else "<< >>")
+    b = b"%PDF-1.4\n"; offs = []
+    for i, o in enumerate(objs):
+        offs.append(len(b)); b += f"{i+1} 0 obj\n{o}\nendobj\n".encode()
+    x = len(b)
+    b += f"xref\n0 {len(objs)+1}\n0000000000 65535 f \n".encode()
+    for o in offs: b += f"{o:010d} 00000 n \n".encode()
+    b += f"trailer\n<< /Size {len(objs)+1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF".encode()
+    open(f"{out}/{name}", "wb").write(b)
+
 pdf(); pptx()
+simple_pdf("many.pdf", [(f"Page {i}", None) for i in range(1, 121)]) # #33 120장 썸네일 스크롤

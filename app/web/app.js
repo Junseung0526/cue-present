@@ -17,7 +17,7 @@ const err = (e, msg) => {
 async function open(src, notes) {
   pdf = await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise;
   pptx = notes || null;
-  titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || "";
+  tcache.clear(); titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || "";
   notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
@@ -73,6 +73,22 @@ async function show(n) {
   sendState();
 }
 const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, ...cur }));
+// 폰이 요청한 장들의 썸네일(#33): 메인 렌더가 끝난 뒤 차례로 만들어 보냄. 합계 65,000자에서 자르고 빠진 장은 폰이 다시 요청
+const tcache = new Map(); let tq = Promise.resolve();
+const sendThumbs = (m) => (tq = tq.then(async () => {
+  while (rendering) await new Promise((r) => setTimeout(r, 50));
+  if (!pdf || ws?.readyState !== 1) return;
+  const w = m.big ? 320 : 160, list = []; let len = 0;
+  for (let n = m.from; n < m.from + m.n && n <= pdf.numPages; n++) {
+    const k = `${+notePdf}:${w}:${n}`;
+    if (!tcache.has(k)) tcache.set(k, await thumb(pdf, n, notePdf, w));
+    const img = tcache.get(k);
+    if (!img) continue;
+    if (len + img.length > 65000) break;
+    len += img.length; list.push({ page: n, img });
+  }
+  if (list.length) ws.send(JSON.stringify({ t: "thumbs", list }));
+}).catch(() => {}));
 const setBlack = (on) => { black = on; $("black").style.display = on ? "block" : "none"; sendState(); };
 
 function connect() {
@@ -90,6 +106,7 @@ function connect() {
     else if (m.t === "prev") show(target - 1);
     else if (m.t === "go") show(m.page);
     else if (m.t === "black") setBlack(m.on);
+    else if (m.t === "thumbs") sendThumbs(m);
     else if (m.t === "peer") onPeer(m.on);
     else if (m.t === "paired") { if (repairing) { repairing = false; qrMode(false); $("qr").style.display = "none"; toast("새 폰 연결됨 · 이전 폰은 풀렸어요"); } } // 새 폰이 짝을 넘겨받음
     else if (m.t === "end") finish(); // 폰에서 확인을 거쳐 보낸 끝내기

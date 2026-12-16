@@ -34,7 +34,7 @@ function lost() { // 폰 쪽 연결이 끊김: 자동으로 다시 붙는 동안
 function connect() {
   clearTimeout(rt);
   if (ws) { ws.onclose = null; ws.close(); }
-  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${sessionStorage[room] ? "&s=" + sessionStorage[room] : ""}`);
+  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${sessionStorage[room] ? "&session_key=" + sessionStorage[room] : ""}`);
   ws.onopen = () => { everOpen = true; delay = 1000; fails = 0; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
     if (e.code === 4003) { stop = true; return lock("이미 연결된 폰이 있어요(같은 폰이면 예전 창에서 쓰세요). 바꾸려면 발표 PC에서 'QR 다시 보기'를 누르세요"); }
@@ -51,6 +51,10 @@ function connect() {
     if (e.data === "pong") return;
     const m = JSON.parse(e.data);
     if (m.t === "paired") return (sessionStorage[room] = m.key);
+    if (m.t === "thumbs") { // 요청한 장의 썸네일(#33)
+      for (const { page, img } of m.list) { tc.set(page, img); const b = $("grid").children[page - 1]; if (b) thumbImg(b, img); }
+      return;
+    }
     if (m.t === "peer") { // 발표 PC 유무. PC가 다시 붙으면 자동으로 풀림
       if (m.on && (!locked || peerLock)) { const was = peerLock; unlock(); if (was) toast("다시 연결됐어요", 0, 0, 2000); }
       else if (!m.on && !locked) { peerLock = true; lock("PC 화면이 닫혔거나 인터넷이 끊겼어요. PC에서 Cue를 다시 열면 자동으로 이어져요. 급하면 PC 방향키로 넘기세요"); vib([200, 100, 200, 100, 200]); }
@@ -58,6 +62,7 @@ function connect() {
     }
     if (m.t !== "state") return;
     if (m.page !== pg) { scr().scrollTop = pos = 0; pt = Date.now(); pw = 0; } // 장이 바뀌면 대본 맨 위로, 장 시간 다시 잼
+    if (m.total !== tot) { tc.clear(); treq.clear(); } // 장 수가 바뀌면 다른 파일: 썸네일 캐시 비움
     gl = m.goal || 0;
     info = `${m.page} / ${m.total}`; st.replaceChildren(String(m.page), Object.assign(document.createElement("span"), { textContent: ` / ${m.total}` })); pg = m.page; tot = m.total;
     $("end").textContent = pg >= tot ? "마지막 장" : pg === 1 ? "첫 장" : "";
@@ -177,16 +182,34 @@ for (const ev of ["pointerup", "pointerleave", "pointercancel", "blur"]) $("hv")
 $("hv").oncontextmenu = (e) => e.preventDefault();
 $("hv").onkeydown = (e) => [" ", "Enter"].includes(e.key) && peek(true);
 $("hv").onkeyup = () => peek(false);
-// 장 목록: 번호 격자. 누르면 PC가 그 장으로
+// 장 목록: 썸네일 + 번호 격자. 누르면 PC가 그 장으로
+// 썸네일(#33): 보이는 칸 중 이미지 없는 장을 8장 묶음으로 200ms에 1개까지 요청. 응답이 없는 장은 3초 뒤 다시 요청
+const tc = new Map(), treq = new Map(), tvis = new Set(); let tlast = 0, ttm = 0;
+const thumbImg = (b, src) => { if (b.querySelector("img")) return; const i = document.createElement("img"); i.alt = ""; i.src = src; b.firstChild.append(i); };
+function thumbAsk() {
+  clearTimeout(ttm); ttm = 0;
+  const now = Date.now(), need = (p) => p <= tot && !tc.has(p) && now - (treq.get(p) || 0) > 3000, p = [...tvis].sort((a, b) => a - b).find(need);
+  if (!p) return;
+  if (now - tlast < 200) return (ttm = setTimeout(thumbAsk, 200 - (now - tlast)));
+  let n = 1; while (n < 8 && need(p + n)) n++;
+  for (let i = 0; i < n; i++) treq.set(p + i, now);
+  tlast = now; sendMsg({ t: "thumbs", from: p, n });
+  ttm = setTimeout(thumbAsk, 200);
+}
+const tio = new IntersectionObserver((es) => { for (const e of es) tvis[e.isIntersecting ? "add" : "delete"](+e.target.dataset.n); thumbAsk(); });
 $("list").onclick = () => {
   if (locked) return;
   const g = $("grid"), f = document.createDocumentFragment();
-  for (let i = 1; i <= tot; i++) { const b = document.createElement("button"); b.textContent = i; b.setAttribute("aria-label", i + "장"); if (i === pg) b.setAttribute("aria-current", "true"); f.append(b); }
-  g.replaceChildren(f); $("ld").showModal();
+  tio.disconnect(); tvis.clear();
+  for (let i = 1; i <= tot; i++) {
+    const b = document.createElement("button"), s = document.createElement("span"); b.dataset.n = i; b.setAttribute("aria-label", i + "장"); if (i === pg) b.setAttribute("aria-current", "true");
+    s.textContent = i; b.append(document.createElement("span"), s); b.firstChild.className = "ti"; if (tc.has(i)) thumbImg(b, tc.get(i)); f.append(b);
+  }
+  g.replaceChildren(f); $("ld").showModal(); for (const b of g.children) tio.observe(b);
 };
 $("grid").onclick = (e) => {
-  const n = +e.target.textContent, old = pg;
-  if (e.target === $("grid") || !n) return;
+  const b = e.target.closest("button"), n = +b?.dataset.n, old = pg;
+  if (!n) return;
   sendMsg({ t: "go", page: n }); $("ld").close();
   if (n !== old) toast(`${n}장으로 갔어요`, `${old}장으로 돌아가기`, () => sendMsg({ t: "go", page: old }));
 };

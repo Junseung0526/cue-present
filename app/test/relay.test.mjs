@@ -6,7 +6,7 @@ const WS = BASE.replace(/^http/, "ws");
 
 const exps = {}; // room -> exp
 const open = (room, role, t, s = "", exp = exps[room]) => new Promise((res, rej) => {
-  const ws = new WebSocket(`${WS}/rooms/${room}/ws?role=${role}&token=${t}&exp=${exp}${s ? "&s=" + s : ""}`);
+  const ws = new WebSocket(`${WS}/rooms/${room}/ws?role=${role}&token=${t}&exp=${exp}${s ? "&session_key=" + s : ""}`);
   ws.queue = [];
   ws.addEventListener("message", (e) => ws.queue.push(JSON.parse(e.data)));
   ws.addEventListener("close", (e) => (ws.code = e.code));
@@ -298,6 +298,42 @@ test("l. state title(다음 장 제목): 문자열 80자 이하만 전달, 저�
   await until(() => remote.queue.find((m) => m.t === "state"));
   assert.deepEqual(remote.queue.filter((m) => m.t === "state"), [{ ...ok, title: "x".repeat(80) }]);
   screen.close(); remote.close();
+});
+
+test("o. 세션 키: 구버전 파라미터 s도 받아 대체하고, 틀린 값은 4003", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const r1 = await open(room, "remote", rt);
+  const k = await key(r1);
+  const legacy = await new Promise((res) => { const w = new WebSocket(`${WS}/rooms/${room}/ws?role=remote&token=${rt}&exp=${exps[room]}&s=${k}`); w.addEventListener("open", () => res(w)); });
+  assert.equal(await until(() => r1.code, 20000), 4009);
+  assert.equal(legacy.readyState, 1);
+  const r3 = await open(room, "remote", rt, "0".repeat(32));
+  assert.equal(await until(() => r3.code, 20000), 4003);
+  screen.close(); legacy.close();
+});
+
+test("p. thumbs: 잘못된 요청·응답은 버리고, 정상이면 그대로 전달하며 저장하지 않음", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  const jpg = "data:image/jpeg;base64,AAAA";
+  for (const bad of [{ from: 1, n: 9 }, { from: 0, n: 1 }, { from: 1, n: 0 }, { from: 1, n: "2" }, { from: 1.5, n: 1 }, { from: 1, n: 2, big: true }, { from: 1, n: 1, big: false }]) remote.send(JSON.stringify({ t: "thumbs", ...bad }));
+  remote.send('{"t":"thumbs","from":3,"n":8}');
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "thumbs")), { t: "thumbs", from: 3, n: 8 });
+  assert.equal(screen.queue.filter((m) => m.t === "thumbs").length, 1);
+  await sleep(1100);
+  remote.send('{"t":"thumbs","from":5,"n":1,"big":true,"x":1}');
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "thumbs" && m.big)), { t: "thumbs", from: 5, n: 1, big: true });
+  const png = "data:image/png;base64,AAAA", ok = { page: 2, img: jpg };
+  for (const list of [[], Array(9).fill(ok), [{ page: 1, img: png }], [{ page: 0, img: jpg }], [{ page: 1, img: jpg + "A".repeat(60000) }], [null], "x"]) screen.send(JSON.stringify({ t: "thumbs", list }));
+  screen.send(JSON.stringify({ t: "thumbs", list: [{ ...ok, extra: 1 }, { page: 3, img: jpg }] }));
+  assert.deepEqual(await until(() => remote.queue.find((m) => m.t === "thumbs")), { t: "thumbs", list: [ok, { page: 3, img: jpg }] });
+  assert.equal(remote.queue.filter((m) => m.t === "thumbs").length, 1);
+  const r2 = await open(room, "remote", rt, await key(remote)); // 재접속해도 썸네일은 다시 오지 않음
+  await sleep(300);
+  assert.equal(r2.queue.some((m) => m.t === "thumbs"), false);
+  screen.close(); r2.close();
 });
 
 // 마지막에 둠: 이 IP의 방 생성 한도를 소진함

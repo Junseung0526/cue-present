@@ -47,12 +47,12 @@ export async function pptxNotes(buf, JSZip = globalThis.JSZip) {
   return out;
 }
 
-// n장을 가로 320px JPEG dataURL로. 노트 페이지면 위 절반만. 너무 크면 undefined
-export async function thumb(pdf, n, note) {
+// n장을 가로 w(기본 320)px JPEG dataURL로. 노트 페이지면 위 절반만. 너무 크면 undefined
+export async function thumb(pdf, n, note, w = 320) {
   if (n < 1 || n > pdf.numPages) return;
   const p = await pdf.getPage(n);
   const base = p.getViewport({ scale: 1 });
-  const vp = p.getViewport({ scale: 320 / base.width });
+  const vp = p.getViewport({ scale: w / base.width });
   const c = document.createElement("canvas");
   c.width = vp.width; c.height = note ? vp.height / 2 : vp.height;
   await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
