@@ -145,7 +145,7 @@ try {
   await p4.ev("window.sent = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (d !== 'ping') window.sent++; return o.call(this, d); }");
   await closeTab(pc);
   await p4.waitFor("!document.getElementById('lk').hidden");
-  assert.equal(await p4.ev(txt("lk")), "발표 PC와 연결이 끊겼습니다");
+  assert.ok((await p4.ev(txt("lk"))).startsWith("발표 PC와 연결이 끊겼습니다. PC가 다시 붙으면 자동으로 풀려요"));
   await p4.ev("for (const k of ['next', 'prev', 'black']) { document.getElementById(k).disabled = false; document.getElementById(k).click(); }"); // 비활성이 풀려도 핸들러가 막아야 함
   assert.equal(await p4.ev("window.sent"), 0);
   // #23 만료·잘못된 토큰: 5초 안에 안내
@@ -181,6 +181,7 @@ try {
   assert.ok((await pc2.ev(txt("ndl"))).includes("First note line 1") && (await pc2.ev(txt("nds"))).includes("2 / 2"));
   await pc2.shot("feat1-pc-notes.png");
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  await pc2.waitFor("document.getElementById('qr').style.display === 'block'"); // 마지막 파일의 방이 준비될 때까지
   const url2 = await pc2.ev("document.getElementById('copy').dataset.url");
   const hp = await phone(url2);
   await hp.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 2'");
@@ -194,6 +195,7 @@ try {
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '2 / 2'");
   assert.equal(await hp.ev(dlg("ld")), false);
   // #34 자동 스크롤: 켜면 내려가고, 끄면 멈추고, 장이 바뀌면 맨 위로
+  await hp.waitFor("document.getElementById('st').textContent.startsWith('2 / 2')"); // 장 이동 상태가 먼저 도착해야 아래 노트 주입이 덮이지 않음
   await hp.ev("document.getElementById('notes').textContent = 'line\\n'.repeat(200); document.getElementById('as').click()");
   await hp.waitFor("document.getElementById('notes').scrollTop > 20 && document.getElementById('as').getAttribute('aria-pressed') === 'true' && !document.getElementById('sp').hidden");
   await hp.shot("feat1-phone-autoscroll.png");
