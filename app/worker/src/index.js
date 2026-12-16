@@ -5,18 +5,26 @@ const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart
 const TTL = 4 * 3600; // 토큰 유효 4시간(초)
 const send = (s, d) => { try { s.send(d); } catch {} }; // 닫히는 중인 소켓이 다른 소켓 전송을 막지 않게
 
-// 토큰 = HMAC(SECRET, room.exp)의 앞 128비트. 서버는 저장 없이 재계산해서 검증.
-async function makeToken(env, room, exp) {
+// 상수 시간 비교(토큰·세션 키 공용)
+const safeEq = (a, b) => {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+};
+
+// 토큰 = HMAC(SECRET, room.exp.role)의 앞 128비트. 서버는 저장 없이 재계산해서 검증.
+async function makeToken(env, room, exp, role) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.SECRET),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(room + "." + exp))).slice(0, 32);
+  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${room}.${exp}.${role}`))).slice(0, 32);
 }
 
 export default {
   async fetch(req, env) {
-    // fail closed: SECRET이 없거나 약하면 모든 요청 거부
-    if (typeof env.SECRET !== "string" || env.SECRET.length < 32 || env.SECRET === "dev-only-secret")
-      return new Response("server misconfigured", { status: 500 });
+    // fail closed: SECRET이 64자 hex가 아니면(없음·예시값 포함) 모든 요청 거부
+    if (!/^[0-9a-f]{64}$/i.test(env.SECRET || ""))
+      return new Response("SECRET must be 64 hex chars (openssl rand -hex 32)", { status: 500 });
     const url = new URL(req.url);
     if (req.method === "POST" && url.pathname === "/rooms") {
       // IP당 1분 30개. 바인딩이 없는 환경(설정 제거 시)에선 건너뜀
@@ -25,16 +33,18 @@ export default {
         return new Response("too many rooms", { status: 429 });
       const room = hex(crypto.getRandomValues(new Uint8Array(8)));
       const exp = Math.floor(Date.now() / 1000) + TTL;
-      return Response.json({ room, token: await makeToken(env, room, exp), exp });
+      return Response.json({ room, exp, screen: await makeToken(env, room, exp, "screen"), remote: await makeToken(env, room, exp, "remote") });
     }
     const m = url.pathname.match(/^\/rooms\/([0-9a-f]{16})\/ws$/);
     if (!m) return new Response("not found", { status: 404 });
-    const t = url.searchParams.get("t") || "";
-    const exp = Number(url.searchParams.get("exp"));
-    if (!Number.isInteger(exp) || exp < Date.now() / 1000 || t !== (await makeToken(env, m[1], exp)))
-      return new Response("unauthorized", { status: 401 });
+    const origin = req.headers.get("Origin"); // 브라우저가 보낸 다른 사이트 Origin 거부. 없으면 토큰으로 판단
+    if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
     const role = url.searchParams.get("role");
     if (role !== "remote" && role !== "screen") return new Response("bad role", { status: 400 });
+    const t = url.searchParams.get("t") || "";
+    const exp = Number(url.searchParams.get("exp"));
+    if (!Number.isInteger(exp) || exp < Date.now() / 1000 || !safeEq(t, await makeToken(env, m[1], exp, role)))
+      return new Response("unauthorized", { status: 401 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req);
   },
@@ -49,13 +59,31 @@ export class Room extends DurableObject {
   }
 
   async fetch(req) {
-    const role = new URL(req.url).searchParams.get("role");
+    const q = new URL(req.url).searchParams;
+    const role = q.get("role");
     const [client, server] = Object.values(new WebSocketPair());
+    const reject = (code, why) => { this.ctx.acceptWebSocket(server, [role]); server.close(code, why); return new Response(null, { status: 101, webSocket: client }); };
+    // 역할별 접속 1분 20회: QR(remote)로 접속을 채워도 PC(screen) 재접속은 막히지 않게
+    const now = Date.now();
+    const c = (await this.ctx.storage.get("conn:" + role)) || { w: now, n: 0 };
+    if (now - c.w >= 60000) { c.w = now; c.n = 0; }
+    c.n++;
+    await this.ctx.storage.put("conn:" + role, c);
+    if (c.n > 20) return reject(1013, "too many connections");
+    let key = await this.ctx.storage.get("key");
+    if (role === "remote") {
+      if (key && !safeEq(q.get("s") || "", key)) return reject(4003, "paired"); // 이미 다른 폰과 짝지어짐
+    } else for (const o of this.ctx.getWebSockets("screen")) { try { o.close(4009, "replaced"); } catch {} } // screen은 방당 1개
     if (role === "remote") for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, "replaced"); } catch {} } // 새 리모컨이 이전 연결을 대체
     this.ctx.acceptWebSocket(server, [role]);
     server.serializeAttachment({ role, w: Date.now(), n: 0 });
     await this.ctx.storage.setAlarm(Date.now() + 6 * 3600 * 1000); // 접속마다 6시간 뒤로 갱신
     if (role === "remote") {
+      if (!key) {
+        key = hex(crypto.getRandomValues(new Uint8Array(16)));
+        await this.ctx.storage.put("key", key);
+        send(server, JSON.stringify({ t: "paired", key }));
+      }
       const s = await this.ctx.storage.get("state");
       if (s) send(server, s);
       for (const sc of this.ctx.getWebSockets("screen")) send(sc, '{"t":"hello"}'); // PC가 state 재전송
@@ -75,6 +103,7 @@ export class Room extends DurableObject {
     if (++a.n > (a.role === "remote" ? 10 : 30)) return ws.close(1008, "rate limit");
     ws.serializeAttachment(a);
 
+    if (typeof data !== "string" || data.length > 70000) return;
     let m;
     try { m = JSON.parse(data); } catch { return; }
     if (!m || typeof m !== "object") return;
@@ -84,12 +113,16 @@ export class Room extends DurableObject {
       if (!ok) return;
       const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : { t: m.t });
       for (const s of this.ctx.getWebSockets("screen")) send(s, out);
+    } else if (m.t === "repair") { // 짝짓기 해제: 현재 리모컨을 끊고 다음 접속을 새 짝으로 받음
+      await this.ctx.storage.delete("key");
+      for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, "repair"); } catch {} }
     } else if (m.t === "state" && int(m.page) && int(m.total) && typeof m.black === "boolean") {
       const { notes, thumb } = m;
       if (notes !== undefined && (typeof notes !== "string" || notes.length > 8000)) return;
       if (thumb !== undefined && (typeof thumb !== "string" || !thumb.startsWith("data:image/jpeg;base64,") || thumb.length > 60000)) return;
       const base = { t: "state", page: m.page, total: m.total, black: m.black };
-      await this.ctx.storage.put("state", JSON.stringify(base)); // notes·thumb는 저장 안 함
+      const saved = JSON.stringify(base); // notes·thumb는 저장 안 함
+      if (saved !== (await this.ctx.storage.get("state"))) await this.ctx.storage.put("state", saved);
       const out = JSON.stringify({ ...base, notes, thumb });
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     }
