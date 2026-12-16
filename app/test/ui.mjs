@@ -40,7 +40,8 @@ async function conn(wsUrl) {
   return { send, ev, waitFor, shot };
 }
 try {
-  await sleep(2000);
+  // 크롬 디버그 포트가 열릴 때까지 기다린다(CI에서 2초 고정 대기로는 가끔 늦음)
+  for (let i = 0; ; i++) { try { await fetch("http://127.0.0.1:9334/json/version"); break; } catch (e) { if (i > 100) throw e; await sleep(200); } }
   const tab = async (url) => (await (await fetch("http://127.0.0.1:9334/json/new?" + url, { method: "PUT" })).json()).webSocketDebuggerUrl;
   const closeTab = (c) => fetch("http://127.0.0.1:9334/json/close/" + c.wsUrl.split("/").pop()); // 탭을 닫아야 ws 종료가 서버에 전해짐(about:blank 이동은 연결이 남음)
   const phone = async (url) => { // 390x844 폰 탭. /json/new는 리다이렉트 시 # 부분을 잃으므로 navigate 사용
