@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" fill="none">
+  <g transform="translate(260, 46) scale(0.40625)">
+    <rect width="512" height="512" rx="112" fill="#1A1A19" stroke="#3D3D3A" stroke-width="2.5"/>
+    <path d="M335.5 165.4 A126 126 0 1 0 335.5 346.6" stroke="#FFFFFF" stroke-width="52" stroke-linecap="round"/>
+    <path d="M270 206 L358 256 L270 306 Z" fill="#1A73E8" stroke="#1A73E8" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+  <text x="512" y="208" fill="#EDEDEA" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Apple SD Gothic Neo', 'Helvetica Neue', Arial, sans-serif" font-size="172" font-weight="700" letter-spacing="-5">Cue</text>
+</svg>
