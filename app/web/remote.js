@@ -236,10 +236,11 @@ const ptr = (e) => { // 40ms(초당 25회)로 묶어 보내되, 멈춘 자리는
   const wait = 40 - (Date.now() - plast);
   if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
 };
-$("pi").onpointerdown = (e) => { try { $("pi").setPointerCapture(e.pointerId); } catch {} $("pi").dataset.on = 1; ptr(e); };
-$("pi").onpointermove = (e) => $("pi").dataset.on && ptr(e);
-for (const ev of ["pointerup", "pointercancel"]) $("pi").addEventListener(ev, () => { delete $("pi").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); });
-$("pd").addEventListener("close", () => { delete $("pi").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; sendMsg({ t: "ptr" }); });
+$("pw").onpointerdown = (e) => { e.preventDefault(); try { $("pw").setPointerCapture(e.pointerId); } catch {} $("pw").dataset.on = 1; ptr(e); };
+$("pw").onpointermove = (e) => $("pw").dataset.on && ptr(e);
+$("pw").oncontextmenu = (e) => e.preventDefault();
+for (const ev of ["pointerup", "pointercancel"]) $("pw").addEventListener(ev, () => { delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); });
+$("pd").addEventListener("close", () => { delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; sendMsg({ t: "ptr" }); });
 // 다른 폰에 넘겨주기(#36): 1회용 h를 받아 QR로 보여 줌. 2분 안에 한 번만 쓸 수 있고, 넘기면 이 폰은 잠김
 let hot, hOn = false;
 function showHandoff(m) {
