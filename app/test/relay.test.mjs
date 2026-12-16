@@ -76,7 +76,7 @@ test("5. 허용 외 메시지 무시", async () => {
   for (const bad of ['{"t":"evil"}', "not json", '{"t":"go","page":"x"}', '{"t":"go","page":-1}', '{"t":"state","page":1,"total":2}']) remote.send(bad);
   remote.send(JSON.stringify({ t: "go", page: 5, extra: "drop" }));
   assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "go")), { t: "go", page: 5 });
-  assert.deepEqual(screen.queue.filter((m) => m.t !== "peer").length, 1);
+  assert.deepEqual(screen.queue.filter((m) => m.t !== "peer" && m.t !== "paired").length, 1);
   screen.close(); remote.close();
 });
 
@@ -147,11 +147,39 @@ test("b. 짝짓기: 첫 remote paired 키, 키 없는 두 번째 4003, 맞는 �
   assert.equal(await until(() => r1.code, 20000), 4009);
   assert.equal(r4.readyState, 1);
   screen.send('{"t":"repair"}');
-  assert.equal(await until(() => r4.code, 20000), 4009);
+  await sleep(200);
+  assert.equal(r4.readyState, 1); // 창만 열림: 기존 폰은 유지
+  r4.send('{"t":"next"}');
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "next")), { t: "next" });
   const r5 = await open(room, "remote", rt);
   assert.ok(await key(r5));
+  assert.equal(await until(() => r4.code, 20000), 4009); // 새 폰이 붙는 순간 교체
+  assert.ok(await until(() => screen.queue.find((m) => m.t === "paired")));
   assert.equal(r5.readyState, 1);
+  const r6 = await open(room, "remote", rt, k);
+  assert.equal(await until(() => r6.code, 20000), 4003); // 옛 키는 무효
   screen.close(); r5.close();
+});
+
+test("m. repair 뒤 off를 보내면 키 없는 접속은 4003이고 기존 폰 유지, 옛 폰 재접속은 창을 소비하지 않음", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const r1 = await open(room, "remote", rt);
+  const k = await key(r1);
+  screen.send('{"t":"repair"}');
+  screen.send('{"t":"repair","off":true}');
+  await sleep(200);
+  const r2 = await open(room, "remote", rt);
+  assert.equal(await until(() => r2.code, 20000), 4003);
+  assert.equal(r1.readyState, 1);
+  screen.send('{"t":"repair"}');
+  await sleep(200);
+  const r3 = await open(room, "remote", rt, k); // 옛 폰이 맞는 키로 재접속: 대체만 되고 창은 남음
+  assert.equal(await until(() => r1.code, 20000), 4009);
+  const r4 = await open(room, "remote", rt);
+  assert.ok(await key(r4));
+  assert.equal(await until(() => r3.code, 20000), 4009);
+  screen.close(); r4.close();
 });
 
 test("c. 두 번째 screen이 첫 screen을 4009로 닫음", async () => {
@@ -274,6 +302,14 @@ test("l. state title(다음 장 제목): 문자열 80자 이하만 전달, 저�
 
 // 마지막에 둠: 이 IP의 방 생성 한도를 소진함
 // 테스트 서버(--env test)는 한도가 크므로 운영 설정 서버에서 RATE_LIMIT_TEST=1로만 실행
+test("n. POST /rooms?src=x도 같은 형식으로 200", async () => {
+  for (const src of ["sample", "after_sample", "x"]) {
+    const r = await fetch(`${BASE}/rooms?src=${src}`, { method: "POST" });
+    assert.equal(r.status, 200);
+    assert.match((await r.json()).room, /^[0-9a-f]{16}$/);
+  }
+});
+
 test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", { skip: !process.env.RATE_LIMIT_TEST }, async () => {
   const codes = [];
   for (let i = 0; i < 40; i++) codes.push((await fetch(`${BASE}/rooms`, { method: "POST" })).status);

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 const BASE = process.env.BASE || "http://127.0.0.1:8799";
 const dir = dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+const chrome = spawn(process.env.CHROME || (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome"),
   ["--headless=new", "--remote-debugging-port=9334", "--user-data-dir=" + join(dir, ".chrome-profile-ui"),
     "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
 const done = (code) => { chrome.kill(); process.exit(code); };
@@ -146,13 +146,26 @@ try {
   await ph2.waitFor("!document.getElementById('lk').hidden");
   assert.equal(await ph2.ev(txt("lk")), "이 폰이 다른 탭에서 다시 연결됨");
   assert.ok(await pc.ev("document.getElementById('peers').textContent === '폰 연결됨'")); // 대체는 끊김으로 보이지 않음
-  // #23 4009 repair: PC의 QR 다시 보기 -> 연결된 폰 잠김
+  // #45 QR 다시 보기를 열어도 지금 폰은 유지, 닫으면 아무 일 없음
   await pc.ev("document.getElementById('qrbtn').click()");
+  assert.equal(await pc.ev(txt("qrt")), "새 폰으로 찍기");
+  assert.equal(await pc.ev(txt("qrclose")), "닫기(지금 폰 유지)");
+  await sleep(500);
+  assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
+  assert.equal(await pc.ev("document.getElementById('qr').style.display"), "block");
+  await pc.ev("document.getElementById('qrclose').click()");
+  assert.equal(await pc.ev("document.getElementById('qr').style.display"), "none");
+  await sleep(300);
+  assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
+  // #23 4009 repair: 다시 열고 새 폰이 찍으면 그때 연결된 폰 잠김 + PC 패널 닫힘 + 안내
+  await pc.ev("document.getElementById('qrbtn').click()");
+  await sleep(300);
+  assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
+  const p4 = await phone(url);
   await p3.waitFor("!document.getElementById('lk').hidden");
   assert.equal(await p3.ev(txt("lk")), "발표자가 새 폰으로 바꿨습니다");
-  assert.equal(await pc.ev("document.getElementById('qr').style.display"), "block");
+  await pc.waitFor("document.getElementById('qr').style.display === 'none' && document.getElementById('toast').textContent.includes('새 폰 연결됨')");
   // #23 PC 사라짐: 새 폰이 붙은 뒤 PC가 떠나면 잠김, 눌러도 메시지 안 나감
-  const p4 = await phone(url);
   await p4.waitFor("document.getElementById('cs').textContent === '연결됨'");
   await p4.ev("window.sent = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (d !== 'ping') window.sent++; return o.call(this, d); }");
   await closeTab(pc);
@@ -313,6 +326,16 @@ try {
   await hp3.waitFor("!document.getElementById('lk').hidden");
   assert.equal(await hp3.ev(txt("lk")), "발표가 끝났어요. 수고하셨어요");
   await hp3.shot("feat1-phone-ended.png");
+  // #28 샘플 체험: ?demo=1로 열면 QR, 폰에 PPTX 노트, 내 PDF로 하기 -> 첫 화면
+  assert.ok(await pc2.ev("!!document.getElementById('demo') && document.getElementById('demo').getAttribute('href') === '?demo=1'"));
+  const pc3Url = await tab(BASE + "/index.html?demo=1"), pc3 = { ...(await conn(pc3Url)), wsUrl: pc3Url };
+  await pc3.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await pc3.send("Page.enable");
+  await pc3.waitFor("document.getElementById('qr').style.display === 'block' && document.getElementById('mine').hidden === false");
+  const hd = await phone(await pc3.ev("document.getElementById('copy').dataset.url"));
+  await hd.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('notes').textContent.length > 0");
+  await pc3.ev("document.getElementById('mine').click()");
+  await pc3.waitFor("!!document.getElementById('file').onchange && !document.body.classList.contains('has-pdf') && getComputedStyle(document.getElementById('home')).display !== 'none'");
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
   console.log("ui OK");

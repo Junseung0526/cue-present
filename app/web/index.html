@@ -1,4 +1,5 @@
 <!doctype html>
+<html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <title>Cue — 발표</title>
@@ -108,7 +109,8 @@
   <span id="info" aria-live="polite"></span>
   <label><input type="checkbox" id="npm"> 노트 페이지 모드</label>
   <span id="peer" role="status"><span class="dot"></span><span id="peers">폰 연결 안 됨</span></span>
-  <span class="qrw" id="qrw" hidden><button id="qrbtn" aria-label="QR 다시 보기">QR 다시 보기</button><small>누르면 지금 폰 연결이 풀리고 새 폰을 받습니다</small></span>
+  <span class="qrw" id="qrw" hidden><button id="qrbtn" aria-label="QR 다시 보기" title="새 폰이 찍으면 지금 폰은 풀려요">QR 다시 보기</button></span>
+  <button id="mine" class="pv" hidden>내 PDF로 하기</button>
   <button id="nc" class="pv">노트 확인</button>
   <button id="rb" class="pv">리허설</button>
   <button id="eb" class="pv">발표 끝내기</button>
@@ -127,14 +129,15 @@
   </label>
   <p id="msg" role="alert"></p>
   <p class="priv">PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기. <a href="https://junseung0526.github.io/cue-present/#how" target="_blank" rel="noopener">프로그램별 방법</a></p>
+  <p class="priv"><a href="?demo=1" id="demo">샘플로 해 보기</a> (PDF 없이 흐름만 체험) · 처음이세요? <a href="https://junseung0526.github.io/cue-present/#how" target="_blank" rel="noopener">1분 사용법</a></p>
   <p class="priv">파일은 이 PC 밖으로 나가지 않습니다. <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener">어떻게?</a></p>
   <p class="priv"><a href="https://junseung0526.github.io/cue-present/legal/privacy/" rel="noopener">개인정보처리방침</a> · <a href="https://junseung0526.github.io/cue-present/legal/terms/" rel="noopener">이용약관</a></p>
 </div></main>
 <canvas id="c"></canvas><div id="black"></div>
 <div id="qr">
   <span class="step">02</span>
-  <h2>폰으로 찍기</h2>
-  <p>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.</p>
+  <h2 id="qrt">폰으로 찍기</h2>
+  <p id="qrd">아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.</p>
   <img id="qrimg" alt="리모컨 연결 QR 코드">
   <p class="exp">4시간 뒤 자동 만료</p>
   <div class="wait"><span class="dot"></span>폰 기다리는 중</div>

@@ -43,7 +43,8 @@ export default {
         return new Response("too many rooms", { status: 429 });
       const room = hex(crypto.getRandomValues(new Uint8Array(8)));
       const exp = Math.floor(Date.now() / 1000) + TTL;
-      track(env, "room", 0);
+      const src = url.searchParams.get("src"); // 화이트리스트 밖 값은 room으로 집계
+      track(env, src === "sample" ? "room_sample" : src === "after_sample" ? "room_after_sample" : "room", 0);
       return Response.json({ room, exp, screen: await makeToken(env, room, exp, "screen"), remote: await makeToken(env, room, exp, "remote") });
     }
     const m = url.pathname.match(/^\/rooms\/([0-9a-f]{16})\/ws$/);
@@ -83,16 +84,22 @@ export class Room extends DurableObject {
     if (c.n > 20) return reject(1013, "too many connections");
     if (await this.ctx.storage.get("ended")) return reject(4010, "ended"); // 발표 끝내기로 닫힌 방
     let key = await this.ctx.storage.get("key");
+    let why = "replaced", fresh = false; // fresh: 새 폰이 짝을 넘겨받음
     if (role === "remote") {
-      if (key && !safeEq(q.get("s") || "", key)) return reject(4003, "paired"); // 이미 다른 폰과 짝지어짐
+      if (key && !safeEq(q.get("s") || "", key)) { // 이미 다른 폰과 짝지어짐. 넘겨받기 창(repair)이 열려 있을 때만 새 폰이 대체
+        const o = await this.ctx.storage.get("open");
+        if (!o || o.until < now) return reject(4003, "paired");
+        key = null; why = "repair";
+      }
     } else for (const o of this.ctx.getWebSockets("screen")) { try { o.close(4009, "replaced"); } catch {} } // screen은 방당 1개
-    if (role === "remote") for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, "replaced"); } catch {} } // 새 리모컨이 이전 연결을 대체
+    if (role === "remote") for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, why); } catch {} } // 새 리모컨이 이전 연결을 대체
     this.ctx.acceptWebSocket(server, [role]);
     const exp = Number(q.get("exp"));
     server.serializeAttachment({ role, w: Date.now(), n: 0, exp });
     await this.ctx.storage.setAlarm(Date.now() + 6 * 3600 * 1000); // 접속마다 6시간 뒤로 갱신
     if (role === "remote") {
       if (!key) {
+        await this.ctx.storage.delete("open"); fresh = true;
         key = hex(crypto.getRandomValues(new Uint8Array(16)));
         await this.ctx.storage.put("key", key);
         send(server, JSON.stringify({ t: "paired", key }));
@@ -101,6 +108,7 @@ export class Room extends DurableObject {
       if (s) send(server, s);
       for (const sc of live(this.ctx, "screen")) send(sc, peer(true)); // PC는 받으면 state 재전송
       send(server, peer(live(this.ctx, "screen").length > 0));
+      if (fresh) for (const sc of live(this.ctx, "screen")) send(sc, '{"t":"paired"}'); // PC에 새 폰 연결 알림
       if (!(await this.ctx.storage.get("c1"))) { await this.ctx.storage.put("c1", 1); track(this.env, "connect", since(exp)); }
     } else {
       for (const r of live(this.ctx, "remote")) send(r, peer(true));
@@ -139,9 +147,9 @@ export class Room extends DurableObject {
       if (!(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
       const out = JSON.stringify(m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : { t: m.t });
       for (const s of this.ctx.getWebSockets("screen")) send(s, out);
-    } else if (m.t === "repair") { // 짝짓기 해제: 현재 리모컨을 끊고 다음 접속을 새 짝으로 받음
-      await this.ctx.storage.delete("key");
-      for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, "repair"); } catch {} }
+    } else if (m.t === "repair") { // 넘겨받기 창: 기존 폰은 유지하고, 새 폰이 붙는 순간 교체. off면 창만 닫음. 최대 10분
+      if (m.off === true) await this.ctx.storage.delete("open");
+      else await this.ctx.storage.put("open", { until: Date.now() + 10 * 60 * 1000 });
     } else if (m.t === "end") { // 발표 끝내기: 방을 닫고 리모컨을 내보냄. 이후 접속은 4010
       await this.ctx.storage.put("ended", 1); await this.ctx.storage.delete("state");
       track(this.env, "end", since(a.exp));
