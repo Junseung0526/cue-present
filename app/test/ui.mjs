@@ -199,6 +199,16 @@ try {
   const hp = await phone(url2);
   await hp.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 2'");
   await hp.ev("navigator.vibrate = (p) => { window.vib = p; return true; }");
+  // 시안 B: 진행 막대 aria, 다음 장 제목(PDF 글자 중 가장 큰 첫 줄), 200% 확대에서 노트 첫 2줄
+  assert.equal(await hp.ev("document.getElementById('pg').getAttribute('role')"), "progressbar");
+  assert.equal(await hp.ev("document.getElementById('pg').getAttribute('aria-valuenow') + '/' + document.getElementById('pg').getAttribute('aria-valuemax')"), "1/2");
+  await hp.waitFor("document.getElementById('nxt').textContent.length > 0");
+  assert.ok(await hp.ev("getComputedStyle(document.getElementById('nxt')).fontWeight >= 600 && document.getElementById('nx').textContent.includes('다음 장 2 / 2')"));
+  await hp.send("Emulation.setDeviceMetricsOverride", { width: 195, height: 422, deviceScaleFactor: 2, mobile: true });
+  await sleep(300);
+  assert.ok(await hp.ev("(() => { const n = document.getElementById('notes'); return scrollY === 0 && n.getBoundingClientRect().top + 2 * parseFloat(getComputedStyle(n).lineHeight) <= document.getElementById('R').getBoundingClientRect().top; })()"));
+  await hp.shot("zoom200-notes.png");
+  await hp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   // #33 목록: 번호 격자 -> 누르면 PC가 그 장으로
   await hp.ev("document.getElementById('list').click()");
   await hp.waitFor("document.getElementById('ld').open && document.querySelectorAll('#grid button').length === 2");

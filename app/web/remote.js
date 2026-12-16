@@ -67,7 +67,8 @@ function connect() {
     anyNotes ||= m.notes !== undefined; $("notes").dataset.e = anyNotes ? "이 장은 노트가 없어요" : "노트 없음 (PC에서 PDF를 고를 때 .pptx도 함께 고르면 보여요)";
     $("notes").textContent = m.notes || "";
     $("thumb").hidden = !m.thumb; if (m.thumb) $("thumb").src = m.thumb;
-    $("nx").className = (pg >= tot ? "last" : "") + (m.thumb ? "" : " nt"); $("nxn").textContent = pg + 1 + " / " + tot;
+    $("nx").className = (pg >= tot ? "last" : "") + (m.thumb ? "" : " nt"); $("nxn").textContent = pg + 1 + " / " + tot; $("nxt").textContent = typeof m.title === "string" ? m.title : "";
+    $("pg").hidden = false; $("pg").setAttribute("aria-valuenow", pg); $("pg").setAttribute("aria-valuemax", tot); $("pg").firstChild.style.width = pg / tot * 100 + "%";
     clearTimeout(wt); $("late").hidden = true; render();
   };
 }
@@ -112,7 +113,7 @@ setInterval(() => {
   });
   const gap = g && tot ? (pg - 1) / tot - d / g : 0; // 끝낸 장 비율 - 시간 비율
   $("rem").textContent = g ? (d <= g ? "남음 " + mss(Math.ceil((g - d) / 1000)) : "+" + pad(Math.floor((d - g) / 1000)) + " 초과") : "";
-  $("pace").textContent = g ? "진도 " + (gap > 0.1 ? "빠름" : gap < -0.1 ? "늦음" : "알맞음") : "";
+  $("pace").textContent = g ? "진도 " + (gap > 0.1 ? "빠름" : gap < -0.1 ? "느림" : "알맞음") : "";
   $("pace").className = gap > 0.1 ? "fast" : gap < -0.1 ? "slow" : "";
   $("gt").textContent = gl && pt ? "이 장 " + mss(Math.floor((Date.now() - pt) / 1000)) + " / " + mss(gl) : "";
   if (gl && !pw && pt && Date.now() - pt >= gl * 1000) { pw = 1; alarm("이 장 목표 시간이 지났어요"); } // 리허설 장별 목표 초과
@@ -165,6 +166,8 @@ $("as").onclick = () => {
     n.scrollTop = pos += $("sp").value / 20;
   }, 50);
 };
+$("list2").onclick = () => { $("md").close(); $("list").click(); };
+$("fm2").onclick = () => $("fm").click(); $("fp2").onclick = () => $("fp").click();
 $("stp").onclick = () => $("as").click();
 // 누를 때만 노트 보기: 켜면 대본이 가려지고, 큰 버튼을 누르고 있는 동안만 보임
 const peek = (on) => $("ni").classList.toggle("peek", on);

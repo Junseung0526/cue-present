@@ -260,6 +260,18 @@ test("k. state goal(리허설 장별 목표 초): 정수 1~86400만 전달, 저�
   screen.close(); remote.close(); r2.close();
 });
 
+test("l. state title(다음 장 제목): 문자열 80자 이하만 전달, 저장 안 함", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  const ok = { t: "state", page: 1, total: 2, black: false };
+  for (const bad of ["x".repeat(81), 5, {}]) screen.send(JSON.stringify({ ...ok, title: bad }));
+  screen.send(JSON.stringify({ ...ok, title: "x".repeat(80) }));
+  await until(() => remote.queue.find((m) => m.t === "state"));
+  assert.deepEqual(remote.queue.filter((m) => m.t === "state"), [{ ...ok, title: "x".repeat(80) }]);
+  screen.close(); remote.close();
+});
+
 // 마지막에 둠: 이 IP의 방 생성 한도를 소진함
 // 테스트 서버(--env test)는 한도가 크므로 운영 설정 서버에서 RATE_LIMIT_TEST=1로만 실행
 test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", { skip: !process.env.RATE_LIMIT_TEST }, async () => {

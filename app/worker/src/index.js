@@ -151,10 +151,11 @@ export class Room extends DurableObject {
       if (notes !== undefined && (typeof notes !== "string" || notes.length > 8000)) return drop("notes", m);
       if (thumb !== undefined && (typeof thumb !== "string" || !thumb.startsWith("data:image/jpeg;base64,") || thumb.length > 60000)) return drop("thumb", m);
       if (m.goal !== undefined && !(Number.isInteger(m.goal) && m.goal >= 1 && m.goal <= 86400)) return drop("goal", m); // 리허설 장별 목표(초). 저장 안 함
+      if (m.title !== undefined && (typeof m.title !== "string" || m.title.length > 80)) return drop("title", m);
       const base = { t: "state", page: m.page, total: m.total, black: m.black };
-      const saved = JSON.stringify(base); // notes·thumb·goal은 저장 안 함
+      const saved = JSON.stringify(base); // notes·thumb·goal·title은 저장 안 함
       if (saved !== (await this.ctx.storage.get("state"))) await this.ctx.storage.put("state", saved);
-      const out = JSON.stringify({ ...base, notes, thumb, goal: m.goal });
+      const out = JSON.stringify({ ...base, notes, thumb, goal: m.goal, title: m.title });
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else drop("screen", m); // 허용 안 된 종류 또는 잘못된 state
   }

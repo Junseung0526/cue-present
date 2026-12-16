@@ -16,13 +16,37 @@ const err = (e, msg) => {
 async function open(src, notes) {
   pdf = await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise;
   pptx = notes || null;
-  t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || "";
+  titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || "";
   notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
   await show(1);
   if (pptx && pptx.length !== pdf.numPages) toast(`PPTX는 ${pptx.length}장, PDF는 ${pdf.numPages}장이에요. 노트가 다른 장에 붙을 수 있어요`, false, 9000);
   await makeRoom(); // PDF를 열면 방과 QR을 바로 만든다
+}
+// 다음 장 제목: PDF 목차 → 그 장에서 가장 큰 글씨의 첫 줄. 장마다 한 번만 구해 캐시
+let titles = {}, outline = null;
+async function chTitle(n) {
+  if (n > pdf.numPages) return undefined;
+  if (!(n in titles)) titles[n] = await (async () => {
+    try {
+      if (!outline) {
+        outline = {};
+        const walk = async (items) => { for (const it of items) {
+          try { let d = it.dest; if (typeof d === "string") d = await pdf.getDestination(d); if (Array.isArray(d)) outline[(typeof d[0] === "object" ? await pdf.getPageIndex(d[0]) : d[0]) + 1] ??= it.title; } catch {}
+          await walk(it.items || []);
+        } };
+        await walk((await pdf.getOutline()) || []);
+      }
+      if (outline[n]?.trim()) return outline[n].trim().slice(0, 80);
+      const p = await pdf.getPage(n), mid = notePdf ? (p.view[1] + p.view[3]) / 2 : -Infinity; // 노트 PDF는 위쪽 절반이 슬라이드
+      const its = (await p.getTextContent()).items.filter((i) => i.str.trim() && i.transform[5] >= mid), sz = (i) => Math.hypot(i.transform[2], i.transform[3]);
+      if (!its.length) return undefined;
+      const big = Math.max(...its.map(sz)), f = its.find((i) => sz(i) >= big - 0.5);
+      return its.filter((i) => sz(i) >= big - 0.5 && Math.abs(i.transform[5] - f.transform[5]) < 2).map((i) => i.str).join("").replace(/\s+/g, " ").trim().slice(0, 80) || undefined;
+    } catch { return undefined; }
+  })();
+  return titles[n];
 }
 async function show(n) {
   if (!pdf) return;
@@ -42,7 +66,7 @@ async function show(n) {
       c.style.width = vp.width / devicePixelRatio + "px"; c.style.height = h / devicePixelRatio + "px";
       await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
       $("info").textContent = `${page} / ${pdf.numPages}`;
-      cur = { notes: pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined, thumb: await thumb(pdf, page + 1, notePdf) };
+      cur = { notes: pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined, thumb: await thumb(pdf, page + 1, notePdf), title: await chTitle(page + 1) };
     } while (page !== target);
   } catch (e) { err(e); } finally { rendering = false; }
   sendState();
