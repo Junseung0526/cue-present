@@ -1,0 +1,9 @@
+name: 기능 제안
+description: 있으면 좋겠는 기능
+labels: [기능]
+body:
+  - type: textarea
+    attributes: { label: 어떤 상황에서 필요한가요 }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: 원하는 동작 }
