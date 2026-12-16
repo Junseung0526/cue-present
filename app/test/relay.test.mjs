@@ -442,3 +442,15 @@ test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", { skip: !proc
   for (let i = 0; i < 40; i++) codes.push((await fetch(`${BASE}/rooms`, { method: "POST" })).status);
   assert.ok(codes.includes(429), `429 없음: ${codes.join(",")}`);
 });
+
+test("r2. 폰의 handoff가 PC의 repair 창을 덮어쓰지 않음: repair 중에도 h 없는 새 폰이 붙음", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const a = await open(room, "remote", rt);
+  await key(a);
+  screen.send('{"t":"repair"}'); await sleep(200);
+  a.send('{"t":"handoff"}'); await until(() => a.queue.find((m) => m.t === "handoff"));
+  const b = await open(room, "remote", rt);
+  assert.ok(await key(b), "repair 창으로 새 폰이 짝지어져야 함");
+  screen.close(); b.close();
+});

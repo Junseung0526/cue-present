@@ -88,9 +88,12 @@ export class Room extends DurableObject {
     let why = "replaced", fresh = false; // fresh: 새 폰이 짝을 넘겨받음
     if (role === "remote") {
       if (key && !safeEq(q.get("session_key") || q.get("s") || "", key)) { // 이미 다른 폰과 짝지어짐. 넘겨받기 창(repair)이 열려 있을 때만 새 폰이 대체
-        const o = await this.ctx.storage.get("open");
-        if (!o || o.until < now || (o.h && !safeEq(q.get("h") || "", o.h))) return reject(4003, "paired"); // 넘겨주기 창이면 1회용 h도 맞아야 함
-        key = null; why = o.h ? "handoff" : "repair";
+        // PC의 넘겨받기 창(open)과 폰의 넘겨주기 창(ho, 1회용 h 필요)은 따로 둔다. 한쪽이 다른 쪽을 덮어쓰지 않게
+        const o = await this.ctx.storage.get("open"), ho = await this.ctx.storage.get("ho");
+        if (o && o.until >= now) why = "repair";
+        else if (ho && ho.until >= now && safeEq(q.get("h") || "", ho.h)) why = "handoff";
+        else return reject(4003, "paired");
+        key = null;
       }
     } else for (const o of this.ctx.getWebSockets("screen")) { try { o.close(4009, "replaced"); } catch {} } // screen은 방당 1개
     if (role === "remote") for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, why); } catch {} } // 새 리모컨이 이전 연결을 대체
@@ -100,7 +103,7 @@ export class Room extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + 6 * 3600 * 1000); // 접속마다 6시간 뒤로 갱신
     if (role === "remote") {
       if (!key) {
-        await this.ctx.storage.delete("open"); fresh = true;
+        await this.ctx.storage.delete(["open", "ho"]); fresh = true;
         key = hex(crypto.getRandomValues(new Uint8Array(16)));
         await this.ctx.storage.put("key", key);
         send(server, JSON.stringify({ t: "paired", key }));
@@ -147,9 +150,9 @@ export class Room extends DurableObject {
 
     if (a.role === "remote" && m.t === "handoff") { // 다른 폰에 넘겨주기(#36): 1회용 h를 이 폰에만 알려 줌. 2분 뒤 만료, 새로 만들면 이전 h는 무효
       if (m.off !== undefined && m.off !== true) return drop("remote", m);
-      if (m.off) { if ((await this.ctx.storage.get("open"))?.h) await this.ctx.storage.delete("open"); return; } // PC의 repair 창은 건드리지 않음
+      if (m.off) { await this.ctx.storage.delete("ho"); return; } // PC의 repair 창은 건드리지 않음
       const h = hex(crypto.getRandomValues(new Uint8Array(16))), until = now + 120000;
-      await this.ctx.storage.put("open", { until, h });
+      await this.ctx.storage.put("ho", { until, h });
       return send(ws, JSON.stringify({ t: "handoff", h, until }));
     }
     if (a.role === "remote") {
