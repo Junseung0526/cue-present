@@ -161,25 +161,65 @@
     document.querySelectorAll("main .dark").forEach(function (x) { hio.observe(x); });
   }
 
-  // 히어로: 무대 기기를 복제해 2.8초마다 폰 '다음'을 누르고 PC 장이 넘어가는 루프. 마우스를 올리거나, 탭이 숨거나, 화면 밖이면 멈춤
-  var heroBox = document.getElementById("hero-stage");
-  if (heroBox) {
-    heroBox.append(stage.querySelector(".devices").cloneNode(true));
-    var HV = view(heroBox), hs = { pc: "slide", ph: "rm", p: 1, t: 0 }, hover = false, seen = true;
-    if (reduce.matches) { hs.p = 2; hs.t = 38; HV.show(hs, false); }
-    else {
-      HV.show(hs, false);
-      var sec = heroBox.closest("section");
-      sec.addEventListener("mouseenter", function () { hover = true; });
-      sec.addEventListener("mouseleave", function () { hover = false; });
-      new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }).observe(heroBox);
-      setInterval(function () {
-        if (hover || !seen || document.hidden) return;
-        if (hs.p < 6) { hs.p++; hs.t += 37 + Math.round(Math.random() * 12); hs.press = "next"; hs.sig = ""; HV.show(hs, true); }
-        else { hs.p = 1; hs.t = 0; hs.press = ""; HV.show(hs, false); }
-      }, 2800);
+  // 대표 연출: 이 페이지 자체가 발표. 스크롤 위치가 곧 장 번호이고, 폰의 다음·방향키는 그 위치로 스크롤한다
+  (function () { // 이야기 무대 코드와 변수 이름(N, go 등)이 섞이지 않게 따로 둔다
+  var deck = document.getElementById("deck");
+  if (deck && !reduce.matches) {
+    document.documentElement.classList.add("deck-on");
+    var pin = deck.querySelector(".deck-pin"), sls = deck.querySelectorAll(".sl"), N = sls.length, at = -1;
+    var rm = deck.querySelector(".remote"), dq = function (c) { return rm.querySelector(c); };
+    var dTitle = function (i) { return sls[i].querySelector("h1,h2").textContent; };
+    var dLive = document.getElementById("deck-live"), dT0 = Date.now(), dSeen = true;
+    function dShow(i) {
+      if (i === at) return;
+      var fwd = i > at;
+      sls.forEach(function (x, k) { x.classList.toggle("on", k === i); x.classList.toggle("past", k < i); x.inert = k !== i; });
+      dq(".rm-n").textContent = i + 1;
+      dq(".rm-bar i").style.width = (i + 1) / N * 100 + "%";
+      var note = dq(".rm-note"); note.textContent = sls[i].dataset.note; note.classList.remove("in"); void note.offsetWidth; note.classList.add("in");
+      var nx = dq(".rm-nx");
+      if (i < N - 1) { nx.style.visibility = ""; dq(".rm-th b").textContent = dq(".rm-nl b").textContent = dTitle(i + 1); dq(".rm-nl small").textContent = "다음 장 " + (i + 2) + " / " + N; }
+      else nx.style.visibility = "hidden";
+      dq(".rm-prev").disabled = i === 0;
+      dq(".rm-next").textContent = i === N - 1 ? "끝" : "다음";
+      if (fwd && at >= 0) { var b = dq(".rm-next"); b.classList.add("tap"); setTimeout(function () { b.classList.remove("tap"); }, 160); }
+      if (at >= 0) dLive.textContent = N + "장 중 " + (i + 1) + "장: " + dTitle(i);
+      at = i;
     }
+    function dTop() { return deck.getBoundingClientRect().top + scrollY - 56; }
+    function dSpan() { return deck.offsetHeight - pin.offsetHeight; }
+    function dSync() { var p = (scrollY - dTop()) / dSpan(); dShow(Math.max(0, Math.min(N - 1, Math.floor(p * N)))); }
+    function dGo(i) {
+      if (i < 0 || i >= N) return false;
+      scrollTo({ top: dTop() + (i + 0.5) / N * dSpan(), behavior: "smooth" });
+      dShow(i); return true;
+    }
+    addEventListener("scroll", dSync, { passive: true });
+    addEventListener("resize", dSync);
+    dq(".rm-next").addEventListener("click", function () { if (!dGo(at + 1)) scrollTo({ top: dTop() + dSpan() + pin.offsetHeight, behavior: "smooth" }); });
+    dq(".rm-prev").addEventListener("click", function () { dGo(at - 1); });
+    // 방향키는 무대에 포커스가 있을 때만. 첫·마지막 장 밖으로는 평소처럼 스크롤
+    deck.addEventListener("keydown", function (e) {
+      var d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+      if (!d && e.key === " " && !/^(BUTTON|A)$/.test(e.target.tagName)) d = e.shiftKey ? -1 : 1;
+      if (d && dGo(at + d)) e.preventDefault();
+    });
+    new IntersectionObserver(function (es) { dSeen = es[0].isIntersecting; }).observe(deck);
+    setInterval(function () {
+      if (!dSeen || document.hidden) return;
+      var s = Math.floor((Date.now() - dT0) / 1000), r = Math.max(0, 300 - s);
+      var mm = function (x) { return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
+      dq(".rm-el").textContent = mm(s); dq(".rm-rem").textContent = "남은 " + mm(r).replace(/^0/, "");
+    }, 1000);
+    dSync();
   }
+  })();
+
+  // 8초 흐름 영상: 보일 때만 재생. 움직임 줄이기면 포스터만
+  var fv = document.querySelector(".flowvid video");
+  if (fv && !reduce.matches) new IntersectionObserver(function (es) {
+    es[0].isIntersecting ? fv.play().catch(function () {}) : fv.pause();
+  }, { threshold: 0.3 }).observe(fv);
 
   // 직접 눌러 보기: 이야기 무대의 기기를 복제해 진짜 버튼을 단다
   var tryBox = document.getElementById("try-stage");

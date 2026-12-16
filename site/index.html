@@ -15,14 +15,14 @@
 <meta property="og:url" content="https://junseung0526.github.io/cue-present/">
 <meta property="og:title" content="Cue — 설치 없이 폰을 발표 리모컨으로">
 <meta property="og:description" content="PDF를 열고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다.">
-<meta property="og:image" content="https://junseung0526.github.io/cue-present/assets/og.png">
+<meta property="og:image" content="https://junseung0526.github.io/cue-present/assets/media/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Cue 로고와 'PDF 끌어다 놓고 QR 한 번' 문구">
+<meta property="og:image:alt" content="노트북과 폰에 띄운 Cue 화면과 '폰으로 넘기는 PDF 발표' 문구">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cue — 설치 없이 폰을 발표 리모컨으로">
 <meta name="twitter:description" content="PDF를 열고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다.">
-<meta name="twitter:image" content="https://junseung0526.github.io/cue-present/assets/og.png">
+<meta name="twitter:image" content="https://junseung0526.github.io/cue-present/assets/media/og.jpg">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -192,21 +192,65 @@ footer a:hover{color:var(--fg)}
 </header>
 
 <main id="main">
-  <section class="hero dark" aria-labelledby="h-hero">
-    <div class="wrap intro">
-      <p class="eyebrow">무료, 회원가입 없음. Windows, macOS, iPhone, Android</p>
-      <h1 id="h-hero"><mark class="hl">폰에서 누르면</mark>, 발표 화면이 넘어갑니다.</h1>
-      <p class="lead">발표 PC 브라우저에서 PDF를 열고 QR을 한 번 찍으면 폰이 리모컨이 됩니다. 발표 파일은 서버로 가지 않습니다.</p>
-      <div class="actions">
-        <a class="btn" href="https://cue.cue-present.workers.dev/">발표 시작하기</a>
-        <a class="link" href="#story">한 번의 발표를 따라가 보기</a>
+  <!-- 대표 연출: 이 페이지 자체가 발표다. 스크롤·폰의 다음·방향키로 장이 넘어간다. JS·움직임이 없으면 장이 차례로 쌓인 일반 글로 보인다 -->
+  <section class="deck dark" id="deck" aria-labelledby="h-hero">
+    <div class="deck-pin" tabindex="0" aria-label="발표 슬라이드 6장. 방향키나 폰의 다음 버튼으로 넘깁니다">
+      <div class="deck-stage">
+        <div class="sl-frame">
+          <article class="sl" data-note="지금 이 페이지가 발표 중입니다. 폰의 '다음'을 누르거나, 스크롤하거나, 방향키를 눌러 보세요.">
+            <p class="sl-k"><span>Cue · 설치 없는 발표 리모컨</span><span>01 / 06</span></p>
+            <h1 id="h-hero"><mark class="hl">폰에서 누르면</mark>, 발표 화면이 넘어갑니다.</h1>
+            <p class="sl-p">PC 브라우저에서 PDF를 열고 QR을 한 번 찍으면 폰이 리모컨이 됩니다. 무료이고 가입도 없습니다.</p>
+            <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/">발표 시작하기</a></div>
+          </article>
+          <article class="sl" data-note="여기서 청중에게 손을 들어 보라고 해 보세요. 대부분 손을 듭니다.">
+            <p class="sl-k"><span>문제</span><span>02 / 06</span></p>
+            <h2>발표 중에 <mark class="hl">노트북으로 걸어가</mark> 본 적 있나요?</h2>
+            <p class="sl-p">장을 넘기려고 교탁으로 돌아가는 순간, 청중의 시선도 같이 끊깁니다.</p>
+          </article>
+          <article class="sl" data-note="지금 읽고 있는 이 글이 바로 발표자 노트입니다. 청중 화면에는 보이지 않습니다.">
+            <p class="sl-k"><span>노트</span><span>03 / 06</span></p>
+            <h2>노트와 남은 시간은 <mark class="hl">폰에만</mark> 보입니다.</h2>
+            <p class="sl-p">청중은 슬라이드만 봅니다. 노트, 다음 장, 타이머는 손안에서 확인합니다.</p>
+          </article>
+          <article class="sl" data-note="PowerPoint 노트는 PPTX를 같이 고르면 따라온다고 덧붙이세요.">
+            <p class="sl-k"><span>설치 없음</span><span>04 / 06</span></p>
+            <h2>설치도, 가입도 <mark class="hl">필요 없습니다</mark>.</h2>
+            <p class="sl-p">PC는 브라우저만, 폰은 카메라만 있으면 됩니다. 설치 권한이 없는 학교·행사장 PC에서도 됩니다.</p>
+          </article>
+          <article class="sl" data-note="질문이 나오면: 서버는 장 번호와 작은 미리보기만 전달하고 저장하지 않습니다.">
+            <p class="sl-k"><span>보안</span><span>05 / 06</span></p>
+            <h2>발표 파일은 이 PC를 <mark class="hl warm">떠나지 않습니다</mark>.</h2>
+            <p class="sl-p">PDF와 PPTX는 업로드하지 않습니다. 서버를 오가는 것은 장 번호 같은 작은 신호뿐입니다.</p>
+          </article>
+          <article class="sl" data-note="마지막 장입니다. 계속 스크롤하면 자세한 안내로 이어집니다.">
+            <p class="sl-k"><span>시작</span><span>06 / 06</span></p>
+            <h2>다음 발표, <mark class="hl">폰으로 넘겨</mark> 보세요.</h2>
+            <p class="sl-p">발표 PC에서 열고 PDF를 고르면 끝입니다.</p>
+            <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/">지금 PDF 고르기</a><a class="link" href="#story">한 번의 발표를 따라가 보기</a></div>
+          </article>
+        </div>
+        <aside class="remote" aria-label="발표 리모컨: 이 페이지의 슬라이드를 넘깁니다">
+          <div class="rm-top"><span class="rm-pg"><b class="rm-n">1</b> / 6</span><span class="rm-cs">연결됨</span></div>
+          <div class="rm-bar"><i></i></div>
+          <p class="rm-time"><span class="rm-el">00:00</span><small class="rm-rem">남은 5:00</small></p>
+          <p class="rm-note"></p>
+          <div class="rm-nx"><span class="rm-th"><b></b></span><span class="rm-nl"><small></small><b></b></span></div>
+          <div class="rm-btns"><button type="button" class="rm-prev">이전</button><button type="button" class="rm-next">다음</button></div>
+        </aside>
       </div>
+      <p class="sr" aria-live="polite" id="deck-live"></p>
     </div>
-    <!-- story.js가 무대 기기를 복제해 넣고 자동으로 넘김. 장식이라 숨김 -->
-    <div class="stage hero-stage" id="hero-stage" aria-hidden="true"></div>
   </section>
 
   <div class="wrap">
+    <figure class="flowvid mask">
+      <video muted loop playsinline preload="none" poster="assets/media/flow-video-poster.jpg" width="1280" height="720"
+        aria-label="PDF를 열고, QR로 폰을 연결하고, 폰의 다음을 누르면 PC 슬라이드가 넘어가는 8초 흐름">
+        <source src="assets/media/flow-video.webm" type="video/webm">
+        <source src="assets/media/flow-video.mp4" type="video/mp4">
+      </video>
+    </figure>
     <dl class="facts">
       <div><dt>설치 없음</dt><dd>PC는 브라우저, 폰은 카메라만. 학교·행사장 PC처럼 설치 권한이 없어도 됩니다.</dd></div>
       <div><dt>파일은 PC 안에</dt><dd>PDF와 PPTX는 업로드하지 않습니다. 서버는 장 번호와 작은 미리보기만 전달합니다.</dd></div>
@@ -214,6 +258,16 @@ footer a:hover{color:var(--fg)}
       <div><dt>끊겨도 계속</dt><dd>와이파이가 끊기면 PC 방향키로 이어서 넘기고, 다시 붙으면 장 번호를 맞춥니다.</dd></div>
     </dl>
   </div>
+
+  <!-- 사진 리듬 (b) 서로 다른 속도로 지나가는 콜라주. shortcut: more/ 사진이 오면 같은 자리의 파일만 바꾼다 -->
+  <section class="collage" aria-labelledby="h-collage">
+    <div class="wrap col-grid">
+      <h2 id="h-collage" class="col-line">교탁에서, 무대에서, 회의실에서.</h2>
+      <figure class="c1 mask"><img src="assets/media/scene-conference.webp" alt="학회장 무대와 객석" loading="lazy" decoding="async" width="1600" height="1067"></figure>
+      <figure class="c2 mask"><img src="assets/media/scene-lecture.webp" alt="강의실에서 학생들 앞에 선 강사" loading="lazy" decoding="async" width="1600" height="900"></figure>
+      <figure class="c3 mask"><img src="assets/media/scene-meeting.webp" alt="회의실 화면 앞에서 발표하는 사람" loading="lazy" decoding="async" width="1600" height="900"></figure>
+    </div>
+  </section>
 
   <!-- 대표 연출: 고정 무대. 글(.beat)은 실제 텍스트이고, 무대는 그 글을 그림으로 보여 주는 장식이다 -->
   <section class="story dark" id="story" aria-labelledby="h-story">
@@ -347,15 +401,31 @@ footer a:hover{color:var(--fg)}
         <p style="font-size:var(--fs-sm)"><a href="legal/privacy/">개인정보처리방침</a> · <a href="legal/terms/">이용약관</a> · <a href="legal/security/">보안 정책</a></p>
       </div>
     </section>
+  </div>
+
+  <section class="bleed" aria-labelledby="h-bleed">
+    <img decoding="async" src="assets/media/scene-conference.webp" alt="대형 학회장 무대에 선 발표자와 객석을 가득 채운 청중" loading="lazy" width="1600" height="1067">
+    <div class="bleed-cap"><div class="wrap">
+      <h2 id="h-bleed">이 무대에서도, 손안에서.</h2>
+      <p>학회처럼 남의 노트북으로 발표해도 설치 권한이 필요 없습니다. 발표 시간을 넣어 두면 남은 시간과 진도가 폰에 보입니다.</p>
+    </div></div>
+  </section>
+
+  <div class="wrap">
     <section class="use" id="use" aria-labelledby="h-use">
       <h2 id="h-use">이런 자리에서 씁니다</h2>
       <div class="use-grid">
-        <div class="rv"><h3>수업</h3><p>강의실 뒤쪽까지 걸어가며 넘깁니다. 판서할 순서나 질문할 거리를 노트에 적어 두면 폰에서 바로 봅니다.</p></div>
-        <div class="rv"><h3>학회</h3><p>남의 노트북이라 설치 권한이 없어도 됩니다. 발표 시간을 넣어 두면 남은 시간과 진도가 보여 시간을 넘기지 않습니다.</p></div>
-        <div class="rv"><h3>사내 발표</h3><p>회의실 PC에 파일을 올리지 않아도 됩니다. 자료가 외부 서버로 나가지 않아 보안 규정이 까다로운 곳에서도 쓸 수 있습니다.</p></div>
+        <div class="rv"><figure class="mask"><img decoding="async" src="assets/media/scene-lecture.webp" alt="강의실에서 학생들 앞에 서서 이야기하는 강사" loading="lazy" width="1600" height="900"></figure><h3>수업</h3><p>강의실 뒤쪽까지 걸어가며 넘깁니다. 판서할 순서나 질문할 거리를 노트에 적어 두면 폰에서 바로 봅니다.</p></div>
+        <div class="rv"><figure class="mask"><img decoding="async" src="assets/media/scene-meeting.webp" alt="회의실 화면 앞에서 폰을 들고 발표하는 사람" loading="lazy" width="1600" height="900"></figure><h3>사내 발표</h3><p>회의실 PC에 파일을 올리지 않아도 됩니다. 자료가 외부 서버로 나가지 않아 보안 규정이 까다로운 곳에서도 쓸 수 있습니다.</p></div>
       </div>
     </section>
 
+  </div>
+
+  <!-- 사진 리듬 (c) 스크롤에 맞춰 가로로 흐르는 띠. 장식이라 숨김 -->
+  <section class="strip" aria-hidden="true"><ul class="strip-track"><li><img src="assets/media/scene-lecture.webp" alt="" loading="lazy" decoding="async" width="1600" height="900"></li><li><img src="assets/media/scene-conference.webp" alt="" loading="lazy" decoding="async" width="1600" height="1067"></li><li><img src="assets/media/scene-meeting.webp" alt="" loading="lazy" decoding="async" width="1600" height="900"></li><li><img src="assets/media/scene-lecture.webp" alt="" loading="lazy" decoding="async" width="1600" height="900"></li><li><img src="assets/media/scene-conference.webp" alt="" loading="lazy" decoding="async" width="1600" height="1067"></li><li><img src="assets/media/scene-meeting.webp" alt="" loading="lazy" decoding="async" width="1600" height="900"></li></ul></section>
+
+  <div class="wrap">
     <section class="doc" id="how" aria-labelledby="h-how">
       <h2 id="h-how">사용법<small>처음 연결까지 30초</small></h2>
       <div class="body">
@@ -496,6 +566,7 @@ footer a:hover{color:var(--fg)}
     <a href="legal/open-source/">오픈소스 라이선스</a>
     <a href="https://github.com/Junseung0526/cue-present">GitHub</a>
     <a href="https://github.com/Junseung0526/cue-present/issues/new/choose">버그 신고</a>
+    <span class="credit">사진: <a href="https://unsplash.com/photos/speaker-on-stage-addressing-large-audience-6vAjp0pscX0">Alexandre Pellaes</a>, <a href="https://unsplash.com/photos/professor-teaching-students-in-a-lecture-hall-1oefhxwrgP4">silverkblack</a> (Unsplash)</span>
   </div>
 </footer>
 <script src="assets/story.js" defer></script>

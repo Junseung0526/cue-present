@@ -6,19 +6,6 @@
 .dark .phone{background:#2a2a28}
 .story.dark,.try.dark{border-top:0}
 
-/* 히어로: 첫 화면에서 바로 제품이 움직인다 */
-section.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:var(--sp-7);padding:var(--sp-7) max(var(--sp-5),calc((100% - 1320px) / 2 + var(--sp-5)));overflow:hidden} /* 넓은 화면에서도 좌우 대칭, 히어로만 1320px 폭 */
-.hero .intro{max-width:none;margin:0;padding:0}
-.hero h1{font-size:clamp(40px,4.6vw,76px);text-wrap:balance;line-height:1.06;letter-spacing:-.045em;font-weight:800;max-width:9.5em;margin:0 0 var(--sp-5)}
-.hero .lead{font-size:var(--fs-lg);color:var(--fg-2);max-width:26em}
-.hero .eyebrow{color:var(--fg-3)}
-.hero .link{color:var(--fg)}
-.story-js .stage.hero-stage{position:relative;top:auto;height:auto;overflow:visible;display:block}
-/* 히어로·직접 눌러 보기 공통: 폰은 노트북 오른쪽 아래에 폭 10% 정도만 겹치고, 아래로 조금 내려 깊이감 */
-.hero-stage .devices{position:relative;display:block;padding:0 0 9% 0}
-.hero-stage .pc{width:82%}
-.hero-stage .phone{position:absolute;right:0;bottom:0;width:26%;z-index:2}
-.hero-stage .wire,.hero-stage .ann,.hero-stage .ann-l{display:none}
 @media (min-width:861px){
   .stage.try .devices{position:relative;display:block;width:min(820px,100%);margin:0 auto;padding:0 0 9% 0}
   .stage.try .devices .pc{width:82%}
@@ -30,7 +17,6 @@ section.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:m
 header.top{transition:background-color .25s ease,border-color .25s ease}
 header.top.dark{background:#0f0f0f;border-bottom-color:#262624}
 header.top.dark .brand img{border-radius:5px;box-shadow:0 0 0 1px rgba(255,255,255,.28)} /* 검은 로고 네모가 다크 헤더에 묻히지 않게 */
-html:not(.story-js) section.hero{grid-template-columns:1fr}
 
 /* 마지막: 화면 폭 전체를 브랜드 파랑으로 */
 .cta{background:#1a73e8;color:#fff;padding:var(--sp-9) 0}
@@ -317,11 +303,6 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 @keyframes pass{from{opacity:0;transform:translateX(-40%)}}
 
 @media (max-width:860px){
-  section.hero{grid-template-columns:1fr;min-height:0;padding:var(--sp-6) var(--sp-5) var(--sp-7);gap:var(--sp-5)}
-  .hero h1{font-size:44px}
-  .hero .lead{font-size:var(--fs-md)}
-  .hero-stage .pc{width:80%}
-  .hero-stage .phone{width:28%;min-width:0}
   .cta{padding:var(--sp-8) 0}
   .story-h{padding-top:var(--sp-7)}
   .caption{min-height:150px;padding:var(--sp-4) var(--sp-4) var(--sp-2)}
@@ -362,10 +343,135 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
   .ann path{stroke-dashoffset:0!important}
 }
 
-/* 실사 에셋 자리(assets/media/ 도착 시 사용): 쓰는 자리 카드 위에 큰 사진, 디테일은 클로즈업 칸.
-   마크업 예: <div class="rv"><figure><img src="assets/media/scenes/…" alt="…" loading="lazy" width height></figure><h3>…</h3>… */
+/* 실사 에셋(assets/media/): 쓰는 자리 카드 위 큰 사진 */
 .use-grid figure{margin:0 0 var(--sp-4);aspect-ratio:4/3;overflow:hidden;border-radius:var(--radius-lg,12px);background:var(--surface)}
 .use-grid figure img,.crop img,.crop video{width:100%;height:100%;object-fit:cover;display:block}
 .crop{margin:0;aspect-ratio:3/4;overflow:hidden;border-radius:var(--radius-lg,12px);background:#0f0f0f}
 @media (prefers-reduced-motion:reduce){.crop video{display:none}}
-section.hero,#try{overflow-x:clip} /* 기기 무대·슬라이드 전환이 화면 밖으로 나가 가로 스크롤 생기는 것 방지 */
+.deck,.bleed,#try{overflow-x:clip} /* 기기 무대·슬라이드 전환이 화면 밖으로 나가 가로 스크롤 생기는 것 방지 */
+
+/* ===== 대표 연출: 이 페이지 자체가 발표다 =====
+   기본(JS 없음·움직임 줄이기): 장이 차례로 쌓인 흰 슬라이드. .deck-on이면 고정 무대에서 한 장씩 넘어간다 */
+.deck{padding:var(--sp-6) var(--sp-5)}
+.deck-pin{outline:0}
+.deck-pin:focus-visible .sl-frame{outline:3px solid var(--accent);outline-offset:4px}
+.sl-frame{container-type:inline-size;display:grid;gap:var(--sp-5);max-width:1400px;margin:0 auto}
+.sl{background:#fff;color:#111;border-radius:6px;aspect-ratio:16/9;padding:5.5cqi 6cqi;display:flex;flex-direction:column;justify-content:center;gap:2.2cqi;--hl:rgba(26,115,232,.2);--accent:#1a73e8;--accent-fg:#fff;--fg:#111}
+.sl .hl{--hl:rgba(26,115,232,.2)}
+.sl .hl.warm{--hl:rgba(255,214,10,.45)}
+.sl-k{position:absolute;display:none}
+.sl h1,.sl h2{margin:0;font-size:7.4cqi;line-height:1.08;letter-spacing:-.045em;font-weight:800;max-width:11em;word-break:keep-all;text-wrap:balance}
+.sl-p{margin:0;font-size:max(15px,1.7cqi);line-height:1.6;color:#555;max-width:30em;word-break:keep-all}
+.sl .actions{margin:1cqi 0 0;display:flex;flex-wrap:wrap;gap:var(--sp-3) var(--sp-5);align-items:center}
+.sl .btn{font-size:max(15px,1.4cqi);padding:.9em 1.5em}
+.sl .link{color:#111}
+.remote{display:none}
+
+.deck-on .deck{height:calc(6 * 80svh + 20svh);padding:0}
+.deck-on .deck-pin{position:sticky;top:56px;height:calc(100svh - 56px);display:flex;align-items:center;justify-content:center;padding:var(--sp-5)}
+.deck-on .deck-stage{position:relative;width:min(100%,(100svh - 56px - 48px) * 16 / 9)}
+.deck-on .sl-frame{display:block;position:relative;width:100%;aspect-ratio:16/9;max-width:none;background:#fff;border-radius:6px;overflow:hidden}
+.deck-on .sl{position:absolute;inset:0;border-radius:0;padding-right:24cqi;opacity:0;transform:translateX(8%);transition:opacity .35s ease,transform .6s cubic-bezier(.25,1.3,.5,1);visibility:hidden}
+.deck-on .sl.past{transform:translateX(-8%)}
+.deck-on .sl.on{opacity:1;transform:none;visibility:visible}
+.deck-on .sl-k{display:flex;justify-content:space-between;position:absolute;top:3.4cqi;left:6cqi;right:6cqi;margin:0;padding-bottom:1cqi;border-bottom:1px solid #e6e6e3;font-size:max(11px,1cqi);color:#8a8a85;letter-spacing:.02em}
+.deck-on .sl.on .hl{animation:hl .8s cubic-bezier(.3,.6,.3,1) .35s both}
+
+/* 폰 리모컨: 실제 크기에 가깝게 슬라이드 오른쪽 아래에 든다 */
+.deck-on .remote{display:flex;flex-direction:column;gap:.9em;position:absolute;right:2.5%;bottom:2.5%;width:clamp(210px,18vw,290px);font-size:clamp(11px,.95vw,14px);padding:1.4em 1.2em 1.2em;border-radius:2.6em;background:#121212;color:#ededea;border:6px solid #2a2a28;z-index:2;box-shadow:0 0 0 1px #000}
+.rm-top{display:flex;justify-content:space-between;align-items:baseline;color:#93938e}
+.rm-pg b{font-size:1.6em;color:#fff}
+.rm-cs::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:#34c759;margin-right:.4em;vertical-align:.1em}
+.rm-bar{height:4px;border-radius:2px;background:#2a2a28;overflow:hidden}
+.rm-bar i{display:block;height:100%;width:16.6%;background:#6ea8fe;transition:width .4s ease}
+.rm-time{margin:0;display:flex;align-items:baseline;justify-content:space-between}
+.rm-el{font-size:2.4em;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.rm-rem{color:#93938e;white-space:nowrap}
+.rm-note{margin:0;min-height:6.6em;line-height:1.6;font-size:1.05em;word-break:keep-all}
+.rm-note.in{animation:rise .4s ease both}
+.rm-nx{display:flex;gap:.8em;align-items:center;background:#1c1c1b;border-radius:1em;padding:.7em}
+.rm-th{flex:none;width:6.4em;aspect-ratio:16/9;background:#fff;border-radius:.3em;padding:.5em;overflow:hidden}
+.rm-th b{display:block;font-size:.55em;line-height:1.25;color:#111;word-break:keep-all}
+.rm-nl{display:flex;flex-direction:column;gap:.2em;min-width:0}
+.rm-nl small{color:#93938e}
+.rm-nl b{font-size:.95em;line-height:1.35;word-break:keep-all}
+.rm-btns{display:grid;gap:.6em}
+.remote button{font:inherit;border:0;border-radius:999px;cursor:pointer;color:#fff}
+.rm-prev{background:#2a2a28;padding:.8em}
+.rm-next{background:#1a73e8;padding:1.4em;font-size:1.25em;font-weight:700;transition:transform .15s ease}
+.rm-next.tap{transform:scale(.95)}
+.remote button:disabled{opacity:.4;cursor:default}
+.remote button:focus-visible{outline:3px solid #6ea8fe;outline-offset:2px}
+
+@media (max-width:860px){
+  .deck-on .deck-pin{flex-direction:column;justify-content:flex-start;padding:var(--sp-4) var(--sp-4) 0}
+  .deck-on .deck-stage{width:100%;flex:1;display:flex;flex-direction:column;gap:var(--sp-3);padding-bottom:var(--sp-4)}
+  .deck-on .sl-frame{aspect-ratio:auto;flex:1}
+  .deck-on .sl{padding:9cqi 7cqi 7cqi;justify-content:center;gap:4cqi}
+  .deck-on .sl-k{top:5cqi;left:7cqi;right:7cqi;font-size:11px}
+  .sl h1,.sl h2{font-size:10.5cqi}
+  .sl-p{font-size:15px}
+  .deck-on .remote{position:static;width:auto;font-size:13px;border-width:4px;border-radius:1.6em;padding:1em;gap:.6em;display:grid;grid-template-columns:1fr auto;grid-template-areas:"top top" "note note" "btns btns"}
+  .rm-top{grid-area:top}
+  .rm-bar,.rm-nx,.rm-time{display:none}
+  .rm-note{grid-area:note;min-height:3.2em;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .rm-btns{grid-area:btns;grid-template-columns:1fr 2fr}
+  .rm-next{padding:.9em;font-size:1.1em}
+  .deck .sl{aspect-ratio:auto;min-height:60svh}
+}
+
+/* 화면 폭 사진: 스크롤하면 살짝 확대, 글 아래만 단색 반투명 */
+.bleed{position:relative;height:min(92svh,62vw);min-height:420px;overflow:hidden;background:#0f0f0f;color:#fff}
+.bleed img{width:100%;height:100%;object-fit:cover;display:block}
+.bleed-cap{position:absolute;left:0;right:0;bottom:0;background:rgba(10,10,10,.72);padding:var(--sp-6) 0}
+.bleed h2{margin:0 0 var(--sp-2);font-size:clamp(34px,6vw,96px);line-height:1.08;letter-spacing:-.045em;font-weight:800;word-break:keep-all}
+.bleed p{margin:0;max-width:40em;color:rgba(255,255,255,.82);font-size:var(--fs-md);word-break:keep-all}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .bleed img{animation:zoom linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
+  }
+}
+@keyframes zoom{from{transform:scale(1)}to{transform:scale(1.14)}}
+
+/* 8초 흐름 영상 */
+.flowvid{margin:var(--sp-8) 0 0;border-radius:10px;overflow:hidden;background:#0f0f0f;aspect-ratio:16/9}
+.flowvid video{display:block;width:100%;height:100%;object-fit:cover}
+
+.use-grid:has(figure){grid-template-columns:repeat(2,1fr)}
+@media (max-width:860px){.use-grid:has(figure){grid-template-columns:1fr}}
+footer .credit{flex-basis:100%;color:var(--fg-3);font-size:var(--fs-xs,12px)}
+footer .credit a{color:inherit}
+h1,h2,h3,.caption .ct{word-break:keep-all}
+
+/* ===== 사진 리듬: (a) 화면 폭 사진 (b) 콜라주 (c) 가로 띠 (d) 마스크로 열림. 모두 같은 톤(채도 낮춤), 다크 구간은 더 어둡게 ===== */
+.bleed img,.collage img,.strip img,.use-grid figure img{filter:saturate(.78) contrast(1.03)}
+.bleed img{filter:saturate(.78) brightness(.78)}
+.collage{padding:var(--sp-9) 0;overflow-x:clip}
+.col-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--sp-4);align-items:start}
+.col-line{grid-column:1/-1;margin:0 0 var(--sp-6);font-size:clamp(32px,5.2vw,80px);line-height:1.08;letter-spacing:-.045em;font-weight:800}
+.collage figure{margin:0;overflow:hidden;border-radius:8px;background:var(--surface)}
+.collage img{display:block;width:100%;height:100%;object-fit:cover}
+.c1{grid-column:1/8;aspect-ratio:4/3}
+.c2{grid-column:8/13;aspect-ratio:4/5;margin-top:var(--sp-9)!important}
+.c3{grid-column:3/9;aspect-ratio:16/9;margin-top:calc(var(--sp-7) * -1)!important}
+.strip{padding:var(--sp-7) 0;overflow:hidden}
+.strip-track{display:flex;gap:var(--sp-4);margin:0;padding:0 var(--sp-5);list-style:none;width:max-content}
+.strip li{width:clamp(240px,30vw,460px);aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--surface)}
+.strip img{display:block;width:100%;height:100%;object-fit:cover}
+@media (max-width:860px){
+  .c1{grid-column:1/-1}.c2{grid-column:1/8;margin-top:0!important}.c3{grid-column:6/-1;margin-top:var(--sp-7)!important}
+}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .c1{animation:par1 linear both;animation-timeline:view()}
+    .c2{animation:par2 linear both;animation-timeline:view()}
+    .c3{animation:par3 linear both;animation-timeline:view()}
+    .strip-track{animation:strip linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+    .mask img,.mask video{animation:unmask linear both;animation-timeline:view();animation-range:entry 0% cover 40%}
+  }
+}
+@keyframes par1{from{transform:translateY(40px)}to{transform:translateY(-40px)}}
+@keyframes par2{from{transform:translateY(140px)}to{transform:translateY(-140px)}}
+@keyframes par3{from{transform:translateY(90px)}to{transform:translateY(-90px)}}
+@keyframes strip{from{transform:translateX(0)}to{transform:translateX(calc(-100% + 100vw))}}
+@keyframes unmask{from{clip-path:inset(14% 14% 14% 14% round 8px);transform:scale(1.12)}to{clip-path:inset(0 0 0 0 round 0);transform:none}}
