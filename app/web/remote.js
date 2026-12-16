@@ -34,7 +34,7 @@ function lost() { // 폰 쪽 연결이 끊김: 자동으로 다시 붙는 동안
 function connect() {
   clearTimeout(rt);
   if (ws) { ws.onclose = null; ws.close(); }
-  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&t=${t}&exp=${exp}${sessionStorage[room] ? "&s=" + sessionStorage[room] : ""}`);
+  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${sessionStorage[room] ? "&s=" + sessionStorage[room] : ""}`);
   ws.onopen = () => { everOpen = true; delay = 1000; fails = 0; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
     if (e.code === 4003) { stop = true; return lock("이미 연결된 폰이 있어요(같은 폰이면 예전 창에서 쓰세요). 바꾸려면 발표 PC에서 'QR 다시 보기'를 누르세요"); }
@@ -59,7 +59,7 @@ function connect() {
     if (m.t !== "state") return;
     if (m.page !== pg) { scr().scrollTop = pos = 0; pt = Date.now(); pw = 0; } // 장이 바뀌면 대본 맨 위로, 장 시간 다시 잼
     gl = m.goal || 0;
-    st.textContent = info = `${m.page} / ${m.total}`; pg = m.page; tot = m.total;
+    info = `${m.page} / ${m.total}`; st.replaceChildren(String(m.page), Object.assign(document.createElement("span"), { textContent: ` / ${m.total}` })); pg = m.page; tot = m.total;
     $("end").textContent = pg >= tot ? "마지막 장" : pg === 1 ? "첫 장" : "";
     $("bandk").style.display = m.black ? "block" : "none"; document.documentElement.classList.toggle("bk", !!m.black);
     if (m.black && !black) vib([60, 60, 60]);
