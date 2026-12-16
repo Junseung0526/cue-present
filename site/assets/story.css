@@ -7,17 +7,28 @@
 .story.dark,.try.dark{border-top:0}
 
 /* 히어로: 첫 화면에서 바로 제품이 움직인다 */
-.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:var(--sp-7);padding:var(--sp-7) max(var(--sp-5),calc((100vw - 1440px) / 2));overflow:hidden}
+.hero{min-height:calc(100svh - 56px);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:var(--sp-7);padding:var(--sp-7) var(--sp-5) var(--sp-7) max(var(--sp-5),calc((100% - var(--w-page)) / 2 + var(--sp-5)));overflow:hidden}
 .hero .intro{max-width:none;margin:0;padding:0}
 .hero h1{font-size:clamp(44px,5.6vw,84px);line-height:1.06;letter-spacing:-.045em;font-weight:800;max-width:9.5em;margin:0 0 var(--sp-5)}
 .hero .lead{font-size:var(--fs-lg);color:var(--fg-2);max-width:26em}
 .hero .eyebrow{color:var(--fg-3)}
 .hero .link{color:var(--fg)}
 .story-js .stage.hero-stage{position:relative;top:auto;height:auto;overflow:visible;display:block}
+/* 히어로·직접 눌러 보기 공통: 폰은 노트북 오른쪽 아래에 폭 10% 정도만 겹치고, 아래로 조금 내려 깊이감 */
 .hero-stage .devices{position:relative;display:block;padding:0 0 9% 0}
-.hero-stage .pc{width:86%}
-.hero-stage .phone{position:absolute;right:0;bottom:0;width:31%;z-index:2}
+.hero-stage .pc{width:82%}
+.hero-stage .phone{position:absolute;right:0;bottom:0;width:26%;z-index:2}
 .hero-stage .wire,.hero-stage .ann,.hero-stage .ann-l{display:none}
+@media (min-width:861px){
+  .stage.try .devices{position:relative;display:block;width:min(820px,100%);margin:0 auto;padding:0 0 9% 0}
+  .stage.try .devices .pc{width:82%}
+  .stage.try .devices .phone{position:absolute;right:0;bottom:0;width:26%;z-index:2}
+  .stage.try .wire{display:none}
+  .story-js .stage.try{padding-bottom:var(--sp-8)}
+}
+/* 헤더: 다크 섹션 위에서는 어둡게(story.js가 .dark 토글). 법적 문서는 story.css를 안 쓰므로 영향 없음 */
+header.top{transition:background-color .25s ease,border-color .25s ease}
+header.top.dark{background:#0f0f0f;border-bottom-color:#262624}
 html:not(.story-js) .hero{grid-template-columns:1fr}
 
 /* 마지막: 화면 폭 전체를 브랜드 파랑으로 */
@@ -308,8 +319,8 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
   .hero{grid-template-columns:1fr;min-height:0;padding:var(--sp-6) var(--sp-5) var(--sp-7);gap:var(--sp-5)}
   .hero h1{font-size:44px}
   .hero .lead{font-size:var(--fs-md)}
-  .hero-stage .pc{width:88%}
-  .hero-stage .phone{width:34%}
+  .hero-stage .pc{width:80%}
+  .hero-stage .phone{width:28%;min-width:0}
   .cta{padding:var(--sp-8) 0}
   .story-h{padding-top:var(--sp-7)}
   .caption{min-height:150px;padding:var(--sp-4) var(--sp-4) var(--sp-2)}

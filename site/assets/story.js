@@ -150,6 +150,17 @@
     });
   }, { passive: true });
 
+  // 헤더 바로 아래 1px 줄에 다크 섹션이 걸려 있으면 헤더도 어둡게
+  // shortcut: rootMargin은 로드 때 창 높이로 고정, 창 크기를 크게 바꾸면 경계가 어긋남
+  var head = document.querySelector("header.top"), darks = new Set();
+  if (head) {
+    var hio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { e.isIntersecting ? darks.add(e.target) : darks.delete(e.target); });
+      head.classList.toggle("dark", darks.size > 0);
+    }, { rootMargin: "-56px 0px -" + Math.max(0, innerHeight - 57) + "px 0px" });
+    document.querySelectorAll("main .dark").forEach(function (x) { hio.observe(x); });
+  }
+
   // 히어로: 무대 기기를 복제해 2.8초마다 폰 '다음'을 누르고 PC 장이 넘어가는 루프. 마우스를 올리거나, 탭이 숨거나, 화면 밖이면 멈춤
   var heroBox = document.getElementById("hero-stage");
   if (heroBox) {
