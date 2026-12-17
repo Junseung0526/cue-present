@@ -7,6 +7,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 const $ = (id) => document.getElementById(id);
 let pdf, page = 1, target = 1, ws, room, screen, remote, exp, rendering = false, rt, last = 0;
 let grp = null, notePdf = false, pptx = null, black = false, cur = {};
+/** @type {string[] | null} */ let aiNotes = null; // AI 대본(장 순서). PC 메모리에만 두고, 노트가 없는 장에만 씀
 let repairing = false, everPaired = false, swap = false; // repairing: QR 다시 보기 창이 열려 기존 폰을 유지하는 중
 let t0 = 0, at = 0, cp = 1, rec = {}, rh = null, fp = "", csvData = ""; // 장별 시간 기록(PC 메모리만). rh = 리허설 {goals: 장별 목표 초}
 // 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
@@ -20,7 +21,7 @@ const err = (e, msg) => {
 
 async function open(src, notes) {
   pdf = await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise;
-  pptx = notes || null;
+  pptx = notes || null; aiNotes = null;
   tcache.clear(); grp = null; titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || "";
   notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
   $("msg").style.display = "none";
@@ -95,7 +96,8 @@ async function show(n) {
       await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
       try { showLinks(await p.getAnnotations({ intent: "display" }), vp, vp.width, h); } catch { $("links").replaceChildren(); }
       $("info").textContent = `${page} / ${pdf.numPages}`;
-      cur = { notes: pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined, thumb: await thumb(pdf, nextStart(page), notePdf), title: await chTitle(nextStart(page)) };
+      const nt = pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined;
+      cur = { notes: nt || (aiNotes?.[page - 1] ? tr("aiMark") + aiNotes[page - 1] : nt), thumb: await thumb(pdf, nextStart(page), notePdf), title: await chTitle(nextStart(page)) };
     } while (page !== target);
   } catch (e) { err(e); } finally { rendering = false; }
   sendState();
@@ -351,13 +353,42 @@ $("csv").onclick = () => {
 // 노트 확인: 장별 노트 목록과 PPTX·PDF 장 수 비교
 $("nc").onclick = async () => {
   const n = pdf.numPages, w = $("ndw"), l = $("ndl");
-  l.replaceChildren(); w.hidden = true; $("nds").textContent = tr("reading"); $("nd").showModal();
+  l.replaceChildren(); w.hidden = true; $("nds").textContent = tr("reading"); if (!$("nd").open) $("nd").showModal();
+  $("aiw").hidden = true; $("ai").dataset.i18n = "aiBtn"; $("ai").textContent = tr("aiBtn");
   let notes = pptx || (notePdf ? [] : null);
   if (notePdf && !pptx) for (let i = 1; i <= n; i++) notes.push(await pdfNotes(await pdf.getPage(i)));
   if (pptx && pptx.length !== n) { w.textContent = tr("mismatchLong", { a: pptx.length, b: n }); w.hidden = false; }
+  if (aiNotes) notes = Array.from({ length: n }, (_, i) => notes?.[i] || (aiNotes?.[i] ? tr("aiMark") + aiNotes[i] : ""));
   if (!notes) return ($("nds").textContent = tr("noNotesAll"));
   $("nds").textContent = tr("notesCount", { a: notes.slice(0, n).filter(Boolean).length, b: n });
   for (let i = 0; i < n; i++) { const li = document.createElement("li"); li.className = notes[i] ? "" : "none"; li.textContent = tr("noteLine", { n: i + 1, x: notes[i] || tr("noNote") }); l.append(li); }
+};
+// AI 발표 대본: 서버에 설정이 있을 때만 버튼을 보임. 처음 누르면 전송 안내를 보이고, 다시 누르면(동의) 보냄
+fetch("/script").then((r) => ($("ai").hidden = r.status !== 204)).catch(() => {});
+$("ai").onclick = async () => {
+  const w = $("aiw"), st = $("ais");
+  if (w.hidden) { w.hidden = false; st.textContent = ""; $("ai").dataset.i18n = "aiGo"; $("ai").textContent = tr("aiGo"); return; }
+  const n = pdf.numPages;
+  if (n > 60) return (st.textContent = tr("aiMany"));
+  if (!room) return (st.textContent = tr("aiFail"));
+  $("ai").disabled = true; st.textContent = tr("aiWait");
+  try {
+    const per = Math.min(2000, Math.floor(15000 / n)), slides = []; // 글자+노트 합계 30000자 안으로
+    for (let i = 1; i <= n; i++) {
+      const p = await pdf.getPage(i);
+      const text = (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
+      const note = (pptx ? pptx[i - 1] || "" : notePdf ? await pdfNotes(p) : "") || "";
+      slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per) });
+    }
+    const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), slides }) });
+    if (!r.ok) throw new Error(r.status === 429 ? "aiBusy" : "aiFail");
+    const { scripts } = await r.json(), a = aiNotes || Array(n).fill("");
+    for (const x of scripts) if (x.n >= 1 && x.n <= n) a[x.n - 1] = x.script;
+    aiNotes = a; show(target);
+    const filled = slides.filter((x) => !x.note && a[x.n - 1]).length;
+    await $("nc").onclick(); $("aiw").hidden = false; $("ais").textContent = tr("aiDone", { a: filled });
+  } catch (e) { st.textContent = tr(e.message === "aiBusy" ? "aiBusy" : "aiFail"); }
+  finally { $("ai").disabled = false; }
 };
 // 언어 전환(첫 화면 버튼): 정적 글자는 i18n.js가 바꾸고, JS가 쓰는 글자만 여기서 다시 쓴다
 $("lang").onclick = () => setLang(lang() === "ko" ? "en" : "ko");

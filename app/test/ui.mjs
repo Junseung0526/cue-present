@@ -116,6 +116,7 @@ try {
   await ph.ev("document.getElementById('next').click()");
   await sleep(500);
   assert.equal(await pc.ev("document.getElementById('info').textContent.trim()"), "2 / 2");
+  await ph.ev("document.getElementById('md').showModal()"); await ph.ev("(() => { const d = document.getElementById('md'), r = d.getBoundingClientRect(); d.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: r.top - 5 })); })()"); assert.equal(await ph.ev("document.getElementById('md').open"), false); // 바깥 탭으로 닫힘
   // 블랙아웃: PC 검정 + 폰 띠
   await ph.ev("document.getElementById('black').click()");
   await pc.waitFor("document.getElementById('black').style.display === 'block'");
@@ -205,6 +206,15 @@ try {
   assert.ok((await pc2.ev(txt("ndw"))).includes("PPTX는 2장, PDF는 3장"));
   assert.equal(await pc2.ev("document.querySelectorAll('#ndl li').length"), 3);
   await pc2.shot("feat1-pc-notes-warn.png");
+  // AI 대본: 테스트 서버는 설정이 없어 버튼이 숨음. POST /script를 흉내 내 노트 없는 3장만 AI 대본으로 채우는지 확인
+  assert.equal(await pc2.ev("document.getElementById('ai').hidden"), true);
+  await pc2.waitFor("document.getElementById('qr').style.display === 'block'");
+  await pc2.ev(`(() => { const f = window.fetch; window.fetch = (u, o) => u === '/script' && o?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ scripts: [1, 2, 3].map((n) => ({ n, script: 'AI 대본 ' + n })) }))) : f(u, o); document.getElementById('ai').hidden = false; document.getElementById('ai').click(); })()`);
+  assert.equal(await pc2.ev("document.getElementById('aiw').hidden"), false, "AI 전송 안내가 먼저 보여야 함");
+  await pc2.ev("document.getElementById('ai').click()");
+  await pc2.waitFor("document.getElementById('ais').textContent.includes('1장에')");
+  const aiList = await pc2.ev(txt("ndl"));
+  assert.ok(aiList.includes("[AI 초안] AI 대본 3") && !aiList.includes("AI 대본 1"), aiList);
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
   await pick("fixtures/notes-page.pdf", "fixtures/notes.pptx"); // 장 수가 같으면 경고 없이 장별 노트 목록
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
