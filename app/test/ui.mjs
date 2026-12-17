@@ -102,7 +102,10 @@ try {
   await ph.waitFor("document.getElementById('cs').textContent === '연결됨'");
   await pc.waitFor("document.getElementById('peers').textContent === '폰 연결됨' && document.getElementById('qr').style.display === 'none'");
   assert.equal(await pc.ev("document.getElementById('peer').className"), "on");
-  assert.ok(await pc.ev("document.getElementById('toast').textContent.includes('F11')")); // #44
+  assert.ok(await pc.ev("document.getElementById('toast').textContent.includes(/Mac/.test(navigator.platform) ? '전체화면은 ⌃⌘F' : '전체화면은 F11')")); // #44, #90 맥은 맞는 단축키
+  await pc.send("Emulation.setDeviceMetricsOverride", { width: 900, height: 700, deviceScaleFactor: 1, mobile: false }); // #90 좁은 창에도 전체화면 버튼(아이콘)
+  assert.ok(await pc.ev("(() => { const b = document.getElementById('full'), r = b.getBoundingClientRect(); return r.width >= 36 && r.height >= 36 && b.getAttribute('aria-label') === '전체화면' && getComputedStyle(b.querySelector('svg')).display === 'block'; })()"));
+  await pc.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   // #46 대문자 B(Caps Lock)로도 블랙아웃, 검은 화면은 툴바 아래
   await pc.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'B', code: 'KeyB' }))");
   assert.equal(await pc.ev("document.getElementById('black').style.display"), "block");
@@ -156,6 +159,7 @@ try {
   assert.ok(await pc.ev("document.getElementById('toast').textContent.includes('리모컨이 끊겼어요. 방향키로 넘기세요')"));
   const ph2 = await withKey();
   await pc.waitFor("document.getElementById('peers').textContent === '폰 연결됨'");
+  assert.equal(await pc.ev("document.getElementById('toast').style.display"), "none"); // #90 재연결은 청중 화면에 안내를 띄우지 않고 끊김 알림만 치움
   await ph2.waitFor("document.getElementById('cs').textContent === '연결됨'");
 
   // #23 4009 replaced: 같은 폰이 QR을 다시 찍어 새 탭으로 열면(#85 세션 키는 localStorage) 4003 없이 붙고 이전 탭 잠김

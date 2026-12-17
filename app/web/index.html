@@ -113,6 +113,7 @@
   #toast.off::before{background:var(--fg-3)} #toast.warn::before{background:var(--warn)} #warn::before{background:var(--bad)}
   #warn[style*="block"]{display:flex!important}
   #bar button{min-height:40px;padding:0 14px}
+  #full svg{display:none}
   /* #65: 툴바는 한 줄 유지. 좁으면 간격·글자를 줄이고 덜 중요한 것(로고 글자, 전체화면 버튼, 폰 연결 글자)을 숨김 */
   #bar,#bar button,#bar label,#peer{white-space:nowrap}
   @media (max-width:1000px){
@@ -120,7 +121,7 @@
     #bar button{font-size:var(--fs-xs);padding:0 var(--sp-2);min-height:36px}
     #bar label,#peer{font-size:var(--fs-xs)}
     .brand{font-size:0}
-    #full{display:none}
+    #full span{display:none} #full svg{display:block} /* 좁으면 글자 대신 아이콘(#90) */
     #peers{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   }
   dialog{width:min(92vw,560px);max-height:85vh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);color:var(--fg);padding:var(--sp-5)}
@@ -165,7 +166,7 @@
   <button id="nc" class="pv" data-i18n="nc">노트 확인</button>
   <button id="rb" class="pv" data-i18n="rb">리허설</button>
   <button id="eb" class="pv" data-i18n="eb">발표 끝내기</button>
-  <button id="full" aria-label="전체화면" data-i18n="full" data-i18n-aria="full">전체화면</button>
+  <button id="full" aria-label="전체화면" data-i18n-aria="full"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span data-i18n="full">전체화면</span></button>
 </div>
 <main id="home"><div>
   <span class="step">01</span>
