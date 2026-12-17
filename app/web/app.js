@@ -371,7 +371,10 @@ $("ai").onclick = async () => {
   const n = pdf.numPages;
   if (n > 60) return (st.textContent = tr("aiMany"));
   if (!room) return (st.textContent = tr("aiFail"));
-  $("ai").disabled = true; st.textContent = tr("aiWait");
+  const btn = $("ai"), t0 = Date.now();
+  btn.disabled = true; btn.classList.add("busy"); btn.setAttribute("aria-busy", "true"); btn.textContent = tr("aiRun");
+  const tick = () => (st.textContent = tr("aiWait") + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
+  tick(); const iv = setInterval(tick, 1000); // 기다리는 동안 몇 초째인지 보여 멈춘 게 아님을 알림
   try {
     const per = Math.min(2000, Math.floor(15000 / n)), slides = []; // 글자+노트 합계 30000자 안으로
     for (let i = 1; i <= n; i++) {
@@ -386,9 +389,9 @@ $("ai").onclick = async () => {
     for (const x of scripts) if (x.n >= 1 && x.n <= n) a[x.n - 1] = x.script;
     aiNotes = a; show(target);
     const filled = slides.filter((x) => !x.note && a[x.n - 1]).length;
-    await $("nc").onclick(); $("aiw").hidden = false; $("ais").textContent = tr("aiDone", { a: filled });
-  } catch (e) { st.textContent = tr(e.message === "aiBusy" ? "aiBusy" : "aiFail"); }
-  finally { $("ai").disabled = false; }
+    clearInterval(iv); await $("nc").onclick(); $("aiw").hidden = false; $("ais").textContent = tr("aiDone", { a: filled });
+  } catch (e) { clearInterval(iv); st.textContent = tr(e.message === "aiBusy" ? "aiBusy" : "aiFail"); }
+  finally { clearInterval(iv); btn.disabled = false; btn.classList.remove("busy"); btn.removeAttribute("aria-busy"); btn.textContent = tr(btn.dataset.i18n || "aiGo"); }
 };
 // 언어 전환(첫 화면 버튼): 정적 글자는 i18n.js가 바꾸고, JS가 쓰는 글자만 여기서 다시 쓴다
 $("lang").onclick = () => setLang(lang() === "ko" ? "en" : "ko");
