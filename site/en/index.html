@@ -456,7 +456,7 @@ footer a:hover{color:var(--fg)}
             <tr><td>Presentation file</td><td>Opened only in the PC’s browser. Never sent to the server.</td></tr>
             <tr><td>Notes and previews</td><td>Relayed to your phone, never stored.</td></tr>
             <tr><td>Access</td><td>An unguessable token per session that expires after 4 hours. One remote per session.</td></tr>
-            <tr><td>AI script</td><td>Only when you press the button and agree, slide text and notes (an image of the slide when it has no text) go to the department AI server. Nothing is stored.</td></tr>
+            <tr><td>AI script</td><td>Only when you press the button and agree, slide text and notes go to the department AI server. Nothing is stored.</td></tr>
             <tr><td>Accounts</td><td>None.</td></tr>
             <tr><td>Access logs</td><td>The operator keeps none. Cloudflare’s standard logs follow Cloudflare’s own policy.</td></tr>
           </tbody>
@@ -595,7 +595,7 @@ footer a:hover{color:var(--fg)}
             <p>Each script goes into the notes marked "[AI draft]". Rework it in your own words.</p>
           </div></li>
         </ol>
-        <p class="note">Slide text and notes (an image of the slide when it has no text) go to the department AI server, which returns the script and stores nothing. Works for up to 120 slides. The button only appears on servers with AI scripts turned on.</p>
+        <p class="note">Slide text and notes go to the department AI server, which returns the script and stores nothing. Works for up to 120 slides. The button only appears on servers with AI scripts turned on.</p>
       </div>
     </section>
     <section class="doc" id="rehearsal" aria-labelledby="h-rehearsal">
@@ -688,7 +688,7 @@ footer a:hover{color:var(--fg)}
         <details><summary>Does it work on school or office Wi-Fi?</summary><p>Usually, since it uses plain HTTPS like any website. If it’s blocked, switch the phone to mobile data and it still connects. The PC and phone don’t need to share a network.</p></details>
         <details><summary>What if someone else scans the QR code?</summary><p>The remote is bound to the first phone that connects, so nobody else can join with the same code. To switch phones, choose "Show QR again" on the PC, or "Hand off to another phone" under More on your phone.</p></details>
         <details><summary>What about Keynote, Google Slides or other formats?</summary><p>Export to PDF and you’re set. Notes are read from PPTX files and notes-page PDFs only.</p></details>
-        <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser’s memory. The server sees the slide number, that slide’s note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: only when you press "Write script with AI" and agree, each slide’s text and notes (an image of the slide when it has no text) are sent to the department AI server, which returns a script and stores nothing.</p></details>
+        <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser’s memory. The server sees the slide number, that slide’s note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: only when you press "Write script with AI" and agree, each slide’s text and notes are sent to the department AI server, which returns a script and stores nothing.</p></details>
         <details><summary>What if my phone screen turns off?</summary><p>Supported browsers keep the screen awake while you present. If it does turn off, Cue reconnects and catches up with the PC.</p></details>
         <details><summary>Is it free?</summary><p>Yes, for now. The source is public, so you can also host it yourself.</p></details>
       </div>
