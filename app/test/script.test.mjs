@@ -67,3 +67,24 @@ test("apiBase: https로 올리고 /v1이 없으면 붙임", () => {
   assert.equal(apiBase(hs + "/v1/"), hs + "/v1");
   assert.equal(apiBase(hs + "/api/v2"), hs + "/api/v2");
 });
+
+test("그림(#74): 형식·크기 검사, image_url 파트로 전달, 서버가 거절하면 글자만으로 다시", async () => {
+  const img = "data:image/jpeg;base64,AAAA";
+  assert.deepEqual(checkSlides([{ n: 1, img }]), [{ n: 1, text: "", note: "", img }]);
+  assert.equal(checkSlides([{ n: 1, img: "data:image/png;base64,AAAA" }]), null);
+  assert.equal(checkSlides([{ n: 1, img: "data:image/jpeg;base64,A\"A" }]), null);
+  assert.equal(checkSlides([{ n: 1, img: img + "A".repeat(60000) }]), null);
+  const bodies = [];
+  const f = async (_u, o) => {
+    const b = JSON.parse(o.body); bodies.push(b);
+    if (Array.isArray(b.messages[1].content)) return new Response("no images", { status: 400 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '[{"n":1,"script":"a"},{"n":2,"script":"b"}]' } }] }));
+  };
+  const out = await writeScripts(env, "ko", [{ n: 1, text: "", note: "", img }, { n: 2, text: "본론", note: "" }], /** @type {any} */ (f));
+  assert.equal(out.length, 2);
+  const parts = bodies[0].messages[1].content;
+  assert.deepEqual(parts.map((p) => p.type), ["text", "image_url", "text"]);
+  assert.equal(parts[1].image_url.url, img);
+  assert.equal(typeof bodies[1].messages[1].content, "string"); // 다시 보낼 땐 그림 없이
+  await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: "", note: "", img }], async () => new Response("x", { status: 401 })));
+});

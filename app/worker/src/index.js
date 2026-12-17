@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { aiOn, checkSlides, writeScripts } from "./script.js";
+import { aiOn, checkSlides, MAX_BODY, writeScripts } from "./script.js";
 /** @import { ToRemote, ToScreen } from "../../types/msg.js" */
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -72,10 +72,10 @@ export default {
       if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
       const origin = req.headers.get("Origin");
       if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
-      if (Number(req.headers.get("Content-Length")) > 100000) return new Response("too large", { status: 413 }); // 다 읽기 전에 거름
+      if (Number(req.headers.get("Content-Length")) > MAX_BODY) return new Response("too large", { status: 413 }); // 다 읽기 전에 거름
       const raw = await req.text();
       let b = null;
-      try { if (raw.length <= 100000) b = JSON.parse(raw); } catch {}
+      try { if (raw.length <= MAX_BODY) b = JSON.parse(raw); } catch {}
       if (!b || typeof b.room !== "string" || !/^[0-9a-f]{16}$/.test(b.room) || !Number.isInteger(b.exp) || b.exp < Date.now() / 1000
         || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
       const slides = checkSlides(b.slides);
