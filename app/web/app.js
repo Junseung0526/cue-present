@@ -21,7 +21,7 @@ const err = (e, msg) => {
 };
 
 async function open(src, notes) {
-  pdf = await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise;
+  pdf = src.doc || await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise; // src.doc: PPTX 어댑터(#96)
   pptx = notes || null; aiNotes = null; ocrTxt.clear();
   tcache.clear(); grp = null; titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || ""; aiNotes = aiLoad(); aiMiss = [];
   notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
@@ -278,8 +278,12 @@ $("full").onclick = async () => {
 };
 $("file").onchange = async (e) => {
   const fs = [...e.target.files], f = fs.find((f) => /\.pdf$/i.test(f.name)), x = fs.find((f) => /\.pptx$/i.test(f.name));
-  if (!f) return err(null, tr(x ? "nopdfPptx" : "nopdf"));
+  if (!f && !x) return err(null, tr("nopdf"));
   $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
+  if (!f) { // PPTX만: 브라우저 안에서 장을 그림(#96). 렌더러는 이때만 불러옴
+    try { const b = await x.arrayBuffer(), d = await (await import("./pptx-doc.js")).openPptx(b); await open({ doc: d }, await pptxNotes(b)); if (d.lossy) { toast(tr("pptxLossy"), false, 9000); $("toast").className = "warn"; } } catch (e) { err(e, tr("pptxFail")); }
+    return;
+  }
   try { await open({ data: await f.arrayBuffer() }, x && (await pptxNotes(await x.arrayBuffer()))); } catch (e) { err(e); }
 };
 // 발표 중 바는 마우스를 움직일 때만 보이고 3초 뒤 숨김
