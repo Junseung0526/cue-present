@@ -14,7 +14,8 @@ addEventListener("error", (e) => report(e.error)); addEventListener("unhandledre
 
 /** @param {{ doc?: import("./state.js").Doc, data?: ArrayBuffer, url?: string }} src @param {import("./state.js").Notes | null} [notes] */
 async function open(src, notes) {
-  const pdf = doc.pdf = src.doc || /** @type {import("./state.js").Doc} */ (await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise); // src.doc: PPTX·이미지 어댑터(#96)
+  const old = doc.pdf, pdf = doc.pdf = src.doc || /** @type {import("./state.js").Doc} */ (await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise); // src.doc: PPTX·이미지 어댑터(#96)
+  if (old !== pdf) old?.destroy?.().catch(() => {}); // 이전 pdf.js 문서의 워커·메모리를 놓음. PPTX·이미지 어댑터는 destroy가 없어 건너뜀
   doc.pptx = notes || null;
   tcache.clear(); doc.grp = null; titles = {}; outline = null; resetRec(); $("rh").style.display = "none"; doc.fp = pdf.fingerprints?.[0] || ""; aiReset();
   doc.notePdf = $("npm").checked = !pdf.noNote && await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
@@ -77,6 +78,7 @@ async function show(/** @type {number} */ n) {
   doc.target = Math.min(Math.max(1, n), doc.pdf.numPages);
   if (doc.rendering) return; // 렌더 중 요청은 target만 갱신, 끝나면 루프가 이어서 처리
   doc.rendering = true;
+  const d = doc.pdf;
   try {
     do {
       const pdf = /** @type {import("./state.js").Doc} */ (doc.pdf), page = doc.page = doc.target, notePdf = doc.notePdf;
@@ -94,7 +96,8 @@ async function show(/** @type {number} */ n) {
       const nt = doc.pptx ? doc.pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined;
       doc.curNt = nt; doc.cur = { notes: mix(nt, page - 1), thumb: await thumbC(nextStart(page)), title: await chTitle(nextStart(page)) };
     } while (doc.page !== doc.target);
-  } catch (e) { err(e); } finally { doc.rendering = false; }
+  } catch (e) { if (d === doc.pdf) err(e); } finally { doc.rendering = false; }
+  if (d !== doc.pdf) return show(doc.target); // 그리는 사이 다른 문서를 열었으면(옛 문서는 닫혀 실패할 수 있음) 새 문서로 다시
   sendState();
   if (nextStart(doc.page) < (doc.pdf?.numPages ?? 0)) thumbC(nextStart(nextStart(doc.page))).catch(() => {}); // 다음 넘김에 쓸 미리보기를 미리 만들어 둠(#102)
 }
@@ -226,7 +229,7 @@ $("wf").onsubmit = (/** @type {Event} */ e) => {
   e.preventDefault();
   const u = deckUrl($("wu").value);
   if (!u) return err(null, tr("webHttps"));
-  deck?.stop(); doc.pdf = null; doc.pptx = doc.aiNotes = doc.grp = null; doc.notePdf = false; doc.fp = ""; resetRec();
+  deck?.stop(); doc.pdf?.destroy?.().catch(() => {}); doc.pdf = null; doc.pptx = doc.aiNotes = doc.grp = null; doc.notePdf = false; doc.fp = ""; resetRec();
   document.body.classList.add("web"); $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
   deck = webDeck(u, $("deckf"), onDeck, (k) => { if (!doc.pdf) { deck?.stop(); deck = null; document.body.classList.remove("web"); err(null, tr(k)); } });
 };
