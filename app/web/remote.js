@@ -212,7 +212,8 @@ const thumbImg = (b, src) => { if (b.querySelector("img")) return; const i = doc
 function thumbAsk() {
   clearTimeout(ttm); ttm = 0;
   const now = Date.now(), need = (p) => p <= tot && !tc.has(p) && now - (treq.get(p) || 0) > 3000, p = [...tvis].sort((a, b) => a - b).find(need);
-  if (!p) return;
+  // 응답이 빠진 장은 스크롤이 멈춰도 3초 뒤 다시 요청
+  if (!p) { if ($("ld").open && [...tvis].some((v) => v <= tot && !tc.has(v))) ttm = setTimeout(thumbAsk, 1000); return; }
   if (now - tlast < 200) return (ttm = setTimeout(thumbAsk, 200 - (now - tlast)));
   let n = 1; while (n < 8 && need(p + n)) n++;
   for (let i = 0; i < n; i++) treq.set(p + i, now);
