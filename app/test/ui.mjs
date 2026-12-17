@@ -222,7 +222,7 @@ try {
   const pick = (...f) => pc2.send("DOM.setFileInputFiles", { nodeId: input2, files: f.map((x) => join(dir, x)) });
   const dlg = (id) => `document.getElementById('${id}').open`;
   // #30 노트 확인: 장 수가 다르면(PDF 3장, PPTX 2장) 경고
-  await pick("sample.pdf", "fixtures/notes.pptx");
+  await pick("fixtures/ai3.pdf", "fixtures/notes.pptx"); // AI 대본 근거가 되게 장마다 글자 10자 이상(#95)
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 3'");
   await pc2.ev("document.getElementById('nc').click()");
   await pc2.waitFor("!document.getElementById('ndw').hidden");
@@ -269,7 +269,7 @@ try {
   assert.equal(await pc2.ev("HTMLAnchorElement.prototype.click = window.oc; window.dl"), "cue-대본.txt");
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
   // 같은 PDF를 다시 열면(노트 없이) 저장된 대본이 돌아옴
-  await pick("sample.pdf");
+  await pick("fixtures/ai3.pdf");
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 3'");
   await pc2.ev("document.getElementById('nc').click()");
   await pc2.waitFor("document.querySelectorAll('#ndl textarea').length === 3");
@@ -291,10 +291,24 @@ try {
   await pc2.waitFor("document.getElementById('ais').textContent === '3장 대본을 다시 만들었어요.' && document.getElementById('aire').hidden");
   assert.equal(await pc2.ev("window.aiReq.at(-1).slides.map((x) => x.n).join()"), "3");
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
-  await pick("fixtures/notes-page.pdf", "fixtures/notes.pptx"); // 장 수가 같으면 경고 없이 장별 노트 목록
-  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
+  // #95 글자가 거의 없는 장은 AI에 보내지 않고 비워 두고 안내. 그 장만 다시 만들면 '글자 없음'
+  await pick("fixtures/blank.pdf");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
   await pc2.ev("document.getElementById('nc').click()");
-  await pc2.waitFor("document.querySelectorAll('#ndl li').length === 2");
+  await pc2.waitFor("document.getElementById('nd').open");
+  await pc2.ev("{ const b = document.getElementById('ai'); if (document.getElementById('aiw').hidden) b.click(); b.click(); }");
+  await pc2.waitFor("document.getElementById('ais').textContent === '1장에 AI 대본을 넣었어요. 노트가 있던 장은 그대로예요. 1장은 글자를 읽지 못해 비워 뒀어요.'", 60000);
+  assert.equal(await pc2.ev("window.aiReq.at(-1).slides.map((x) => x.n).join()"), "1");
+  assert.equal(await pc2.ev("document.getElementById('aire').hidden"), true, "비운 장은 '못 만든 장 다시 만들기' 대상이 아님");
+  const nReq = await pc2.ev("window.aiReq.length");
+  await pc2.ev("document.getElementById('aio2').click()");
+  await pc2.waitFor("document.getElementById('ais').textContent.startsWith('슬라이드에 글자가 없어')", 60000);
+  assert.equal(await pc2.ev("window.aiReq.length"), nReq, "근거 없는 장만이면 요청하지 않음");
+  await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  await pick("fixtures/notes-page.pdf", "fixtures/notes.pptx"); // 장 수가 같으면 경고 없이 장별 노트 목록
+  await pc2.waitFor("document.getElementById('npm').checked && document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
+  await pc2.ev("document.getElementById('nc').click()");
+  await pc2.waitFor("document.querySelectorAll('#ndl li').length === 2 && document.getElementById('ndl').textContent.includes('First note line 1')");
   assert.equal(await pc2.ev("document.getElementById('ndw').hidden"), true);
   assert.ok((await pc2.ev(txt("ndl"))).includes("First note line 1") && (await pc2.ev(txt("nds"))).includes("2 / 2"));
   await pc2.shot("feat1-pc-notes.png");
