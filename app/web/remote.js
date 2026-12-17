@@ -278,16 +278,20 @@ const airMove = (e) => {
   if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
 };
 const airStop = () => { if (!airOn) return; airOn = 0; removeEventListener("devicemotion", airMove); clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); };
-$("air").onpointerdown = async (e) => {
+// iOS는 센서 권한을 탭(click) 안에서만 물을 수 있음. 손가락을 누르는 순간(pointerdown)은 허용 동작이 아니라 거절됨
+const DME = /** @type {any} */ (window.DeviceMotionEvent); // requestPermission은 iOS 전용이라 표준 타입에 없음
+const airLabel = (/** @type {string} */ k) => { $("air").dataset.i18n = k; $("air").textContent = tr(k); };
+let airOk = !DME?.requestPermission;
+if (!airOk) airLabel("airAsk");
+$("air").onclick = async () => {
+  if (airOk) return;
+  let ok = false; try { ok = await DME.requestPermission() === "granted"; } catch {}
+  if (ok) { airOk = true; airLabel("air"); } else { $("air").disabled = true; airLabel("airOff"); }
+};
+$("air").onpointerdown = (e) => {
+  if (!airOk) return; // 첫 탭은 권한 요청용
   e.preventDefault(); try { $("air").setPointerCapture(e.pointerId); } catch {}
-  const id = airOn = Date.now();
-  const DME = /** @type {any} */ (DeviceMotionEvent); // requestPermission은 iOS 전용이라 표준 타입에 없음
-  if (DME.requestPermission) { // iOS: 사용자 제스처 안에서만 물을 수 있음
-    let ok = false; try { ok = await DME.requestPermission() === "granted"; } catch {}
-    if (!ok) { airOn = 0; $("air").disabled = true; $("air").dataset.i18n = "airOff"; $("air").textContent = tr("airOff"); return; }
-    if (airOn !== id) return; // 묻는 사이 손을 뗌
-  }
-  ax = ay = 0; asx = asy = 0.5; alast = performance.now();
+  airOn = Date.now(); ax = ay = 0; asx = asy = 0.5; alast = performance.now();
   addEventListener("devicemotion", airMove);
 };
 for (const ev of ["pointerup", "pointercancel"]) $("air").addEventListener(ev, airStop);

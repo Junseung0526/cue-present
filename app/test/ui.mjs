@@ -392,6 +392,8 @@ try {
   await hm.shot("air-ko.png"); await hm.ev("document.getElementById('len').click()"); await sleep(200); await hm.shot("air-en.png"); await hm.ev("document.getElementById('lko').click()");
   // #69 에어 포인터: #air를 누른 채 자이로 이벤트를 보내면 점이 가운데에서 한쪽으로 움직이고, 떼면 사라짐
   assert.ok(await hm.ev("(() => { const b = document.getElementById('air'), r = b.getBoundingClientRect(); return !b.hidden && r.height >= 56 && r.width > 300 && !!b.getAttribute('aria-label'); })()"));
+  await hm.ev("document.getElementById('air').click()"); await sleep(200); // 권한을 묻는 브라우저(iOS·최신 Chrome)는 첫 탭이 권한 요청
+  assert.ok(await hm.ev("!document.getElementById('air').disabled && document.getElementById('air').dataset.i18n === 'air'"), "에어 포인터 권한 탭 뒤 라벨");
   await hm.ev("document.getElementById('air').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, bubbles: true }))");
   await sleep(50);
   // 느린 CI에서도 되도록 고정 횟수 대신 오른쪽으로 갈 때까지 자이로 이벤트를 계속 보냄(최대 약 6초)
