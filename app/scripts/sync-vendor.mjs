@@ -10,6 +10,8 @@ const MAP = [
   ["tesseract.js/dist/worker.min.js", "tesseract/worker.min.js"],
   ["tesseract.js-core/tesseract-core-simd-lstm.js", "tesseract/tesseract-core-simd-lstm.js"],
   ["tesseract.js-core/tesseract-core-simd-lstm.wasm", "tesseract/tesseract-core-simd-lstm.wasm"],
+  ["@aiden0z/pptx-renderer/dist/aiden0z-pptx-renderer.browser.es.js", "pptx-renderer.mjs"], // PPTX 단독 열기(#96), JSZip·ECharts 포함
+  ["modern-screenshot/dist/index.mjs", "modern-screenshot.mjs"],
 ];
 const check = process.argv.includes("--check");
 let bad = 0;
