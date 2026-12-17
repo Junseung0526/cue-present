@@ -16,6 +16,8 @@
     "pdfjs-dist": "6.5.438",
     "playwright": "1.66.0",
     "qrcode-generator": "1.5.2",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
     "typescript": "5.9.3",
     "wrangler": "^4"
   },

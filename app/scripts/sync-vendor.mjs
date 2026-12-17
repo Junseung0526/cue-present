@@ -5,6 +5,11 @@ const MAP = [
   ["pdfjs-dist/build/pdf.worker.min.mjs", "pdf.worker.min.mjs"],
   ["jszip/dist/jszip.min.js", "jszip.min.js"],
   ["qrcode-generator/qrcode.js", "qrcode.js"],
+  // 브라우저 안 OCR(#95). AI 대본에서 글자 없는 장이 있을 때만 불러옴. 한국어·영어 traineddata(tessdata_fast)는 npm에 없어 tesseract/에 직접 둠
+  ["tesseract.js/dist/tesseract.esm.min.js", "tesseract/tesseract.esm.min.js"],
+  ["tesseract.js/dist/worker.min.js", "tesseract/worker.min.js"],
+  ["tesseract.js-core/tesseract-core-simd-lstm.js", "tesseract/tesseract-core-simd-lstm.js"],
+  ["tesseract.js-core/tesseract-core-simd-lstm.wasm", "tesseract/tesseract-core-simd-lstm.wasm"],
 ];
 const check = process.argv.includes("--check");
 let bad = 0;
