@@ -68,9 +68,8 @@ const OCR = new URL("vendor/tesseract/", location.href).href, OCR_W = 1280;
 let aiPhase = "";
 async function ocrPages(/** @type {number[]} */ ns, /** @type {(a: number, b: number) => void} */ step) {
   if (!ocrW) {
-    // @ts-ignore 타입 없는 vendor 번들
     ocrW = import("./vendor/tesseract/tesseract.esm.min.js").then(({ default: T }) => T.createWorker(["kor", "eng"], 1, { workerPath: OCR + "worker.min.js", corePath: OCR + "tesseract-core-simd-lstm.js", langPath: OCR, workerBlobURL: false }));
-    ocrW.catch(() => (ocrW = null)); // 받기 실패면 다음에 다시
+    ocrW.catch(() => { ocrW = null; }); // 받기 실패면 다음에 다시
   }
   const w = await ocrW, d = doc.pdf;
   for (let k = 0; k < ns.length; k++) {
