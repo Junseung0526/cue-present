@@ -2,6 +2,7 @@
 /** @import { AiStatus, FromScreen, ToScreen } from "../types/msg.js" */
 import * as pdfjs from "./vendor/pdf.min.mjs";
 import { groups, isNotePdf, ocrClean, pdfNotes, pptxNotes, render, thumb } from "./notes.js";
+import { deckUrl, webDeck } from "./web-deck.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 /** @type {(id: string) => any} */ // 요소 종류가 제각각이라 any
 const $ = (id) => document.getElementById(id);
@@ -79,6 +80,7 @@ async function chTitle(n) {
   return titles[n];
 }
 async function show(n) {
+  if (deck) return deck.go(n); // 웹 슬라이드(#97): 장이 바뀌면 onDeck이 받음
   if (!pdf) return;
   target = Math.min(Math.max(1, n), pdf.numPages);
   if (rendering) return; // 렌더 중 요청은 target만 갱신, 끝나면 루프가 이어서 처리
@@ -142,7 +144,7 @@ function onPtr(m) {
   const d = $("ptr"), sp = $("spot"); clearTimeout(ptrT);
   const s = m.s === "spot" || m.s === "trail" ? m.s : "dot";
   if (black || typeof m.x !== "number" || typeof m.y !== "number") { d.style.display = sp.style.display = "none"; lift = true; if (black) trail.length = 0; return; }
-  const r = $("c").getBoundingClientRect(), x = r.left + m.x * r.width, y = r.top + m.y * r.height;
+  const r = $(deck ? "deckf" : "c").getBoundingClientRect(), x = r.left + m.x * r.width, y = r.top + m.y * r.height;
   if (s !== "dot") d.style.display = "none";
   if (s !== "spot") sp.style.display = "none";
   if (s === "dot") {
@@ -317,6 +319,27 @@ if (demo) (async () => { // 같은 출처 정적 샘플 PDF와 PPTX 노트를 �
   } catch (e) { err(e); }
 })();
 else if (q && new URL(q, location.href).origin === location.origin) open({ url: q }).catch((e) => err(e));
+
+// 웹 슬라이드 주소로 열기(#97). pdf 자리엔 장 수만 든 객체를 둬 시간 기록·리허설·폰 state를 그대로 씀
+/** @type {ReturnType<typeof webDeck> | null} */ let deck = null;
+const onDeck = (/** @type {import("./web-deck.js").DeckState} */ s) => {
+  const first = !pdf; pdf = { numPages: s.total }; target = page = s.page;
+  if (page !== cp) lap(page);
+  curNt = s.notes; cur = { notes: s.notes };
+  $("info").textContent = `${page} / ${s.total}`;
+  if (first) { $("msg").style.display = "none"; document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke(); makeRoom(); }
+  sendState();
+};
+$("wf").onsubmit = (e) => {
+  e.preventDefault();
+  const u = deckUrl($("wu").value);
+  if (!u) return err(null, tr("webHttps"));
+  deck?.stop(); pdf = null; pptx = aiNotes = grp = null; notePdf = false; fp = ""; t0 = 0; rec = {}; cp = 1; rh = null;
+  document.body.classList.add("web"); $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
+  deck = webDeck(u, $("deckf"), onDeck, (k) => { if (!pdf) { deck?.stop(); deck = null; document.body.classList.remove("web"); err(null, tr(k)); } });
+};
+$("embc").textContent = `<script src="${location.origin}/embed.js"></script>`;
+$("embcp").onclick = async () => { const b = $("embcp"); try { await navigator.clipboard.writeText($("embc").textContent); b.textContent = tr("copied"); } catch { b.textContent = tr("copyFail"); } setTimeout(() => (b.textContent = tr("embCopy")), 2000); };
 
 // 장별 시간 기록: 시작(폰 연결·리허설 시작) 뒤 장이 바뀔 때마다 이전 장에 시간을 더함
 const mmss = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.round(s % 60)).padStart(2, "0");

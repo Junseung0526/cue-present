@@ -162,6 +162,17 @@
   #trail{position:fixed;left:0;top:0;display:none;z-index:1;pointer-events:none} /* 잔상(#68) */
   #rh{position:fixed;left:var(--sp-4);bottom:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font:var(--fs-sm) var(--mono);display:none}
   #rh.over{color:var(--bad);border-color:var(--bad)}
+  /* 웹 슬라이드(#97): 덱 iframe은 눌러도 포커스를 못 가져가게(키보드·클리커는 Cue가 받음) */
+  #wf{margin:var(--sp-5) 0 0}
+  #wf label{display:block;font-weight:600;margin-bottom:var(--sp-2)}
+  #wf .in{display:flex;gap:var(--sp-2)}
+  #wu{flex:1;min-width:0;min-height:40px;font:var(--fs-md) var(--font);color:var(--fg);background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--r-md);padding:0 var(--sp-3)}
+  #wu:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+  #embw{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;margin:var(--sp-2) 0 0}
+  #embc{font:var(--fs-xs) var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--sp-1) var(--sp-2);overflow-wrap:anywhere}
+  #deckf{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;pointer-events:none;display:none}
+  body.web.has-pdf #deckf{display:block}
+  body.web canvas#c,body.web #bar label,body.web #nc{display:none}
 </style>
 <div id="bar">
   <span class="brand"><img src="assets/logo.svg" alt="" width="24" height="24">Cue</span>
@@ -187,13 +198,19 @@
     <span class="btn" data-i18n="dropBtn">파일 고르기</span>
   </label>
   <p id="msg" role="alert"></p>
+  <form id="wf"><label for="wu" data-i18n="webT">웹 슬라이드 주소로 열기</label>
+    <div class="in"><input id="wu" type="url" inputmode="url" autocomplete="url" placeholder="https://" spellcheck="false" required><button class="primary" data-i18n="webGo">열기</button></div>
+    <p class="priv" data-i18n="webSub">reveal.js·Marp·Slidev로 만든 슬라이드는 알아서 알아봐요. 주소와 페이지는 이 브라우저가 직접 불러오고 Cue 서버는 거치지 않아요.</p>
+    <p class="priv" data-i18n="embT">그 밖의 슬라이드는 HTML에 이 한 줄을 넣어 주세요</p>
+    <div id="embw"><code id="embc"></code><button type="button" id="embcp" data-i18n="embCopy">스크립트 복사</button></div>
+  </form>
   <p class="priv"><span data-i18n="noPdfQ">PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기.</span> <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="how" data-i18n-href="guideHow">프로그램별 방법</a></p>
   <p class="priv"><a href="?demo=1" id="demo" data-i18n="demo">샘플로 해 보기</a> <span data-i18n="demoNote">(PDF 없이 흐름만 체험) · 처음이세요?</span> <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="quick" data-i18n-href="guideHow">1분 사용법</a></p>
   <p class="priv"><span data-i18n="local">파일은 이 PC 밖으로 나가지 않습니다.</span> <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="howLocal">어떻게?</a></p>
   <p class="priv"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener" data-i18n="privacy">개인정보처리방침</a><span data-i18n="kr"></span> · <a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener" data-i18n="terms">이용약관</a><span data-i18n="kr"></span></p>
   <p class="priv"><button class="link" id="lang" data-i18n="otherLang">English</button></p>
 </div></main>
-<canvas id="c"></canvas><div id="black"></div>
+<canvas id="c"></canvas><iframe id="deckf" title="웹 슬라이드" tabindex="-1" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe><div id="black"></div>
 <div id="qr">
   <span class="step">02</span>
   <h2 id="qrt" data-i18n="qrt" data-i18n-js>폰으로 찍기</h2>
