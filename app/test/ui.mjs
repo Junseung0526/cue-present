@@ -315,6 +315,18 @@ try {
   await pc2.waitFor("document.getElementById('ais').textContent === '2장 대본을 다시 만들었어요.'", 60000);
   assert.deepEqual(await pc2.ev("window.aiReq.at(-1).slides"), [{ n: 2, text: "Sorting rules inside a shape", note: "" }]);
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  // #95 PDF만 있고 글자가 그림 속에만 있으면 브라우저 안 OCR(자체 호스팅 Tesseract.js)로 읽어 보냄. 진행률은 '글자 읽는 중 a/b'
+  await pc2.ev("document.getElementById('info').textContent = ''"); // 앞 PDF도 2장이라 새 PDF가 열릴 때까지
+  await pick("fixtures/ocr.pdf");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block' && !document.getElementById('npm').checked");
+  await pc2.ev("document.getElementById('nc').click()");
+  await pc2.waitFor("document.getElementById('nd').open");
+  await pc2.ev("{ window.seen = new Set(); const s = document.getElementById('ais'); new MutationObserver(() => window.seen.add(s.textContent.replace(/ \\(.*$/, ''))).observe(s, { childList: true, characterData: true, subtree: true }); const b = document.getElementById('ai'); if (document.getElementById('aiw').hidden) b.click(); b.click(); }");
+  await pc2.waitFor("document.getElementById('ais').textContent.startsWith('2장에 AI 대본을 넣었어요.')", 180000); // CI 러너에서 OCR 엔진(약 6MB)을 처음 받는 시간 포함
+  assert.ok(await pc2.ev("window.seen.has('글자 읽는 중 1/2') && window.seen.has('글자 읽는 중 2/2')"), "OCR 진행률 " + (await pc2.ev("JSON.stringify([...window.seen])")));
+  const ocrSent = await pc2.ev("window.aiReq.at(-1).slides.map((x) => x.text)");
+  assert.ok(ocrSent[0].includes("분리수거") && ocrSent[1].includes("Sorting"), "OCR 글자 " + ocrSent.map((t) => t.length).join()); // 내용 대신 길이만 남김
+  await pc2.ev("document.querySelector('#nd [data-close]').click()");
   await pick("fixtures/notes-page.pdf", "fixtures/notes.pptx"); // 장 수가 같으면 경고 없이 장별 노트 목록
   await pc2.waitFor("document.getElementById('npm').checked && document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
   await pc2.ev("document.getElementById('nc').click()");
