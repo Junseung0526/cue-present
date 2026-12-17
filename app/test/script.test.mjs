@@ -68,33 +68,14 @@ test("apiBase: https로 올리고 /v1이 없으면 붙임", () => {
   assert.equal(apiBase(hs + "/api/v2"), hs + "/api/v2");
 });
 
-test("그림(#74): 형식·크기 검사, image_url 파트로 전달, 서버가 거절하면 글자만으로 다시", async () => {
-  const img = "data:image/jpeg;base64,AAAA";
-  assert.deepEqual(checkSlides([{ n: 1, img }]), [{ n: 1, text: "", note: "", img }]);
-  assert.equal(checkSlides([{ n: 1, img: "data:image/png;base64,AAAA" }]), null);
-  assert.equal(checkSlides([{ n: 1, img: "data:image/jpeg;base64,A\"A" }]), null);
-  assert.equal(checkSlides([{ n: 1, img: img + "A".repeat(60000) }]), null);
-  const bodies = [];
-  const f = async (_u, o) => {
-    const b = JSON.parse(o.body); bodies.push(b);
-    if (Array.isArray(b.messages[1].content)) return new Response("no images", { status: 400 });
-    return new Response(JSON.stringify({ choices: [{ message: { content: '[{"n":1,"script":"a"},{"n":2,"script":"b"}]' } }] }));
-  };
-  const out = await writeScripts(env, "ko", [{ n: 1, text: "", note: "", img }, { n: 2, text: "본론", note: "" }], /** @type {any} */ (f));
-  assert.deepEqual(out, [{ n: 2, script: "b" }]); // 그림이 거절되면 글자 없는 1장은 빼고 다시(지어낸 대본 방지)
-  const parts = bodies[0].messages[1].content;
-  assert.deepEqual(parts.map((p) => p.type), ["text", "text", "image_url", "text", "text"]); // 앞에 개요, 끝에 형식 지시
-  assert.equal(parts[2].image_url.url, img);
-  assert.equal(typeof bodies[1].messages[1].content, "string"); // 다시 보낼 땐 그림 없이
-  await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: "", note: "", img }], async () => new Response("x", { status: 401 })));
+test("그림은 받지 않음(#95): 예전 화면이 보낸 img는 버리고 글자만으로", () => {
+  assert.deepEqual(checkSlides([{ n: 1, text: "본론", img: "data:image/jpeg;base64,AAAA" }]), [{ n: 1, text: "본론", note: "" }]);
 });
 
 test("글자·노트가 모두 빈 장만 있으면 학과 서버를 부르지 않고 no text(#74)", async () => {
   let calls = 0;
   await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: " ", note: "" }], async () => { calls++; return new Response("{}"); }), /no text/);
   assert.equal(calls, 0);
-  await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: "", note: "", img: "data:image/jpeg;base64,AAAA" }], async () => { calls++; return new Response("x", { status: 400 }); }), /no text/);
-  assert.equal(calls, 1);
 });
 
 // #82: 묶음마다 개요·첫끝 안내를 넣어 흐름 유지, 장 하나 다시 쓰기
