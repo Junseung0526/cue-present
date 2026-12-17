@@ -373,7 +373,7 @@ try {
   await hm.waitFor("document.querySelectorAll('#grid img').length > 0");
   // CI 러너가 느려 썸네일 120장이 늦게 올 때가 있어(간헐 실패) 끝까지 내린 뒤에도 최대 약 40초 더 기다림
   for (let i = 0; i < 160 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.getElementById('ld'); l.scrollTop += l.clientHeight / 2; })()"); await sleep(250); }
-  await hm.waitFor("!!document.querySelector('#grid button:last-child img')", 30000);
+  await hm.waitFor("!!document.querySelector('#grid button:last-child img')", 30000).catch(async (e) => { console.error("thumbs diag", await hm.ev("JSON.stringify({ imgs: document.querySelectorAll('#grid img').length, missing: [...document.querySelectorAll('#grid button')].filter((b) => !b.querySelector('img')).map((b) => +b.dataset.n).slice(0, 40), treq: window.treq, open: document.getElementById('ld').open, top: document.getElementById('ld').scrollTop, sh: document.getElementById('ld').scrollHeight, cs: document.getElementById('cs').textContent })")); throw e; });
   assert.ok((await hm.ev("window.treq")) <= 15, "썸네일 요청 묶음 수 " + (await hm.ev("window.treq")));
   // #35 레이저 포인터: 폰 미리보기 가운데를 누르면 PC 캔버스 가운데에 점, 떼면 사라짐
   await hm.ev("document.getElementById('len').click()"); // 폰 언어 전환: 버튼·상태 문구가 바뀌고 되돌림
