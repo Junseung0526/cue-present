@@ -488,6 +488,9 @@ test("ai. AI 대본: 테스트 환경은 설정이 없어 GET 404·POST 503, 토
   assert.equal(await post({ exp: r.exp + 1 }), 401);
   assert.equal(await post({ slides: [] }), 400);
   assert.equal(await post({ slides: [{ n: 1, text: "x".repeat(2001) }] }), 400);
+  assert.equal(await post({ total: 0 }), 400); // #82: total·ctx 검사
+  assert.equal(await post({ ctx: [{ n: 2, text: "x".repeat(301) }] }), 400);
+  assert.equal(await post({ total: 3, ctx: [{ n: 2, text: "다음" }] }), 503);
   assert.equal(await post({}, { Origin: "https://evil.example" }), 403);
 });
 

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { aiOn, checkSlides, MAX_BODY, writeScripts } from "./script.js";
+import { aiOn, checkOpts, checkSlides, MAX_BODY, writeScripts } from "./script.js";
 /** @import { ToRemote, ToScreen } from "../../types/msg.js" */
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -78,15 +78,15 @@ export default {
       try { if (raw.length <= MAX_BODY) b = JSON.parse(raw); } catch {}
       if (!b || typeof b.room !== "string" || !/^[0-9a-f]{16}$/.test(b.room) || !Number.isInteger(b.exp) || b.exp < Date.now() / 1000
         || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
-      const slides = checkSlides(b.slides);
-      if (!slides) return new Response("bad slides", { status: 400 });
+      const slides = checkSlides(b.slides), opts = slides && checkOpts(b.total, b.ctx, slides);
+      if (!slides || !opts) return new Response("bad slides", { status: 400 });
       if (!aiOn(env)) return new Response("ai not configured", { status: 503 });
       const ip = req.headers.get("CF-Connecting-IP") || "local"; // IP당 1분 3회. 한도 키로만 쓰고 기록하지 않음
       if (!(await env.AI_LIMIT.limit({ key: ip })).success) return new Response("too many", { status: 429 });
-      // 방(screen 토큰)은 누구나 만들 수 있어 IP 제한만으론 여러 IP로 돌리면 뚫림: 방당 3회, 전체 하루 AI_DAILY회(기본 200)로 학과 서버 비용 상한
-      if (!(await codes(env).aiTake(b.room, b.exp, 3, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
+      // 방(screen 토큰)은 누구나 만들 수 있어 IP 제한만으론 여러 IP로 돌리면 뚫림: 방당 12회(장 하나 다시 쓰기 포함, #82), 전체 하루 AI_DAILY회(기본 200)로 학과 서버 비용 상한
+      if (!(await codes(env).aiTake(b.room, b.exp, 12, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
       try {
-        const scripts = await writeScripts(env, b.lang, slides);
+        const scripts = await writeScripts(env, b.lang, slides, fetch, opts);
         track(env, "ai_ok", 0);
         return Response.json({ scripts });
       } catch (e) {

@@ -1,7 +1,7 @@
 // AI 대본 모듈 단위 테스트: 업스트림은 가짜 fetch로 흉내(실제 학과 서버 주소·키는 쓰지 않음)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aiOn, apiBase, checkSlides, parseScripts, writeScripts } from "../worker/src/script.js";
+import { aiOn, apiBase, checkOpts, checkSlides, parseScripts, writeScripts } from "../worker/src/script.js";
 
 const FAKE_URL = "https://ai.example/v1/"; // 가짜 주소(비밀값 검사가 설정값 직접 대입을 막아서 변수로 둠)
 const env = { AI_LIMIT: {}, AI_BASE_URL: FAKE_URL, AI_KEY: "k", AI_MODEL: "m" };
@@ -83,8 +83,8 @@ test("그림(#74): 형식·크기 검사, image_url 파트로 전달, 서버가 
   const out = await writeScripts(env, "ko", [{ n: 1, text: "", note: "", img }, { n: 2, text: "본론", note: "" }], /** @type {any} */ (f));
   assert.deepEqual(out, [{ n: 2, script: "b" }]); // 그림이 거절되면 글자 없는 1장은 빼고 다시(지어낸 대본 방지)
   const parts = bodies[0].messages[1].content;
-  assert.deepEqual(parts.map((p) => p.type), ["text", "image_url", "text", "text"]); // 끝에 형식 지시
-  assert.equal(parts[1].image_url.url, img);
+  assert.deepEqual(parts.map((p) => p.type), ["text", "text", "image_url", "text", "text"]); // 앞에 개요, 끝에 형식 지시
+  assert.equal(parts[2].image_url.url, img);
   assert.equal(typeof bodies[1].messages[1].content, "string"); // 다시 보낼 땐 그림 없이
   await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: "", note: "", img }], async () => new Response("x", { status: 401 })));
 });
@@ -95,4 +95,50 @@ test("글자·노트가 모두 빈 장만 있으면 학과 서버를 부르지 �
   assert.equal(calls, 0);
   await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: "", note: "", img: "data:image/jpeg;base64,AAAA" }], async () => { calls++; return new Response("x", { status: 400 }); }), /no text/);
   assert.equal(calls, 1);
+});
+
+// #82: 묶음마다 개요·첫끝 안내를 넣어 흐름 유지, 장 하나 다시 쓰기
+const echo = (bodies) => async (_u, o) => {
+  const c = JSON.parse(o.body).messages[1].content; bodies.push(c);
+  const ns = [...c.matchAll(/^\[(\d+)\]/gm)].map((m) => Number(m[1]));
+  return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(ns.map((n) => ({ n, script: "s" + n }))) } }] }));
+};
+
+test("개요: 모든 묶음에 전체 장 번호가 든 개요(3000자 안), 첫·끝 장 안내, 묶음 첫 장의 앞 장", async () => {
+  const bodies = [], deck = Array.from({ length: 60 }, (_, i) => ({ n: i + 1, text: `내용${i + 1} ` + "가".repeat(100), note: "" }));
+  assert.equal((await writeScripts(env, "ko", deck, /** @type {any} */ (echo(bodies)))).length, 60);
+  assert.equal(bodies.length, 6);
+  for (const [i, c] of bodies.entries()) {
+    const outline = c.slice(c.indexOf("개요"), c.indexOf("---"));
+    assert.ok(outline.length < 3100);
+    for (let n = 1; n <= 60; n++) assert.match(outline, new RegExp(`^${n}\\. 내용${n} `, "m"));
+    assert.match(c, /발표는 모두 60장/);
+    assert.match(c, i === 0 ? /1장은 발표의 첫 장/ : /첫 장이 없으니 인사하지 않는다/);
+    assert.match(c, i === 5 ? /60장은 발표의 마지막 장/ : /마지막 장이 없으니/);
+    if (i) assert.match(c, new RegExp(`앞 장 ${i * 10}\\(참고용\\): 내용${i * 10} `));
+  }
+  const en = [];
+  await writeScripts(env, "en", deck.slice(0, 2), /** @type {any} */ (echo(en)), { total: 5, ctx: [] });
+  assert.match(en[0], /5 slides in total/); assert.match(en[0], /Slide 1 is the opening/); assert.match(en[0], /None of these is the final slide/);
+});
+
+test("checkOpts: total·ctx 검사", () => {
+  const one = [{ n: 5, text: "a", note: "" }];
+  assert.deepEqual(checkOpts(undefined, undefined, one), { total: 5, ctx: [] });
+  assert.deepEqual(checkOpts(undefined, [{ n: 6, text: "b" }], one), { total: 6, ctx: [{ n: 6, text: "b" }] });
+  assert.deepEqual(checkOpts(30, [{ n: 4, text: "b", x: 1 }], one), { total: 30, ctx: [{ n: 4, text: "b" }] });
+  for (const [t, c] of [[0, undefined], [1001, undefined], [4, undefined], ["30", undefined], [1.5, undefined],
+    [30, "x"], [30, [{ n: 5, text: "중복" }]], [30, [{ n: 4, text: "x".repeat(301) }]], [30, [{ n: 4 }]], [30, [null]],
+    [30, Array.from({ length: 5 }, (_, i) => ({ n: i + 10, text: "" }))], [30, [{ n: 4, text: "a" }, { n: 4, text: "b" }]]])
+    assert.equal(checkOpts(t, c, one), null, JSON.stringify([t, c]));
+});
+
+test("장 하나 다시 쓰기: ctx는 참고만, 대본은 요청한 장만", async () => {
+  const bodies = [], ctx = [{ n: 6, text: "다음 장" }, { n: 4, text: "앞 장 내용" }];
+  const out = await writeScripts(env, "ko", [{ n: 5, text: "이번 장", note: "" }], /** @type {any} */ (echo(bodies)), { total: 20, ctx });
+  assert.deepEqual(out, [{ n: 5, script: "s5" }]);
+  assert.equal(bodies.length, 1);
+  assert.match(bodies[0], /^4\. 앞 장 내용$/m); assert.match(bodies[0], /^6\. 다음 장$/m);
+  assert.match(bodies[0], /대본을 쓸 장: 5\./); assert.match(bodies[0], /앞 장 4\(참고용\): 앞 장 내용/);
+  assert.match(bodies[0], /첫 장이 없으니/); assert.match(bodies[0], /마지막 장이 없으니/);
 });
