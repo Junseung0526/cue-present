@@ -98,7 +98,7 @@
 </tr>
 <tr>
 <td>AI 대본은 누를 때만 보낸다</td>
-<td>&quot;AI로 대본 만들기&quot;를 누르고 전송 안내에 동의할 때만 PC가 각 장의 슬라이드 글자·노트를 <code>POST /script</code>로 보낸다. 슬라이드 그림은 보내지 않는다. 글자(노트 포함)가 10자 미만인 장은 보내지 않고 대본을 비워 둔다. screen 토큰과 같은 출처가 있어야 하고, 60장·장당 2,000자·합계 30,000자 한도, IP당 1분 10회, 방당 12회로 제한한다. 서버는 학과 AI 서버(OpenAI 호환 API)로 넘기기만 하고 입력·대본을 저장하거나 로그에 남기지 않는다(성공·실패 횟수만 익명 집계). 학과 서버 주소(<code>AI_BASE_URL</code>)와 키(<code>AI_KEY</code>)는 secret이라 저장소에 없다. 요청엔 덱 전체 장 수(<code>total</code>)와 흐름 참고 장(<code>ctx</code>, 최대 4장·장당 300자)이 붙을 수 있다. 돌려받은 대본은 PC 브라우저 localStorage(<code>cue-ai-&lt;파일 지문&gt;</code>)에만 저장하고, 노트 확인 창의 &quot;AI 대본 지우기&quot;로 지운다</td>
+<td>&quot;AI로 대본 만들기&quot;를 누르고 전송 안내에 동의할 때만 PC가 각 장의 슬라이드 글자·노트를 <code>POST /script</code>로 보낸다. 슬라이드 그림은 보내지 않는다. PDF만 있고 글자가 부족한 장은 브라우저 안에서 OCR(자체 호스팅한 Tesseract.js, <code>vendor/tesseract/</code>, 이 경우에만 불러옴)로 읽은 글자를 쓰고, 그래도 글자(노트 포함)가 10자 미만인 장은 보내지 않고 대본을 비워 둔다. OCR 결과는 로그에 남기지 않는다. screen 토큰과 같은 출처가 있어야 하고, 60장·장당 2,000자·합계 30,000자 한도, IP당 1분 10회, 방당 12회로 제한한다. 서버는 학과 AI 서버(OpenAI 호환 API)로 넘기기만 하고 입력·대본을 저장하거나 로그에 남기지 않는다(성공·실패 횟수만 익명 집계). 학과 서버 주소(<code>AI_BASE_URL</code>)와 키(<code>AI_KEY</code>)는 secret이라 저장소에 없다. 요청엔 덱 전체 장 수(<code>total</code>)와 흐름 참고 장(<code>ctx</code>, 최대 4장·장당 300자)이 붙을 수 있다. 돌려받은 대본은 PC 브라우저 localStorage(<code>cue-ai-&lt;파일 지문&gt;</code>)에만 저장하고, 노트 확인 창의 &quot;AI 대본 지우기&quot;로 지운다</td>
 </tr>
 <tr>
 <td>비밀값은 저장소에 없다</td>
