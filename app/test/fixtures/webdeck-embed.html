@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>연결 스크립트 덱(#97)</title>
+<!-- ui.mjs가 https://deck.test/embed.html 로 내보내며 __BASE__를 Cue 주소로 바꿈. 방향키로 #번호를 바꾸는 직접 만든 덱 -->
+<section><h1>E1</h1><aside class="notes">embed note 1</aside></section>
+<section><h1>E2</h1><aside class="notes">embed note 2</aside></section>
+<script>
+addEventListener("keydown", (e) => { const n = +(location.hash.slice(1) || 1); if (e.key === "ArrowRight" && n < 2) location.hash = n + 1; if (e.key === "ArrowLeft" && n > 1) location.hash = n - 1; });
+</script>
+<script src="__BASE__/embed.js"></script>

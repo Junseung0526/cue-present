@@ -1,6 +1,6 @@
 // PC↔폰 UI 흐름 (크롬 헤드리스 CDP). wrangler dev 필요: BASE=http://127.0.0.1:8799 node test/ui.mjs
 import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import assert from "node:assert/strict";
@@ -9,17 +9,17 @@ const BASE = process.env.BASE || "http://127.0.0.1:8799";
 const dir = dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = spawn(process.env.CHROME || (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome"),
-  ["--headless=new", "--accept-lang=ko", "--remote-debugging-port=9334", "--user-data-dir=" + join(dir, ".chrome-profile-ui"),
+  ["--headless=new", "--accept-lang=ko", "--disable-features=LocalNetworkAccessChecks", /* #97: https 흉내 덱이 http://127.0.0.1의 embed.js를 불러오게 */ "--remote-debugging-port=9334", "--user-data-dir=" + join(dir, ".chrome-profile-ui"),
     "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
 const done = (code) => { chrome.kill(); process.exit(code); };
 const csp = []; // CSP 위반 콘솔 메시지
 const errs = []; // 페이지 예외
 const SHOT = process.env.SHOT; // 지정하면 화면 캡처를 이 폴더에 저장
-async function conn(wsUrl) {
+async function conn(wsUrl, on) {
   const ws = new WebSocket(wsUrl), pend = new Map(); let id = 0;
   await new Promise((r) => (ws.onopen = r));
   ws.onmessage = (e) => {
-    const m = JSON.parse(e.data); pend.get(m.id)?.(m);
+    const m = JSON.parse(e.data); pend.get(m.id)?.(m); on?.(m);
     const txt = m.method === "Log.entryAdded" ? m.params.entry.text : m.method === "Runtime.consoleAPICalled" ? m.params.args.map((a) => a.value).join(" ") : "";
     if (txt.includes("Content Security Policy")) csp.push(txt);
     if (m.method === "Runtime.exceptionThrown") errs.push(JSON.stringify(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
@@ -626,6 +626,51 @@ try {
   await pc4.ev("for (let i = 0; i < 40; i++) dispatchEvent(new Event('resize'))");
   await sleep(1500);
   assert.ok([1, 2].includes(await pc4.ev("window.st")), "resize state 수 " + (await pc4.ev("window.st")));
+  // #97 웹 슬라이드 주소: https://deck.test 를 CDP로 흉내(CORS 허용, GitHub Pages처럼). reveal 흉내 덱 → 폰으로 넘기기 → 연결 스크립트 덱
+  const decks = { "/reveal.html": readFileSync(join(dir, "fixtures/webdeck-reveal.html"), "utf8"), "/embed.html": readFileSync(join(dir, "fixtures/webdeck-embed.html"), "utf8").replaceAll("__BASE__", BASE), "/plain.html": "<!doctype html><p>slides?</p>" };
+  const wdUrl = await tab("about:blank");
+  const wd = { ...(await conn(wdUrl, (m) => {
+    if (m.method !== "Fetch.requestPaused") return;
+    const body = decks[new URL(m.params.request.url).pathname];
+    wd.send("Fetch.fulfillRequest", { requestId: m.params.requestId, responseCode: body ? 200 : 404, responseHeaders: [{ name: "Content-Type", value: "text/html; charset=utf-8" }, { name: "Access-Control-Allow-Origin", value: "*" }], body: Buffer.from(body || "").toString("base64") });
+  })), wsUrl: wdUrl };
+  await wd.send("Fetch.enable", { patterns: [{ urlPattern: "https://deck.test/*" }] });
+  await wd.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await wd.send("Page.enable"); await wd.send("Page.navigate", { url: BASE + "/index.html" });
+  await wd.waitFor("!!document.getElementById('wf')?.onsubmit && document.getElementById('embc').textContent.includes('/embed.js')");
+  const openDeck = (u) => wd.ev(`document.getElementById('wu').value = ${JSON.stringify(u)}; document.getElementById('wf').requestSubmit()`);
+  await openDeck("http://deck.test/reveal.html"); // https만
+  await wd.waitFor("document.getElementById('msg').textContent === tr('webHttps')");
+  await openDeck("https://deck.test/plain.html"); // 알아보지 못하면 10초 뒤 안내
+  await wd.waitFor("document.getElementById('msg').textContent === tr('webFail') && !document.body.classList.contains('has-pdf')", 15000);
+  await openDeck("https://deck.test/reveal.html");
+  await wd.waitFor("document.getElementById('info').textContent === '1 / 3' && document.getElementById('qr').style.display === 'block'");
+  assert.ok(await wd.ev("(() => { const f = document.getElementById('deckf'); return f.sandbox.value === 'allow-scripts allow-same-origin' && getComputedStyle(f).pointerEvents === 'none' && f.tabIndex === -1 && f.getBoundingClientRect().width === innerWidth; })()"));
+  const wph = await phone(await wd.ev("document.getElementById('copy').dataset.url"));
+  await wph.waitFor("document.getElementById('st').textContent === '1 / 3' && document.getElementById('notes').textContent === 'reveal note 1' && document.getElementById('thumb').hidden");
+  await wph.ev("document.getElementById('next').click()");
+  await wd.waitFor("document.getElementById('info').textContent === '2 / 3'");
+  await wph.waitFor("document.getElementById('st').textContent === '2 / 3' && document.getElementById('notes').textContent === 'reveal note 2'");
+  const deckHash = async () => { // 덱 프레임(다른 출처 iframe 타깃)에 직접 붙어 실제로 넘어갔는지 확인
+    const t = (await (await fetch("http://127.0.0.1:9334/json/list")).json()).find((x) => x.url.startsWith("https://deck.test/"));
+    const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
+    return new Promise((r) => { ws.onmessage = (e) => { ws.close(); r(JSON.parse(e.data).result.result.value); }; ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: "location.hash", returnByValue: true } })); });
+  };
+  assert.equal(await deckHash(), "#/1");
+  await wd.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown' }))"); // 클리커
+  await wph.waitFor("document.getElementById('st').textContent === '3 / 3' && document.getElementById('end').textContent === '마지막 장'");
+  assert.notEqual(await wd.ev("document.activeElement.id"), "deckf");
+  // 같은 탭에서 다시 열면 같은 방: 연결 스크립트 덱으로 바꿔도 폰이 이어짐
+  await wd.send("Page.reload");
+  await wd.waitFor("!!document.getElementById('wf')?.onsubmit && !document.body.classList.contains('has-pdf')");
+  await openDeck("https://deck.test/embed.html");
+  await wph.waitFor("document.getElementById('st').textContent === '1 / 2' && document.getElementById('notes').textContent === 'embed note 1' && document.getElementById('cs').textContent === '연결됨'");
+  await wph.ev("document.getElementById('next').click()");
+  await wd.waitFor("document.getElementById('info').textContent === '2 / 2'");
+  await wph.waitFor("document.getElementById('notes').textContent === 'embed note 2'");
+  await wph.ev("document.getElementById('prev').click()");
+  await wph.waitFor("document.getElementById('st').textContent === '1 / 2'");
+  await closeTab(wph); await closeTab(wd);
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
   console.log("ui OK");

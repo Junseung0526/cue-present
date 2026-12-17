@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>reveal 흉내(#97)</title>
+<!-- ui.mjs가 https://deck.test/reveal.html 로 내보냄. reveal.js 구조(.reveal .slides > section)와 postMessage API의 slide만 흉내 -->
+<div class="reveal"><div class="slides">
+<section><h1>R1</h1><aside class="notes">reveal note 1</aside></section>
+<section><h1>R2</h1><aside class="notes">reveal note 2</aside></section>
+<section><h1>R3</h1></section>
+</div></div>
+<script>
+addEventListener("message", (e) => { try { const m = JSON.parse(e.data); if (m.method === "slide") location.hash = "#/" + m.args[0]; } catch {} });
+</script>
