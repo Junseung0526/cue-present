@@ -284,9 +284,10 @@ for (const ev of ["dragover", "dragleave", "drop"]) $("drop").addEventListener(e
 addEventListener("keydown", (e) => {
   if (!pdf || document.querySelector("dialog[open]")) return;
   if (e.key === "Escape" && $("qr").style.display === "block") $("qrclose").click();
-  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(target + 1); }
-  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(target - 1); }
-  else if (e.code === "KeyB" || e.key.toLowerCase() === "b") setBlack(!black);
+  if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(target + 1); }
+  else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); show(target - 1); }
+  else if (e.key === "Home" || e.key === "End") { e.preventDefault(); show(e.key === "Home" ? 1 : pdf.numPages); }
+  else if (e.code === "KeyB" || e.key.toLowerCase() === "b" || e.key === ".") setBlack(!black); // 클리커의 화면 가리기 버튼은 '.'을 보냄
 });
 addEventListener("resize", () => show(target));
 const sp = new URLSearchParams(location.search), q = sp.get("pdf"), demo = sp.get("demo") === "1";

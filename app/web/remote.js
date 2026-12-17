@@ -78,7 +78,7 @@ function connect() {
     }
     if (m.t === "ais") return aiStatus(m); // AI 대본 진행 상태(#73)
     if (m.t !== "state") return;
-    if (m.page !== pg) { scr().scrollTop = pos = 0; pt = Date.now(); pw = 0; } // 장이 바뀌면 대본 맨 위로, 장 시간 다시 잼
+    if (m.page !== pg) { scr().scrollTop = pos = 0; pt = Date.now(); pw = 0; if (pg && !t0) t0 = pt; } // 장이 바뀌면 대본 맨 위로, 장 시간 다시 잼. 첫 장 변경(폰·PC 키보드 어느 쪽이든)에 타이머 시작(#88)
     if (m.total !== tot) { tc.clear(); treq.clear(); } // 장 수가 바뀌면 다른 파일: 썸네일 캐시 비움
     gl = m.goal || 0;
     info = `${m.page} / ${m.total}`; st.replaceChildren(String(m.page), Object.assign(document.createElement("span"), { textContent: ` / ${m.total}` })); pg = m.page; tot = m.total;
@@ -120,7 +120,7 @@ function toast(msg, label, fn, ms = 5000) {
   if (label) { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { fn(); e.hidden = true; }; e.append(b); }
   e.hidden = false; clearTimeout(tt); tt = setTimeout(() => (e.hidden = true), ms);
 }
-// 타이머: 첫 넘기기에 시작
+// 타이머: 첫 장 변경에 시작
 let t0 = 0, warned = 0, pos = 0, pt = 0, pw = 0, gl = 0;
 const goal = () => (+$("min").value || 0) * 60000;
 const pad = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
@@ -160,8 +160,8 @@ const tap = {};
 for (const k of /** @type {("prev" | "next")[]} */ (["prev", "next"])) $(k).onclick = () => {
   if (locked) return;
   if (reco || $(k).getAttribute("aria-disabled") === "true") return vib(200); // 연결 중이거나 첫/마지막 장이면 보내지 않음
-  const n = Date.now(); if (n - (tap[k] || 0) < 400) return; tap[k] = n; // 같은 버튼 이중 탭 무시
-  press($(k)); if (!t0) t0 = n; vib(k === "next" ? 30 : [30, 60, 30]); sendMsg({ t: k });
+  const n = Date.now(); if (n - (tap[k] || 0) < 150) return; tap[k] = n; // 같은 버튼 이중 탭(손 떨림)만 무시. 빠른 연타는 보냄
+  press($(k)); vib(k === "next" ? 30 : [30, 60, 30]); sendMsg({ t: k });
   clearTimeout(wt); wt = setTimeout(() => ($("late").hidden = false), 1000); // 1초 안에 PC 응답이 없으면 알림
 };
 $("black").onclick = () => { if (!locked) { press($("black")); sendMsg({ t: "black", on: !black }); } };

@@ -248,6 +248,12 @@ try {
   const hp = await phone(url2);
   await hp.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 2'");
   await hp.ev("navigator.vibrate = (p) => { window.vib = p; return true; }");
+  // #88 PC 키보드·클리커 키: ArrowDown/End 다음·끝, Home 처음, '.' 가리기. PC에서 넘겨도 폰 타이머가 시작
+  const press = (k) => pc2.ev(`dispatchEvent(new KeyboardEvent('keydown', { key: '${k}' }))`), at = (n) => pc2.waitFor(`document.getElementById('info').textContent.trim() === '${n} / 2'`);
+  await press("ArrowDown"); await at(2); await press("Home"); await at(1); await press("End"); await at(2); await press("ArrowUp"); await at(1);
+  await hp.waitFor("document.getElementById('el').textContent !== '00:00'", 4000);
+  await press("."); await pc2.waitFor("document.getElementById('black').style.display === 'block'"); await press("."); await pc2.waitFor("document.getElementById('black').style.display === 'none'");
+  await hp.waitFor("document.getElementById('st').textContent === '1 / 2' && document.getElementById('black').className === ''");
   // 시안 B: 진행 막대 aria, 다음 장 제목(PDF 글자 중 가장 큰 첫 줄), 200% 확대에서 노트 첫 2줄
   assert.equal(await hp.ev("document.getElementById('pg').getAttribute('role')"), "progressbar");
   assert.equal(await hp.ev("document.getElementById('pg').getAttribute('aria-valuenow') + '/' + document.getElementById('pg').getAttribute('aria-valuemax')"), "1/2");
@@ -280,7 +286,7 @@ try {
   await hp.ev("document.getElementById('prev').click()");
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
   await hp.waitFor("document.getElementById('notes').scrollTop === 0");
-  // 이중 탭 막기: 같은 버튼 400ms 안에 두 번이면 1번만 전송
+  // 이중 탭 막기: 같은 버튼 150ms 안에 두 번이면 1번만 전송
   await hp.ev("window.sent = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (d !== 'ping') window.sent++; return o.call(this, d); }; document.getElementById('next').click(); document.getElementById('next').click()");
   assert.equal(await hp.ev("window.sent"), 1);
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '2 / 2'");
