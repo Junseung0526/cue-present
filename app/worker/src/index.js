@@ -108,7 +108,7 @@ export default {
       if (typeof b.code !== "string" || !/^\d{6}$/.test(b.code)) return new Response("bad code", { status: 400 });
       // IP는 SECRET과 섞은 해시로만 저장(원래 IP를 남기지 않음)
       const ip = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.SECRET + (req.headers.get("CF-Connecting-IP") || "local")))).slice(0, 32);
-      const r = await codes(env).claim(b.code, ip, Number(env.CODE_FAILS) || 300);
+      const r = await codes(env).claim(b.code, ip, Number(env.CODE_FAILS) || 100);
       if (r.status) return new Response(r.status === 429 ? "too many attempts" : "no such code", { status: r.status });
       if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
       return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote") });
