@@ -190,15 +190,16 @@ export class Room extends DurableObject {
     return { code, ms: t - now };
   }
 
-  // 실패만 센다: IP당 10분 10회, 전체 10분 fails회. 넘으면 맞는 코드도 429. 성공하면 코드를 바로 지운다
+  // IP는 성공도 센다(자기 코드를 잔뜩 발급해 맞히며 대입하는 것 방지). 전체는 실패만 센다: IP당 10분 10회, 전체 10분 fails회. 넘으면 맞는 코드도 429. 성공하면 코드를 바로 지운다
   async claim(code, ip, fails) {
     const s = this.ctx.storage, now = Date.now();
     const win = async (/** @type {string} */ k) => { const v = /** @type {{ w: number, n: number }} */ ((await s.get(k)) || { w: now, n: 0 }); if (now - v.w >= WIN) { v.w = now; v.n = 0; } return v; };
     const g = await win("g"), i = await win("ip:" + ip);
     if (g.n >= fails || i.n >= IP_FAILS) return { status: 429 };
     const c = /** @type {{ room: string, exp: number, until: number } | undefined} */ (await s.get("c:" + code));
-    if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); return c; }
-    g.n++; i.n++;
+    i.n++;
+    if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); await s.put("ip:" + ip, i); return c; }
+    g.n++;
     await s.put({ kind: "codes", g, ["ip:" + ip]: i });
     if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
     return { status: 404 };
