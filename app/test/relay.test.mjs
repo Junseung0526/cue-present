@@ -31,10 +31,10 @@ test("10. exp 조작·누락 토큰 401, exp는 약 4시간 뒤", async () => {
   const { room, remote: token, exp } = await newRoom();
   assert.ok(Math.abs(exp - (Date.now() / 1000 + 4 * 3600)) < 60);
   for (const e of [exp + 1000, exp - 1, 1, "", "x"]) {
-    const r = await fetch(`${BASE}/rooms/${room}/ws?role=remote&t=${token}&exp=${e}`);
+    const r = await fetch(`${BASE}/rooms/${room}/ws?role=remote&token=${token}&exp=${e}`);
     assert.equal(r.status, 401);
   }
-  assert.equal((await fetch(`${BASE}/rooms/${room}/ws?role=remote&t=${token}`)).status, 401);
+  assert.equal((await fetch(`${BASE}/rooms/${room}/ws?role=remote&token=${token}`)).status, 401);
 });
 
 test("2. remote next -> screen 수신, screen state -> remote 수신", async () => {
@@ -50,7 +50,7 @@ test("2. remote next -> screen 수신, screen state -> remote 수신", async () 
 
 test("3. 잘못된 토큰 401 (Worker 단계)", async () => {
   const { room } = await newRoom();
-  const r = await fetch(`${BASE}/rooms/${room}/ws?role=remote&t=${"0".repeat(32)}`);
+  const r = await fetch(`${BASE}/rooms/${room}/ws?role=remote&token=${"0".repeat(32)}`);
   assert.equal(r.status, 401);
   await assert.rejects(open(room, "remote", "bad"));
 });
@@ -155,8 +155,8 @@ test("9. 재접속 remote는 저장된 page/total/black만 받고, screen은 pee
 test("a. 역할이 다른 토큰은 401", async () => {
   const { room, screen, remote } = await newRoom();
   const exp = exps[room];
-  assert.equal((await fetch(`${BASE}/rooms/${room}/ws?role=screen&t=${remote}&exp=${exp}`)).status, 401);
-  assert.equal((await fetch(`${BASE}/rooms/${room}/ws?role=remote&t=${screen}&exp=${exp}`)).status, 401);
+  assert.equal((await fetch(`${BASE}/rooms/${room}/ws?role=screen&token=${remote}&exp=${exp}`)).status, 401);
+  assert.equal((await fetch(`${BASE}/rooms/${room}/ws?role=remote&token=${screen}&exp=${exp}`)).status, 401);
 });
 
 test("b. 짝짓기: 첫 remote paired 키, 키 없는 두 번째 4003, 맞는 키는 대체, repair 후 키 없이 접속", async () => {
@@ -231,7 +231,7 @@ test("d. 70000자 초과 메시지는 무시(연결 유지)", async () => {
 
 test("e. Origin이 다르면 403", async () => {
   const { room, remote } = await newRoom();
-  const r = await fetch(`${BASE}/rooms/${room}/ws?role=remote&t=${remote}&exp=${exps[room]}`, { headers: { Origin: "https://evil.example" } });
+  const r = await fetch(`${BASE}/rooms/${room}/ws?role=remote&token=${remote}&exp=${exps[room]}`, { headers: { Origin: "https://evil.example" } });
   assert.equal(r.status, 403);
 });
 
@@ -327,17 +327,16 @@ test("l. state title(다음 장 제목): 문자열 80자 이하만 전달, 저�
   screen.close(); remote.close();
 });
 
-test("o. 세션 키: 구버전 파라미터 s도 받아 대체하고, 틀린 값은 4003", async () => {
+test("o. 세션 키: 구버전 파라미터 s는 받지 않아 4003(#106), 토큰 이름 t도 401", async () => {
   const { room, screen: st, remote: rt } = await newRoom();
   const screen = await open(room, "screen", st);
   const r1 = await open(room, "remote", rt);
   const k = await key(r1);
-  const legacy = await new Promise((res) => { const w = new WebSocket(`${WS}/rooms/${room}/ws?role=remote&token=${rt}&exp=${exps[room]}&s=${k}`); w.addEventListener("open", () => res(w)); });
-  assert.equal(await until(() => r1.code, 20000), 4009);
-  assert.equal(legacy.readyState, 1);
-  const r3 = await open(room, "remote", rt, "0".repeat(32));
-  assert.equal(await until(() => r3.code, 20000), 4003);
-  screen.close(); legacy.close();
+  const legacy = await new Promise((res) => { const w = new WebSocket(`${WS}/rooms/${room}/ws?role=remote&token=${rt}&exp=${exps[room]}&s=${k}`); w.addEventListener("open", () => res(w)); w.addEventListener("close", (e) => (w.code = e.code)); });
+  assert.equal(await until(() => legacy.code, 20000), 4003);
+  assert.equal(r1.readyState, 1);
+  assert.equal((await fetch(`${BASE}/rooms/${room}/ws?role=remote&t=${rt}&exp=${exps[room]}`)).status, 401);
+  screen.close(); r1.close();
 });
 
 test("p. thumbs: 잘못된 요청·응답은 버리고, 정상이면 그대로 전달하며 저장하지 않음", async () => {
@@ -500,6 +499,9 @@ test("ai. AI 대본: 테스트 환경은 설정이 없어 GET 404·POST 503, 토
   assert.equal(await post({ ctx: [{ n: 2, text: "x".repeat(301) }] }), 400);
   assert.equal(await post({ total: 3, ctx: [{ n: 2, text: "다음" }] }), 503);
   assert.equal(await post({}, { Origin: "https://evil.example" }), 403);
+  // #106: Content-Length 없이(청크) MAX_BODY를 넘기면 읽다가 413
+  const big = new ReadableStream({ i: 0, pull(c) { if (this.i++ < 80) c.enqueue(new Uint8Array(65536)); else c.close(); } });
+  assert.equal((await fetch(`${BASE}/script`, { method: "POST", body: big, duplex: "half" })).status, 413);
 });
 
 // 6자리 연결 코드(#31). 테스트 환경은 코드 수명 5초(wrangler.toml env.test). IP는 CF-Connecting-IP로 테스트마다 따로

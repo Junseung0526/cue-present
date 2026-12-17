@@ -29,6 +29,19 @@ const safeEq = (a, b) => {
   return d === 0;
 };
 
+// 본문을 max바이트까지만 읽는다. 넘으면 읽기를 끊고 null
+async function readMax(req, max) {
+  if (!req.body) return "";
+  const r = req.body.getReader(), parts = [];
+  for (let n = 0; ;) {
+    const { done, value } = await r.read();
+    if (done) break;
+    if ((n += value.byteLength) > max) { r.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  return await new Blob(parts).text();
+}
+
 // 토큰 = HMAC(SECRET, room.exp.role)의 앞 128비트. 서버는 저장 없이 재계산해서 검증.
 async function makeToken(env, room, exp, role) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.SECRET),
@@ -73,9 +86,10 @@ export default {
       const origin = req.headers.get("Origin");
       if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
       if (Number(req.headers.get("Content-Length")) > MAX_BODY) return new Response("too large", { status: 413 }); // 다 읽기 전에 거름
-      const raw = await req.text();
+      const raw = await readMax(req, MAX_BODY); // Content-Length가 없어도 읽으면서 세다 넘으면 끊음(#106)
+      if (raw === null) return new Response("too large", { status: 413 });
       let b = null;
-      try { if (raw.length <= MAX_BODY) b = JSON.parse(raw); } catch {}
+      try { b = JSON.parse(raw); } catch {}
       if (!b || typeof b.room !== "string" || !/^[0-9a-f]{16}$/.test(b.room) || !Number.isInteger(b.exp) || b.exp < Date.now() / 1000
         || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
       const slides = checkSlides(b.slides), opts = slides && checkOpts(b.total, b.ctx, slides);
@@ -119,7 +133,7 @@ export default {
     if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
     const role = url.searchParams.get("role");
     if (role !== "remote" && role !== "screen") return new Response("bad role", { status: 400 });
-    const t = url.searchParams.get("token") || url.searchParams.get("t") || ""; // `t`는 구버전 클라이언트용. token은 Workers Logs가 값을 가림
+    const t = url.searchParams.get("token") || ""; // token은 Workers Logs가 값을 가림(구버전 이름 t는 #106에서 없앰)
     const exp = Number(url.searchParams.get("exp"));
     if (!Number.isInteger(exp) || exp < Date.now() / 1000 || !safeEq(t, await makeToken(env, m[1], exp, role)))
       return new Response("unauthorized", { status: 401 });
@@ -158,7 +172,7 @@ export class Room extends DurableObject {
     let key = /** @type {string | null | undefined} */ (await this.ctx.storage.get("key"));
     let why = "replaced", fresh = false; // fresh: 새 폰이 짝을 넘겨받음
     if (role === "remote") {
-      if (key && !safeEq(q.get("session_key") || q.get("s") || "", key)) { // 이미 다른 폰과 짝지어짐. 넘겨받기 창(repair)이 열려 있을 때만 새 폰이 대체
+      if (key && !safeEq(q.get("session_key") || "", key)) { // 이미 다른 폰과 짝지어짐. 넘겨받기 창(repair)이 열려 있을 때만 새 폰이 대체
         // PC의 넘겨받기 창(open)과 폰의 넘겨주기 창(ho, 1회용 h 필요)은 따로 둔다. 한쪽이 다른 쪽을 덮어쓰지 않게
         const o = /** @type {{ until: number } | undefined} */ (await this.ctx.storage.get("open")), ho = /** @type {{ until: number, h: string } | undefined} */ (await this.ctx.storage.get("ho"));
         if (o && o.until >= now) why = "repair";
