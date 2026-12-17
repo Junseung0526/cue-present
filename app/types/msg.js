@@ -26,8 +26,8 @@
  */
 
 /** 폰 → 서버 @typedef {Control | { t: "handoff", off?: true }} FromRemote */
-/** PC → 서버 @typedef {State | ThumbList | AiStatus | { t: "repair", off?: true } | { t: "end" }} FromScreen */
-/** 서버 → PC @typedef {Control | Peer | { t: "paired" }} ToScreen */
-/** 서버 → 폰 @typedef {State | ThumbList | AiStatus | Peer | { t: "paired", key: string } | { t: "handoff", h: string, until: number }} ToRemote */
+/** PC → 서버 @typedef {State | ThumbList | AiStatus | { t: "repair", off?: true } | { t: "ask", ok: boolean, id: string } | { t: "end" }} FromScreen */
+/** 서버 → PC. repair: 넘겨받기 창의 1회용 h(QR에 넣음), ask: 새 폰 허용 확인 열기/닫기(#100) @typedef {Control | Peer | { t: "paired" } | { t: "repair", h: string, until: number } | { t: "ask", on: boolean, id: string }} ToScreen */
+/** 서버 → 폰 @typedef {State | ThumbList | AiStatus | Peer | { t: "paired", key: string } | { t: "handoff", h: string, until: number } | { t: "wait" } | { t: "denied", busy?: true }} ToRemote */
 
 export {};
