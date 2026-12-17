@@ -90,7 +90,7 @@ try {
   const url = await pc.ev("document.getElementById('copy').dataset.url");
   assert.match(url, /remote\.html#room=[0-9a-f]{16}&t=[0-9a-f]{32}&exp=\d+&lang=ko$/);
   assert.ok(await pc.ev("document.getElementById('qr').textContent.includes('4시간 뒤 자동 만료')"));
-  await sleep(3500);
+  await sleep(3500); // 시간 기반: 바 자동 숨김(3초)이 지나도 QR이 떠 있으면 숨지 않는지 확인
   assert.equal(await pc.ev("getComputedStyle(document.getElementById('bar')).opacity"), "1");
   await pc.shot("app-v2-pc-qr.png");
   // #46 Esc로 QR 카드 닫힘(방은 그대로라 다시 연다)
@@ -124,7 +124,7 @@ try {
   await ph.waitFor("document.getElementById('end').textContent === '마지막 장' && document.getElementById('next').getAttribute('aria-disabled') === 'true'");
   assert.equal(await ph.ev(txt("next")), "마지막 장"); // 글자로도 표시(흐림 아님)
   await ph.ev("document.getElementById('next').click()");
-  await sleep(500);
+  await sleep(500); // 시간 기반: 마지막 장에서 다음을 눌러도 PC가 넘어가지 않음(일어나지 않는 일은 기다릴 조건이 없음)
   assert.equal(await pc.ev("document.getElementById('info').textContent.trim()"), "2 / 2");
   await ph.ev("document.getElementById('md').showModal()"); await ph.ev("(() => { const d = document.getElementById('md'), r = d.getBoundingClientRect(); d.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: r.top - 5 })); })()"); assert.equal(await ph.ev("document.getElementById('md').open"), false); // 바깥 탭으로 닫힘
   // #73 폰 AI 대본: 테스트 서버엔 AI 설정이 없어 더보기의 버튼이 숨고, 그래도 요청이 가면 PC가 off로 답해 폰에 문구가 뜸
@@ -183,16 +183,16 @@ try {
   await pc.ev("document.getElementById('qrbtn').click()");
   assert.equal(await pc.ev(txt("qrt")), "새 폰으로 찍기");
   assert.equal(await pc.ev(txt("qrclose")), "닫기(지금 폰 유지)");
-  await sleep(500);
+  await sleep(500); // 시간 기반: QR 다시 보기만으로는 지금 폰이 잠기지 않음
   assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
   assert.equal(await pc.ev("document.getElementById('qr').style.display"), "block");
   await pc.ev("document.getElementById('qrclose').click()");
   assert.equal(await pc.ev("document.getElementById('qr').style.display"), "none");
-  await sleep(300);
+  await sleep(300); // 시간 기반: 닫아도 지금 폰이 잠기지 않음
   assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
   // #23 4009 repair: 다시 열고 새 폰이 찍으면 그때 연결된 폰 잠김 + PC 패널 닫힘 + 안내
   await pc.ev("document.getElementById('qrbtn').click()");
-  await sleep(300);
+  await sleep(300); // 시간 기반: 다시 열어도 새 폰이 찍기 전엔 잠기지 않음
   assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
   // #100 예전 QR 주소는 거부, 새 QR(1회용 h)은 PC가 허용해야 교체. 거부하면 기존 폰 유지
   const old = await phone(url);
@@ -373,8 +373,7 @@ try {
   await hp.waitFor("document.getElementById('nxt').textContent.length > 0");
   assert.ok(await hp.ev("getComputedStyle(document.getElementById('nxt')).fontWeight >= 600 && document.getElementById('nx').textContent.includes('다음 장 2 / 2')"));
   await hp.send("Emulation.setDeviceMetricsOverride", { width: 195, height: 422, deviceScaleFactor: 2, mobile: true });
-  await sleep(300);
-  assert.ok(await hp.ev("(() => { const n = document.getElementById('notes'); return scrollY === 0 && n.getBoundingClientRect().top + 2 * parseFloat(getComputedStyle(n).lineHeight) <= document.getElementById('R').getBoundingClientRect().top; })()"));
+  await hp.waitFor("(() => { const n = document.getElementById('notes'); return scrollY === 0 && n.getBoundingClientRect().top + 2 * parseFloat(getComputedStyle(n).lineHeight) <= document.getElementById('R').getBoundingClientRect().top; })()", 3000);
   await hp.shot("zoom200-notes.png");
   await hp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   // #33 목록: 번호 격자 -> 누르면 PC가 그 장으로
@@ -394,7 +393,7 @@ try {
   await hp.shot("feat1-phone-autoscroll.png");
   await hp.ev("document.getElementById('as').click()");
   const y = await hp.ev("document.getElementById('notes').scrollTop");
-  await sleep(400);
+  await sleep(400); // 시간 기반: 자동 스크롤을 끈 뒤 더 내려가지 않음
   assert.equal(await hp.ev("document.getElementById('notes').scrollTop"), y);
   await hp.ev("document.getElementById('prev').click()");
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
@@ -435,7 +434,7 @@ try {
   await hp.waitFor("window.vib", 8000);
   await pc2.shot("feat1-pc-rehearsal.png");
   // #27 PC에서 끝내기: 확인창 -> 요약(목표 대비), 폰 종료 안내, CSV
-  await sleep(1500); // 1장 목표(1초)를 확실히 넘김
+  await sleep(1500); // 시간 기반: 1장 목표(1초)를 반올림해도 확실히 넘김(요약 칸의 초과 표시)
   await hp.ev("document.getElementById('next').click()");
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '2 / 2'");
   await pc2.ev("document.getElementById('eb').click()");
@@ -445,7 +444,7 @@ try {
   assert.equal(await pc2.ev("document.querySelectorAll('#sdt2 tr').length"), 4); // 머리글 + 2장 + 합계
   assert.ok((await pc2.ev(txt("sdt2"))).includes("목표") && (await pc2.ev("document.querySelector('#sdt2 td.over') !== null")));
   await pc2.shot("feat1-pc-summary.png");
-  await sleep(500); // #91 리허설 끝내기는 기록만 저장하고 방은 유지: 폰은 그대로 연결
+  await sleep(500); // 시간 기반(끊기지 않음 확인). #91 리허설 끝내기는 기록만 저장하고 방은 유지: 폰은 그대로 연결
   assert.ok(await hp.ev("document.getElementById('lk').hidden && document.getElementById('cs').textContent === '연결됨'"));
   await pc2.ev("const o = URL.createObjectURL; URL.createObjectURL = (b) => (window.bl = b, o(b)); HTMLAnchorElement.prototype.click = function () { window.dl = this.download; }; document.getElementById('csv').click()"); // CSP가 blob fetch를 막으므로 Blob을 직접 읽음
   assert.equal(await pc2.ev("window.dl"), "cue-장별시간.csv");
@@ -485,7 +484,7 @@ try {
   await pc2.ev("document.querySelector('#sd [data-close]').click()");
   await pick("fixtures/notes-page.pdf");
   await pc2.waitFor("document.getElementById('qr').style.display === 'block' && document.getElementById('info').textContent.trim() === '1 / 2'");
-  await press("ArrowRight"); await at(2); await sleep(1200); await press("ArrowLeft"); await at(1);
+  await press("ArrowRight"); await at(2); await sleep(1200); /* 시간 기반: 2장에 1초 넘게 머문 기록 */ await press("ArrowLeft"); await at(1);
   await pc2.ev("document.getElementById('eb').click()"); await pc2.waitFor(dlg("ed")); await pc2.ev("document.getElementById('edy').click()");
   await pc2.waitFor(dlg("sd"));
   assert.ok((await pc2.ev(txt("sds"))).includes("아직 시간 기록이 없어요"));
@@ -577,8 +576,7 @@ try {
   const ptrEv = (type) => hm.ev(`(() => { const i = document.getElementById('pi'), r = i.getBoundingClientRect(); i.dispatchEvent(new PointerEvent('${type}', { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 7, bubbles: true })); })()`);
   await ptrEv("pointerdown");
   await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'block'");
-  await sleep(400); // 이동 애니메이션
-  const near = await pc4.ev("(() => { const c = document.getElementById('c').getBoundingClientRect(), p = document.getElementById('ptr').getBoundingClientRect(); return Math.abs(p.left + p.width / 2 - (c.left + c.width / 2)) <= 10 && Math.abs(p.top + p.height / 2 - (c.top + c.height / 2)) <= 10; })()");
+  const near = await pc4.waitFor("(() => { const c = document.getElementById('c').getBoundingClientRect(), p = document.getElementById('ptr').getBoundingClientRect(); return Math.abs(p.left + p.width / 2 - (c.left + c.width / 2)) <= 10 && Math.abs(p.top + p.height / 2 - (c.top + c.height / 2)) <= 10; })()", 3000).then(() => true, () => false); // 이동 애니메이션이 끝나 가운데에 닿을 때까지
   assert.ok(near, "포인터 점이 캔버스 가운데에서 벗어남");
   await ptrEv("pointerup");
   await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'none'");
@@ -592,18 +590,17 @@ try {
   await ptrEv("pointerup");
   await pc4.waitFor("getComputedStyle(document.getElementById('spot')).display === 'none'");
   await hm.ev("document.querySelector('#pfx [data-s=trail]').click()");
-  await ptrEv("pointerdown"); await sleep(100); await ptrEv("pointermove");
+  await ptrEv("pointerdown"); await sleep(100); /* 시간 기반: 보내기 간격(30ms)보다 띄워 두 점이 따로 감 */ await ptrEv("pointermove");
   await pc4.waitFor("getComputedStyle(document.getElementById('trail')).display === 'block'");
   await ptrEv("pointerup");
   await pc4.waitFor("getComputedStyle(document.getElementById('trail')).display === 'none'", 3000); // 0.6초 뒤 잔상이 사라짐
   await hm.ev("document.querySelector('#pfx [data-s=dot]').click()");
-  await hm.shot("air-ko.png"); await hm.ev("document.getElementById('len').click()"); await sleep(200); await hm.shot("air-en.png"); await hm.ev("document.getElementById('lko').click()");
+  await hm.shot("air-ko.png"); await hm.ev("document.getElementById('len').click()"); await hm.waitFor("document.documentElement.lang === 'en'"); await hm.shot("air-en.png"); await hm.ev("document.getElementById('lko').click()");
   // #69 에어 포인터: #air를 누른 채 자이로 이벤트를 보내면 점이 가운데에서 한쪽으로 움직이고, 떼면 사라짐
   assert.ok(await hm.ev("(() => { const b = document.getElementById('air'), r = b.getBoundingClientRect(); return !b.hidden && r.height >= 56 && r.width > 300 && !!b.getAttribute('aria-label'); })()"));
-  await hm.ev("document.getElementById('air').click()"); await sleep(200); // 권한을 묻는 브라우저(iOS·최신 Chrome)는 첫 탭이 권한 요청
-  assert.ok(await hm.ev("!document.getElementById('air').disabled && document.getElementById('air').dataset.i18n === 'airAim'"), "에어 포인터 권한 탭 뒤 라벨");
+  await hm.ev("document.getElementById('air').click()"); // 권한을 묻는 브라우저(iOS·최신 Chrome)는 첫 탭이 권한 요청
+  await hm.waitFor("!document.getElementById('air').disabled && document.getElementById('air').dataset.i18n === 'airAim'", 3000).catch(() => assert.fail("에어 포인터 권한 탭 뒤 라벨"));
   await hm.ev("document.getElementById('air').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, bubbles: true }))");
-  await sleep(50);
   // 느린 CI에서도 되도록 고정 횟수 대신 오른쪽으로 갈 때까지 자이로 이벤트를 계속 보냄(최대 약 6초)
   const right = "(() => { const c = document.getElementById('c').getBoundingClientRect(), p = document.getElementById('ptr'); if (getComputedStyle(p).display !== 'block') return false; const r = p.getBoundingClientRect(); return r.left + r.width / 2 > c.left + c.width * 0.6; })()";
   // 폰을 눕혀 든 채 오른쪽으로 돌림 = alpha 감소
@@ -669,7 +666,8 @@ try {
   // #87 창 크기를 빠르게 바꿔도 state는 몇 번만 보냄(초당 30개 한도로 끊기지 않게)
   await pc4.ev("window.st = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.startsWith('{\"t\":\"state\"')) window.st++; return o.call(this, d); }");
   await pc4.ev("for (let i = 0; i < 40; i++) dispatchEvent(new Event('resize'))");
-  await sleep(1500);
+  await pc4.waitFor("window.st >= 1", 3000);
+  await sleep(500); // 시간 기반: 디바운스(150ms)가 끝난 뒤 더 보내지 않는지
   assert.ok([1, 2].includes(await pc4.ev("window.st")), "resize state 수 " + (await pc4.ev("window.st")));
   // #97 웹 슬라이드 주소: https://deck.test 를 CDP로 흉내(CORS 허용, GitHub Pages처럼). reveal 흉내 덱 → 폰으로 넘기기 → 연결 스크립트 덱
   const decks = { "/reveal.html": readFileSync(join(dir, "fixtures/webdeck-reveal.html"), "utf8"), "/embed.html": readFileSync(join(dir, "fixtures/webdeck-embed.html"), "utf8").replaceAll("__BASE__", BASE), "/plain.html": "<!doctype html><p>slides?</p>" };
