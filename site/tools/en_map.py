@@ -299,7 +299,7 @@ M = {
 "한글(HWP)이나 한쇼 파일도 되나요?": "What about Keynote, Google Slides or other formats?",
 "PDF로 내보내면 됩니다. 노트는 PPTX와 노트 페이지 PDF에서만 읽습니다.": "Export to PDF and you're set. Notes are read from PPTX files and notes-page PDFs only.",
 "발표 파일이 정말 서버로 안 가나요?": "Is my file really never uploaded?",
-"네. PDF와 PPTX는 PC 브라우저 메모리에서만 열립니다. 서버로 가는 것은 장 번호, 그 장의 노트 글자, 다음 장 작은 미리보기뿐이고 저장하지 않습니다. 소스가 공개되어 있어 직접 확인할 수 있습니다.": "Yes. PDFs and PPTX files open only in the PC browser's memory. The server sees the slide number, that slide's note text and a small preview of the next slide, and stores none of it. The source is public, so you can check.",
+"네. PDF와 PPTX는 PC 브라우저 메모리에서만 열립니다. 서버로 가는 것은 장 번호, 그 장의 노트 글자, 다음 장 작은 미리보기뿐이고 저장하지 않습니다. 소스가 공개되어 있어 직접 확인할 수 있습니다. 단, \"AI로 대본 만들기\"를 직접 누르고 동의할 때만 각 장의 슬라이드 글자와 노트가 학과 AI 서버로 전송되고, 대본을 돌려준 뒤 저장하지 않습니다.": "Yes. PDFs and PPTX files open only in the PC browser's memory. The server sees the slide number, that slide's note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: only when you press \"Write script with AI\" and agree, each slide's text and notes are sent to the department AI server, which returns a script and stores nothing.",
 "폰 화면이 꺼지면요?": "What if my phone screen turns off?",
 "지원하는 브라우저에서는 발표 중 화면 꺼짐을 막습니다. 꺼졌다 켜져도 자동으로 다시 붙고 PC의 현재 장에 맞춰집니다.": "Supported browsers keep the screen awake while you present. If it does turn off, Cue reconnects and catches up with the PC.",
 "무료인가요?": "Is it free?",

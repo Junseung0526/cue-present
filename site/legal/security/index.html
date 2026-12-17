@@ -44,7 +44,7 @@
     <p class="crumb"><a href="../">법적 문서</a></p>
     <header class="doc-head">
       <h1>보안 정책</h1>
-      <dl class="meta"><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 5분</dd></div></dl>
+      <dl class="meta"><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 6분</dd></div></dl>
       <p class="head-links"><a class="ext" href="https://github.com/Junseung0526/cue-present/commits/main/SECURITY.md" rel="noopener">변경 이력<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><a class="ext" href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" rel="noopener">GitHub에서 원문 보기<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><button type="button" class="linkbtn" data-print hidden>인쇄 / PDF로 저장</button></p>
     </header>
     
@@ -97,6 +97,10 @@
 <td>PC·폰의 처리 안 된 오류는 종류 이름과 화면(<code>pc</code>·<code>remote</code>)만 <code>POST /err</code>로 보낸다(메시지·스택·주소 없음, 같은 이름은 탭 세션당 한 번). 서버는 허용 목록 밖 이름을 <code>other</code>로 바꿔 세고, 100자 넘는 본문·다른 사이트 Origin을 거부하고, IP당 1분 10회로 제한하며, 익명 단계 집계(<code>cue_steps</code>)에만 남긴다</td>
 </tr>
 <tr>
+<td>AI 대본은 누를 때만 보낸다</td>
+<td>&quot;AI로 대본 만들기&quot;를 누르고 전송 안내에 동의할 때만 PC가 각 장의 슬라이드 글자·노트를 <code>POST /script</code>로 보낸다. screen 토큰과 같은 출처가 있어야 하고, 60장·장당 2,000자·합계 30,000자 한도, IP당 1분 3회로 제한한다. 서버는 학과 AI 서버(OpenAI 호환 API)로 넘기기만 하고 입력·대본을 저장하거나 로그에 남기지 않는다(성공·실패 횟수만 익명 집계). 학과 서버 주소(<code>AI_BASE_URL</code>)와 키(<code>AI_KEY</code>)는 secret이라 저장소에 없다</td>
+</tr>
+<tr>
 <td>비밀값은 저장소에 없다</td>
 <td>로컬은 <code>app/.dev.vars</code>(git 제외), 배포는 <code>wrangler secret put SECRET</code>. 비밀값이 64자 hex(<code>openssl rand -hex 32</code>)가 아니면 서버가 요청을 거부한다</td>
 </tr>
@@ -119,7 +123,7 @@
 <li>토큰(<code>#</code>)은 QR을 여는 단계에선 서버로 가지 않지만, WebSocket 접속 주소(<code>?token=</code>, 세션 키 <code>?session_key=</code>)에는 실린다. Workers 로그(7일 보관)를 켰고, Cloudflare가 이름에 token·key·auth가 들어간 쿼리 값을 가려서 저장하므로 <code>token</code>과 <code>session_key</code> 값은 로그에 남지 않는다(구버전 폰이 보내던 <code>s</code> 이름은 가려지지 않으므로 서버는 한동안만 받고 곧 없앤다). 서버가 버린 메시지는 종류(<code>t</code>)만 로그에 남기고 내용은 남기지 않는다. 토큰은 4시간 뒤 만료되고, <code>h</code>는 이름에 token·key가 없어 가려지지 않지만 2분 뒤 또는 한 번 쓰이면 쓸모가 없다. 세션 키는 발표 PC에서 &quot;QR 다시 보기&quot;를 누르면 무효가 된다(그 전까지는 유효). 운영자 로그 접근은 계정 2단계 인증으로 보호한다</li>
 <li>이전 페이지 주소(Referer)나 들어온 경로로 접속을 제한하지 않는다. Referer는 위조·생략되고, 폰은 QR로 앱 주소에 바로 들어오기 때문이다. 남용은 Rate Limiting으로 막고, 지표가 기준을 넘으면 Turnstile을 붙인다(<code>운영.md</code> 정기 확인)</li>
 <li>연결 코드: 활성 코드가 N개면 10분마다 대입 성공 확률은 약 50×N/10^6이다(N=100이면 0.5%). 맞혀도 얻는 건 아직 짝짓지 않은 방의 리모컨이고, 진짜 폰은 4003으로 막혀 발표자가 알아챈다. 공격이 이어지면 전체 한도 때문에 코드 기능이 10분씩 막히지만 QR은 그대로 된다. 활성 코드가 크게 늘면 자리수를 늘리거나 Turnstile을 붙인다. <code>codes</code> 인스턴스 하나가 모든 코드를 처리하므로 대규모 트래픽에선 병목이 된다</li>
-<li>종단간 암호화는 하지 않는다. 노트 글자는 중계 서버 메모리를 거친다(저장은 안 함)</li>
+<li>종단간 암호화는 하지 않는다. 노트 글자는 중계 서버 메모리를 거친다(저장은 안 함). AI 대본을 쓰면 슬라이드 글자와 노트가 학과 AI 서버에서도 처리된다(학과 서버도 저장·로그를 끄도록 운영자가 확인해야 한다)</li>
 </ul>
 
 </section>

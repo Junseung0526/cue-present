@@ -44,7 +44,7 @@
     <p class="crumb"><a href="../">법적 문서</a></p>
     <header class="doc-head">
       <h1>개인정보처리방침</h1>
-      <dl class="meta"><div><dt>시행일</dt><dd><mark class="blank" title="원문: [정식 출시일]"><span class="blank-val">정식 출시일</span><span class="blank-tag">미정</span></mark></dd></div><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 10분</dd></div></dl>
+      <dl class="meta"><div><dt>시행일</dt><dd><mark class="blank" title="원문: [정식 출시일]"><span class="blank-val">정식 출시일</span><span class="blank-tag">미정</span></mark></dd></div><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 11분</dd></div></dl>
       <p class="head-links"><a class="ext" href="https://github.com/Junseung0526/cue-present/commits/main/legal/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EB%B0%A9%EC%B9%A8.md" rel="noopener">변경 이력<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><a class="ext" href="https://github.com/Junseung0526/cue-present/blob/main/legal/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EB%B0%A9%EC%B9%A8.md" rel="noopener">GitHub에서 원문 보기<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><button type="button" class="linkbtn" data-print hidden>인쇄 / PDF로 저장</button></p>
     </header>
     <div class="band" role="note"><p><strong>출시 전 전문가 검토 중인 문서입니다.</strong> 「개인정보 보호법」(이하 &quot;법&quot;) 제30조와 같은 법 시행령 제31조를 기준으로 썼다. 운영자 이름·연락처·시행일은 정식 출시 때 확정해 채운다.</p></div>
@@ -53,6 +53,7 @@
 <li>회원가입이 없고 이름·이메일·전화번호를 받지 않는다.</li>
 <li>발표 파일(PDF·PPTX)은 내 PC 브라우저 안에서만 열리고 서버로 보내지 않는다.</li>
 <li>발표 중 장 번호·노트 글자·미리보기 그림이 중계 서버(Cloudflare)를 <strong>지나가지만 저장하지 않는다.</strong> 방 상태(장 번호 등)만 마지막 연결이 끊긴 뒤 6시간 안에 지운다.</li>
+<li>&quot;AI로 대본 만들기&quot;를 직접 누르고 동의할 때만 슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들고, 저장하지 않는다(2번 표).</li>
 <li>쿠키와 광고 추적을 쓰지 않는다. 사용 단계(방 생성·첫 연결 등)만 개인을 알 수 없는 익명 숫자로 센다.</li>
 <li>폰·PC 브라우저에 설정값과 리허설 기록을 저장하지만 서버로 보내지 않는다(예외 하나는 9번).</li>
 <li>중계 서버와 안내 사이트가 미국 회사(Cloudflare, GitHub) 것이라 데이터가 해외를 거칠 수 있다(아래 7번).</li>
@@ -98,6 +99,12 @@
 <td>중계 서버 메모리(전달만)</td>
 <td>저장하지 않음(전달 즉시 사라짐)</td>
 <td>노트에 이용자가 쓴 개인정보가 있을 수 있다</td>
+</tr>
+<tr>
+<td>(AI 대본 기능을 누르고 동의한 경우만) 각 장의 슬라이드 글자와 노트</td>
+<td>중계 서버를 거쳐 학과 AI 서버(대본 생성 후 결과만 돌려줌)</td>
+<td>저장하지 않음(대본을 돌려주면 사라짐)</td>
+<td>이용자가 버튼을 누르고 전송 안내에 동의할 때만 보낸다. 글자와 대본은 서버 로그에 남기지 않고 성공·실패 횟수만 익명으로 센다(<code>ai_ok</code>·<code>ai_fail</code>). 노트에 이용자가 쓴 개인정보가 있을 수 있다</td>
 </tr>
 <tr>
 <td>방 상태(현재 장 번호, 전체 장 수, 블랙아웃 여부)</td>
@@ -167,8 +174,14 @@
 <td>GitHub, Inc.</td>
 <td>안내 사이트(GitHub Pages)·문서 호스팅</td>
 </tr>
+<tr>
+<td>연암공과대학교 AI소프트웨어학과(학과 GPU 서버)</td>
+<td>AI 대본 기능의 대본 생성(슬라이드 글자·노트를 받아 대본을 돌려줌, 저장하지 않음)</td>
+</tr>
 </tbody></table>
 </div>
+<p>AI 대본 생성은 운영자의 서비스 제공을 위해 학과 서버에 맡기는 것이라 제3자 제공(법 제17조)이 아니라 처리 위탁(법 제26조)으로 본다.</p>
+
 <p>위탁 계약(각 회사의 이용약관·데이터 처리 부속서)에 법 제26조가 요구하는 사항이 담겼는지 출시 전 확인한다. 수탁자가 바뀌면 이 방침으로 알린다.</p>
 
 </section>
