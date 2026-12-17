@@ -60,15 +60,26 @@ export async function pptxNotes(buf, JSZip = globalThis.JSZip) {
 // n장을 가로 w(기본 320)px JPEG dataURL로. 노트 페이지면 위 절반만. 너무 크면 undefined
 export async function thumb(pdf, n, note, w = 320) {
   if (n < 1 || n > pdf.numPages) return;
+  const d = (await render(pdf, n, note, w)).toDataURL("image/jpeg", 0.6);
+  return d.length <= 60000 ? d : undefined;
+}
+
+// n장을 가로 w px 캔버스로. 노트 페이지면 위 절반만 (썸네일·OCR 공용)
+export async function render(pdf, n, note, w) {
   const p = await pdf.getPage(n);
   const base = p.getViewport({ scale: 1 });
   const vp = p.getViewport({ scale: w / base.width });
   const c = document.createElement("canvas");
   c.width = vp.width; c.height = note ? vp.height / 2 : vp.height;
   await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-  const d = c.toDataURL("image/jpeg", 0.6);
-  return d.length <= 60000 ? d : undefined;
+  return c;
 }
+
+// OCR 결과 정리(#95): 그림·선·도형 가장자리를 글자로 잘못 읽은 조각을 버림.
+// 낱말: 문자·숫자가 없거나 절반 미만, 홑자모(ㅋㄱ·ㆍ), 영문 한 글자면 버림. 줄: 남은 문자·숫자가 2개 미만이면 버림
+const ocrWord = (w) => { const m = (w.match(/[\p{L}\p{N}]/gu) || []).length; return m >= 0.5 * w.length && m > 0 && !/[\u3130-\u318F]/.test(w) && !/^[A-Za-z]$/.test(w); };
+export const ocrClean = (t) => t.split("\n").map((l) => l.split(/\s+/).filter(ocrWord).join(" "))
+  .filter((l) => (l.match(/[\p{L}\p{N}]/gu) || []).length >= 2).join("\n");
 
 // 단계 묶음(#37): 이웃한 장이 같은 크기이고 뒤 장 글자가 앞 장 글자로 시작하면 한 묶음. 묶음 시작 장 번호 배열
 // shortcut: 글자 접두 비교라 그림만 바뀌는 단계는 못 묶음, 오탐 신고가 오면 제목 줄 비교로 바꿈
