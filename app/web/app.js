@@ -97,7 +97,7 @@ async function show(n) {
       try { showLinks(await p.getAnnotations({ intent: "display" }), vp, vp.width, h); } catch { $("links").replaceChildren(); }
       $("info").textContent = `${page} / ${pdf.numPages}`;
       const nt = pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined;
-      cur = { notes: nt || (aiNotes?.[page - 1] ? tr("aiMark") + aiNotes[page - 1] : nt), thumb: await thumb(pdf, nextStart(page), notePdf), title: await chTitle(nextStart(page)) };
+      cur = { notes: (nt || (aiNotes?.[page - 1] ? tr("aiMark") + aiNotes[page - 1] : nt))?.slice(0, 8000), thumb: await thumb(pdf, nextStart(page), notePdf), title: await chTitle(nextStart(page)) };
     } while (page !== target);
   } catch (e) { err(e); } finally { rendering = false; }
   sendState();
@@ -291,7 +291,7 @@ addEventListener("keydown", (e) => {
   else if (e.key === "Home" || e.key === "End") { e.preventDefault(); show(e.key === "Home" ? 1 : pdf.numPages); }
   else if (e.code === "KeyB" || e.key.toLowerCase() === "b" || e.key === ".") setBlack(!black); // 클리커의 화면 가리기 버튼은 '.'을 보냄
 });
-addEventListener("resize", () => show(target));
+let rzT; addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => show(target), 150); }); // 창 크기를 끌며 바꿀 때 state가 초당 한도(30)를 넘지 않게(#87)
 const sp = new URLSearchParams(location.search), q = sp.get("pdf"), demo = sp.get("demo") === "1";
 $("mine").hidden = !demo;
 $("mine").onclick = () => { // 샘플 체험 뒤 내 PDF로: 방을 닫고 첫 화면으로. 전환율 집계용 표시를 남김
@@ -327,7 +327,7 @@ $("rb").onclick = () => {
   $("rdl").replaceChildren(f); $("rd").showModal();
 };
 $("rds").onclick = () => {
-  const goals = [...$("rdl").querySelectorAll("input")].map((x) => Math.round(+x.value * 60) || 0);
+  const goals = [...$("rdl").querySelectorAll("input")].map((x) => Math.min(86400, Math.max(0, Math.round(+x.value * 60) || 0))); // 서버 허용 범위(0~24시간)로 맞춤(#87)
   save({ ...store(), goals }); rh = { goals };
   t0 = 0; rec = {};
   $("rd").close(); $("qr").style.display = "none"; document.body.classList.add("started"); show(1); startRec(); // 1장부터 다시 잼

@@ -503,6 +503,11 @@ try {
   assert.equal(await pc4.ev(txt("qrt")), "폰으로 찍기");
   await hs.waitFor("document.getElementById('lk').textContent === '발표가 끝났어요. 수고하셨어요'"); // #86 옛 방은 닫혀 폰이 끊긴 방에 남지 않음
   assert.equal(await pc4.ev("document.getElementById('peers').textContent"), "폰 연결 안 됨");
+  // #87 창 크기를 빠르게 바꿔도 state는 몇 번만 보냄(초당 30개 한도로 끊기지 않게)
+  await pc4.ev("window.st = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.startsWith('{\"t\":\"state\"')) window.st++; return o.call(this, d); }");
+  await pc4.ev("for (let i = 0; i < 40; i++) dispatchEvent(new Event('resize'))");
+  await sleep(1500);
+  assert.ok([1, 2].includes(await pc4.ev("window.st")), "resize state 수 " + (await pc4.ev("window.st")));
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
   console.log("ui OK");
