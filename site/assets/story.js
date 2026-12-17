@@ -287,6 +287,15 @@
     document.querySelectorAll(".count").forEach(function (el) { co.observe(el); });
   }
 
+  // 코드 복사 버튼(웹 슬라이드 연결 스크립트)
+  document.querySelectorAll("button.copy").forEach(function (b) {
+    var label = b.textContent;
+    b.addEventListener("click", function () {
+      var done = function (ok) { b.textContent = ok ? b.dataset.ok || "OK" : b.dataset.fail || "!"; setTimeout(function () { b.textContent = label; }, 2000); };
+      navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).then(function () { done(true); }, function () { done(false); });
+    });
+  });
+
   // 지원하지 않는 브라우저(Safari·Firefox 일부)는 CSS 스크롤 타임라인 대신 여기서 처리
   if (window.CSS && CSS.supports("animation-timeline: view()")) return;
   if (!reduce.matches) {
