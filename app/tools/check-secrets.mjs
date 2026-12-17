@@ -5,9 +5,10 @@
 // 목록 자체를 저장소에 두면 그게 곧 유출이라, 실제 주소·키는 저장소 밖에만 둔다
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+const gitRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(); // 어느 폴더에서 돌려도 저장소 전체를 검사
 
-const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 64 << 20 });
-const root = git("rev-parse", "--show-toplevel").trim();
+const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 64 << 20, cwd: gitRoot });
+const root = gitRoot;
 const deny = [
   ...(process.env.SECRETS_DENY || "").split(","),
   ...(existsSync(`${root}/.secrets-deny`) ? readFileSync(`${root}/.secrets-deny`, "utf8").split("\n") : []),
