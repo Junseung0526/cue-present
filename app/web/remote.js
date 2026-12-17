@@ -382,7 +382,7 @@ const aiRunning = () => {
 const aiStatus = (/** @type {AiStatus} */ m) => {
   if (m.s === "run") return aiRunning();
   clearInterval(aiIv); aiIv = 0; $("aist").classList.remove("busy"); $("aiy").disabled = locked;
-  const k = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff" }[m.s];
+  const k = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", notext: "aiNoText" }[m.s];
   $("aist").textContent = tr(k, { a: m.a ?? 0 });
   if (m.s === "done") { vib(30); clearTimeout(aiCt); aiCt = setTimeout(() => $("aid").close(), 2000); }
 };

@@ -388,7 +388,7 @@ async function runAi() {
         slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per), img });
       }
       const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), slides }) });
-      if (!r.ok) return [r.status === 429 ? "busy" : "fail"];
+      if (!r.ok) return [r.status === 429 ? "busy" : r.status === 422 ? "notext" : "fail"];
       const { scripts } = await r.json();
       for (const x of scripts) if (x.n >= s0 && x.n <= e) a[x.n - 1] = x.script;
       filled.push(...slides.filter((x) => !x.note && a[x.n - 1]));
@@ -397,7 +397,7 @@ async function runAi() {
     return ["done", filled.length];
   } catch { return ["fail"]; }
 }
-const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", run: "aiWait" };
+const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", notext: "aiNoText", run: "aiWait" };
 async function aiGo() {
   if (aiRunning) return aiTell("run"); // 이미 도는 중: 두 번째 요청은 무시
   aiRunning = true; aiTell("run");
