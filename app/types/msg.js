@@ -14,7 +14,7 @@
 
 /** @typedef {{ t: "peer", on: boolean }} Peer */
 
-/** PC → 서버 → 폰: 폰에서 요청한 AI 대본(#73) 진행 상태. a는 채운 장 수 @typedef {{ t: "ais", s: "run" | "done" | "fail" | "busy" | "many" | "off" | "notext", a?: number }} AiStatus */
+/** PC → 서버 → 폰: 폰에서 요청한 AI 대본(#73) 진행 상태. a는 채운 장 수 @typedef {{ t: "ais", s: "run" | "done" | "fail" | "busy" | "many" | "off" | "notext" | "nophone", a?: number }} AiStatus */ /* nophone: 폰이 짝지어지지 않아 서버가 409(#101). PC에만 표시 */
 
 /** @typedef {{ page: number, img: string }} Thumb */
 /** @typedef {{ t: "thumbs", list: Thumb[] }} ThumbList */

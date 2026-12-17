@@ -511,7 +511,7 @@ async function runAi(list) {
       for (const c of near) if (c >= 1 && c <= n && !part.includes(c)) ctx.push({ n: c, text: (await pageText(await pdf.getPage(c))).slice(0, 300) });
       const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), total: n, ctx, slides }) });
       if (d !== pdf) return ["fail"]; // 그새 다른 PDF를 열었으면 버림
-      if (!r.ok) { bad ??= r.status === 429 ? "busy" : r.status === 422 ? "notext" : "fail"; continue; }
+      if (!r.ok) { bad ??= r.status === 429 ? "busy" : r.status === 422 ? "notext" : r.status === 409 ? "nophone" : "fail"; continue; }
       const { scripts } = await r.json();
       for (const x of scripts) if (part.includes(x.n) && typeof x.script === "string" && x.script.trim()) { a[x.n - 1] = x.script; got.add(x.n); }
       aiNotes = a; aiSave(); show(target); // 묶음마다 바로 반영
@@ -522,7 +522,7 @@ async function runAi(list) {
 }
 // 의미 있는 글자(문자·숫자) 수. 10자 미만은 "결론", "Q&A", 쪽 번호 정도라 대본 근거가 안 됨(#95)
 const MIN_MEAT = 10, meat = (/** @type {string} */ s) => (s.match(/[\p{L}\p{N}]/gu) || []).length;
-const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", notext: "aiNoText", run: "aiWait" };
+const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", notext: "aiNoText", nophone: "aiNoPhone", run: "aiWait" };
 async function aiGo(list) {
   if (aiRunning) return aiTell("run"); // 이미 도는 중: 두 번째 요청은 무시
   aiRunning = true; aiTell("run");
