@@ -6,6 +6,7 @@
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "test": "node --test test/relay.test.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
     "test:webkit": "node test/webkit.mjs",
     "vendor": "node scripts/sync-vendor.mjs",
     "vendor:check": "node scripts/sync-vendor.mjs --check"
@@ -15,6 +16,7 @@
     "pdfjs-dist": "6.5.438",
     "playwright": "1.66.0",
     "qrcode-generator": "1.5.2",
+    "typescript": "5.9.3",
     "wrangler": "^4"
   },
   "cloudflare": {

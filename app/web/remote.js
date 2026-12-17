@@ -1,8 +1,11 @@
+// @ts-check
+/** @import { FromRemote, ToRemote } from "../types/msg.js" */
 const h = new URLSearchParams(location.hash.slice(1));
 if (h.has("lang")) { h.delete("lang"); history.replaceState(null, "", "#" + h); } // 언어는 i18n.js가 읽고 저장함. 주소에 남기면 폰에서 바꾼 언어를 새로고침이 덮음
 const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
 const st = document.getElementById("st");
-let ws, info = "", delay = 1000, black = false, fails = 0, stop = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0;
+let ws, info = "", delay = 1000, black = false, fails = 0, halt = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0;
+/** @type {(id: string) => any} */ // 요소 종류가 제각각이라 any
 const $ = (id) => document.getElementById(id);
 // 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
 const report = (x) => { const n = typeof x?.name === "string" ? x.name : "other"; if (sessionStorage["err_" + n]) return; sessionStorage["err_" + n] = 1; fetch("/err", { method: "POST", body: JSON.stringify({ n, at: "remote" }), keepalive: true }).catch(() => {}); };
@@ -41,19 +44,19 @@ function connect() {
   ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${sessionStorage[room] ? "&session_key=" + sessionStorage[room] : ""}${h.get("h") ? "&h=" + h.get("h") : ""}`);
   ws.onopen = () => { everOpen = true; delay = 1000; fails = 0; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
-    if (e.code === 4003) { stop = true; return lock("l4003"); }
-    if (e.code === 4010) { stop = true; return lock("l4010", "ended"); }
-    if (e.code === 4009) { stop = true; return lock(e.reason === "repair" ? "lRepair" : e.reason === "handoff" ? "lHand" : "lTab"); }
-    if (!everOpen && ++fails >= 3) { stop = true; return lock("expired"); } // 한 번도 붙은 적 없는 링크는 3번 실패하면 중단
+    if (e.code === 4003) { halt = true; return lock("l4003"); }
+    if (e.code === 4010) { halt = true; return lock("l4010", "ended"); }
+    if (e.code === 4009) { halt = true; return lock(e.reason === "repair" ? "lRepair" : e.reason === "handoff" ? "lHand" : "lTab"); }
+    if (!everOpen && ++fails >= 3) { halt = true; return lock("expired"); } // 한 번도 붙은 적 없는 링크는 3번 실패하면 중단
     if (!everOpen) { rt = setTimeout(connect, delay); delay *= 2; return; }
     lost();
-    if (++fails >= 10) { stop = true; return lock("lRescan"); }
+    if (++fails >= 10) { halt = true; return lock("lRescan"); }
     rt = setTimeout(connect, delay); delay = Math.min(delay * 2, 10000);
   };
   ws.onmessage = (e) => {
     last = Date.now();
     if (e.data === "pong") return;
-    const m = JSON.parse(e.data);
+    const m = /** @type {ToRemote} */ (JSON.parse(e.data));
     if (m.t === "paired") { sessionStorage[room] = m.key; if (h.has("h")) { h.delete("h"); history.replaceState(null, "", "#" + h); } return; } // 넘겨받은 1회용 h는 주소에서 지움. 새로고침하면 세션 키로 붙음
     if (m.t === "handoff") return showHandoff(m); // 넘겨주기 QR(#36)
     if (m.t === "thumbs") { // 요청한 장의 썸네일(#33)
@@ -89,11 +92,12 @@ const blackTxt = () => ($("black").textContent = tr(black ? "unblack" : "black")
 const notesTxt = () => ($("notes").dataset.e = tr(anyNotes ? "noteEmpty" : "noNotesYet"));
 // 20초마다 ping, 45초 무응답이면 끊고 재연결. 탭이 다시 보일 때 끊겨 있으면 즉시 재연결
 setInterval(() => {
-  if (stop || ws.readyState !== 1) return;
+  if (halt || ws.readyState !== 1) return;
   if (Date.now() - last > 45000) { lost(); return connect(); }
   ws.send("ping");
 }, 20000);
-document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && !stop && ws.readyState !== 1 && connect());
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && !halt && ws.readyState !== 1 && connect());
+/** @param {FromRemote} m */
 const sendMsg = (m) => !locked && ws?.readyState === 1 && ws.send(JSON.stringify(m));
 const press = (b) => { // 누르는 즉시 눌림 표시(진동 없는 폰용)
   b.classList.add("sent"); setTimeout(() => b.classList.remove("sent"), 150);
@@ -143,7 +147,7 @@ let fz = +localStorage.fz || 1.25;
 const setFz = (d) => { fz = Math.min(3, Math.max(0.875, fz + d)); localStorage.fz = fz; $("notes").style.fontSize = fz + "rem"; };
 setFz(0); $("fm").onclick = () => setFz(-0.125); $("fp").onclick = () => setFz(0.125);
 const tap = {};
-for (const k of ["prev", "next"]) $(k).onclick = () => {
+for (const k of /** @type {("prev" | "next")[]} */ (["prev", "next"])) $(k).onclick = () => {
   if (locked) return;
   if (reco || $(k).getAttribute("aria-disabled") === "true") return vib(200); // 연결 중이거나 첫/마지막 장이면 보내지 않음
   const n = Date.now(); if (n - (tap[k] || 0) < 400) return; tap[k] = n; // 같은 버튼 이중 탭 무시
@@ -151,7 +155,7 @@ for (const k of ["prev", "next"]) $(k).onclick = () => {
   clearTimeout(wt); wt = setTimeout(() => ($("late").hidden = false), 1000); // 1초 안에 PC 응답이 없으면 알림
 };
 $("black").onclick = () => { if (!locked) { press($("black")); sendMsg({ t: "black", on: !black }); } };
-if (!room || !t || !(Number(exp) > Date.now() / 1000)) { stop = true; lock("expired"); } else connect(); // 만료는 주소의 exp로 접속 전에 판단
+if (!room || !t || !(Number(exp) > Date.now() / 1000)) { halt = true; lock("expired"); } else connect(); // 만료는 주소의 exp로 접속 전에 판단
 // 화면 꺼짐 방지(미지원 브라우저면 무시). 탭이 다시 보이면 재요청.
 const wake = () => navigator.wakeLock?.request("screen").catch(() => {});
 wake(); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wake());
@@ -205,14 +209,14 @@ function thumbAsk() {
   tlast = now; sendMsg({ t: "thumbs", from: p, n });
   ttm = setTimeout(thumbAsk, 200);
 }
-const tio = new IntersectionObserver((es) => { for (const e of es) tvis[e.isIntersecting ? "add" : "delete"](+e.target.dataset.n); thumbAsk(); });
+const tio = new IntersectionObserver((es) => { for (const e of es) tvis[e.isIntersecting ? "add" : "delete"](+/** @type {HTMLElement} */ (e.target).dataset.n); thumbAsk(); });
 $("list").onclick = () => {
   if (locked) return;
   const g = $("grid"), f = document.createDocumentFragment();
   tio.disconnect(); tvis.clear();
   for (let i = 1; i <= tot; i++) {
-    const b = document.createElement("button"), s = document.createElement("span"); b.dataset.n = i; b.setAttribute("aria-label", tr("slideLbl", { n: i })); if (i === pg) b.setAttribute("aria-current", "true");
-    s.textContent = i; b.append(document.createElement("span"), s); b.firstChild.className = "ti"; if (tc.has(i)) thumbImg(b, tc.get(i)); f.append(b);
+    const b = document.createElement("button"), s = document.createElement("span"); b.dataset.n = String(i); b.setAttribute("aria-label", tr("slideLbl", { n: i })); if (i === pg) b.setAttribute("aria-current", "true");
+    s.textContent = String(i); b.append(document.createElement("span"), s); /** @type {HTMLElement} */ (b.firstChild).className = "ti"; if (tc.has(i)) thumbImg(b, tc.get(i)); f.append(b);
   }
   g.replaceChildren(f); $("ld").showModal(); for (const b of g.children) tio.observe(b);
 };
@@ -267,8 +271,9 @@ const airStop = () => { if (!airOn) return; airOn = 0; removeEventListener("devi
 $("air").onpointerdown = async (e) => {
   e.preventDefault(); try { $("air").setPointerCapture(e.pointerId); } catch {}
   const id = airOn = Date.now();
-  if (DeviceMotionEvent.requestPermission) { // iOS: 사용자 제스처 안에서만 물을 수 있음
-    let ok = false; try { ok = await DeviceMotionEvent.requestPermission() === "granted"; } catch {}
+  const DME = /** @type {any} */ (DeviceMotionEvent); // requestPermission은 iOS 전용이라 표준 타입에 없음
+  if (DME.requestPermission) { // iOS: 사용자 제스처 안에서만 물을 수 있음
+    let ok = false; try { ok = await DME.requestPermission() === "granted"; } catch {}
     if (!ok) { airOn = 0; $("air").disabled = true; $("air").dataset.i18n = "airOff"; $("air").textContent = tr("airOff"); return; }
     if (airOn !== id) return; // 묻는 사이 손을 뗌
   }

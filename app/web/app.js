@@ -1,6 +1,9 @@
+// @ts-check
+/** @import { FromScreen, ToScreen } from "../types/msg.js" */
 import * as pdfjs from "./vendor/pdf.min.mjs";
 import { groups, isNotePdf, pdfNotes, pptxNotes, thumb } from "./notes.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
+/** @type {(id: string) => any} */ // 요소 종류가 제각각이라 any
 const $ = (id) => document.getElementById(id);
 let pdf, page = 1, target = 1, ws, room, screen, remote, exp, rendering = false, rt, last = 0;
 let grp = null, notePdf = false, pptx = null, black = false, cur = {};
@@ -32,6 +35,7 @@ async function calcGroups() {
   try { const g = await groups(d, np); if (d === pdf && np === notePdf) { grp = g; show(target); } } catch {}
 }
 const nextStart = (p) => (grp ? grp.find((s) => s > p) ?? pdf.numPages + 1 : p + 1); // 다음 묶음의 첫 장(묶음이 없으면 다음 장)
+/** @returns {[number, number] | undefined} */
 const sgf = () => grp && grp.length > 1 && grp.length < pdf.numPages && grp.length <= 1000 ? [grp.filter((s) => s <= page).length, grp.length] : undefined;
 // PDF 안 http(s) 링크를 canvas 위에 투명 링크로 얹음(#37). 노트 PDF는 위쪽 절반만
 function showLinks(a, vp, w, h) {
@@ -96,7 +100,7 @@ async function show(n) {
   } catch (e) { err(e); } finally { rendering = false; }
   sendState();
 }
-const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, sg: sgf(), ...cur }));
+const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, sg: sgf(), ...cur })));
 // 폰이 요청한 장들의 썸네일(#33): 메인 렌더가 끝난 뒤 차례로 만들어 보냄. 합계 65,000자에서 자르고 빠진 장은 폰이 다시 요청
 const tcache = new Map(); let tq = Promise.resolve();
 const sendThumbs = (m) => (tq = tq.then(async () => {
@@ -111,7 +115,7 @@ const sendThumbs = (m) => (tq = tq.then(async () => {
     if (len + img.length > 65000) break;
     len += img.length; list.push({ page: n, img });
   }
-  if (list.length) ws.send(JSON.stringify({ t: "thumbs", list }));
+  if (list.length) ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "thumbs", list })));
 }).catch(() => {}));
 // 폰 레이저 포인터(#35, 효과 #68): 좌표는 canvas 기준 0~1. s = dot(점)·spot(스포트라이트)·trail(잔상). 2초 동안 소식이 없으면(끄기를 잃어도) 숨김
 let ptrT, lift = true, raf = 0;
@@ -158,7 +162,7 @@ function connect() {
   ws.onmessage = (e) => {
     last = Date.now();
     if (e.data === "pong") return;
-    const m = JSON.parse(e.data);
+    const m = /** @type {ToScreen} */ (JSON.parse(e.data));
     if (m.t === "next") show(target + 1);
     else if (m.t === "prev") show(target - 1);
     else if (m.t === "go") show(m.page);
@@ -233,7 +237,7 @@ addEventListener("beforeunload", (e) => { if (room) { e.preventDefault(); e.retu
 $("npm").onchange = () => { notePdf = $("npm").checked; grp = null; show(target); calcGroups(); };
 $("full").onclick = async () => {
   const el = document.documentElement;
-  try { await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.()); } catch {}
+  try { await (el.requestFullscreen ? el.requestFullscreen() : /** @type {any} */ (el).webkitRequestFullscreen?.()); } catch {}
 };
 $("file").onchange = async (e) => {
   const fs = [...e.target.files], f = fs.find((f) => /\.pdf$/i.test(f.name)), x = fs.find((f) => /\.pptx$/i.test(f.name));
@@ -276,7 +280,7 @@ else if (q && new URL(q, location.href).origin === location.origin) open({ url: 
 const mmss = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.round(s % 60)).padStart(2, "0");
 function lap(p) { const n = Date.now(); if (t0) rec[cp] = (rec[cp] || 0) + n - at; else t0 = n; at = n; cp = p; }
 const startRec = () => { if (!t0) lap(page); };
-for (const b of document.querySelectorAll("dialog [data-close]")) b.onclick = () => b.closest("dialog").close();
+for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("dialog [data-close]"))) b.onclick = () => b.closest("dialog").close();
 $("eb").onclick = () => $("ed").showModal();
 $("edy").onclick = () => { $("ed").close(); finish(); };
 // 리허설 기록(장별 목표·지난 기록)은 이 브라우저 localStorage에만 저장. 파일 내용은 저장 안 함
@@ -286,7 +290,7 @@ $("rb").onclick = () => {
   const g = store().goals || [], f = document.createDocumentFragment();
   for (let i = 1; i <= pdf.numPages; i++) {
     const l = document.createElement("label"), x = document.createElement("input");
-    x.type = "number"; x.min = 0; x.step = "any"; x.value = g[i - 1] ? +(g[i - 1] / 60).toFixed(2) : "";
+    x.type = "number"; x.min = "0"; x.step = "any"; x.value = g[i - 1] ? String(+(g[i - 1] / 60).toFixed(2)) : "";
     l.className = "gl"; l.append(tr("goal", { n: i }), x, tr("min")); f.append(l);
   }
   $("rdl").replaceChildren(f); $("rd").showModal();
@@ -314,7 +318,7 @@ function finish() {
   const line = (label, v, g, pv) => [label, mmss(v), ...(goals ? [g ? mmss(g) : "-", diff(v, g)] : []), ...(prev ? [pv === undefined ? "-" : mmss(pv)] : [])];
   const rows = [...secs.map((v, i) => line(tr("slideN", { n: i + 1 }), v, goals?.[i], prev?.secs[i])), line(tr("total"), sum(secs), sum(goals || []), prev && sum(prev.secs))];
   const t = $("sdt2"); t.replaceChildren();
-  for (const [r, tag] of [[head, "th"], ...rows.map((r) => [r, "td"])]) {
+  for (const [r, tag] of /** @type {[string[], string][]} */ ([[head, "th"], ...rows.map((r) => [r, "td"])])) {
     const rw = t.insertRow(); r.forEach((c, i) => { const d = document.createElement(tag); d.textContent = c; d.className = (i ? "num " : "") + (/^\+/.test(c) ? "over" : ""); rw.append(d); });
   }
   $("sds").textContent = tr("totalTime", { t: mmss(sum(secs)) }) + (rh ? tr("runN", { n: st.runs.length }) : "") + (sum(secs) ? "" : tr("noRec"));

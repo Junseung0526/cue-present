@@ -1,0 +1,31 @@
+// WebSocket 메시지 모양의 유일한 정의(#57). 타입 검사 전용: 런타임에 import하지 않으므로 배포물은 바뀌지 않는다.
+// 실제 거르기(검증)는 worker/src/index.js webSocketMessage. 필드를 바꾸면 이 파일부터 고치고 `tsc`가 보내는 쪽·받는 쪽을 잡는다.
+
+/** @typedef {"dot" | "spot" | "trail"} PtrStyle */
+
+// 폰 → 서버 → PC 조작(서버가 같은 모양으로 다시 만들어 중계)
+/**
+ * @typedef {{ t: "next" } | { t: "prev" } | { t: "end" }
+ *   | { t: "go", page: number }
+ *   | { t: "black", on: boolean }
+ *   | { t: "thumbs", from: number, n: number, big?: true }
+ *   | { t: "ptr", x?: number, y?: number, s?: PtrStyle }} Control
+ */
+
+/** @typedef {{ t: "peer", on: boolean }} Peer */
+
+/** @typedef {{ page: number, img: string }} Thumb */
+/** @typedef {{ t: "thumbs", list: Thumb[] }} ThumbList */
+
+/**
+ * PC → 서버 → 폰. 서버는 page·total·black만 저장
+ * @typedef {{ t: "state", page: number, total: number, black: boolean,
+ *   notes?: string, thumb?: string, goal?: number, title?: string, sg?: [number, number] }} State
+ */
+
+/** 폰 → 서버 @typedef {Control | { t: "handoff", off?: true }} FromRemote */
+/** PC → 서버 @typedef {State | ThumbList | { t: "repair", off?: true } | { t: "end" }} FromScreen */
+/** 서버 → PC @typedef {Control | Peer | { t: "paired" }} ToScreen */
+/** 서버 → 폰 @typedef {State | ThumbList | Peer | { t: "paired", key: string } | { t: "handoff", h: string, until: number }} ToRemote */
+
+export {};

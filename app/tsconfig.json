@@ -1,0 +1,5 @@
+{
+  // 웹(브라우저) 타입 검사(#57). 빌드 없음: tsc --noEmit만. checkJs를 켜면 import한 vendor/pdf.min.mjs까지 검사하므로 파일마다 // @ts-check
+  "compilerOptions": { "allowJs": true, "checkJs": false, "noEmit": true, "target": "es2022", "module": "es2022", "moduleResolution": "bundler", "lib": ["es2022", "dom", "dom.iterable"], "skipLibCheck": true, "types": [] },
+  "files": ["web/app.js", "web/remote.js", "types/web-globals.d.ts"]
+}

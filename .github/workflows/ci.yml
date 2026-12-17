@@ -15,6 +15,7 @@ jobs:
       # CI 전용 일회용 비밀값. 실제 배포 비밀값과 무관
       - run: echo "SECRET=$(openssl rand -hex 32)" > .dev.vars
       - run: npm run vendor:check # web/vendor가 npm 패키지와 같은지(#53)
+      - run: npm run typecheck # 메시지 모양(types/msg.js) 타입 검사(#57)
       - name: 서버 띄우고 테스트
         run: |
           cp .dev.vars .dev.vars.test

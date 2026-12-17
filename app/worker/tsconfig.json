@@ -1,0 +1,5 @@
+{
+  // Worker 타입 검사(#57). DOM과 Workers 타입이 겹쳐서 웹과 설정을 나눔
+  "compilerOptions": { "allowJs": true, "checkJs": true, "noEmit": true, "target": "es2022", "module": "es2022", "moduleResolution": "bundler", "lib": ["es2022"], "skipLibCheck": true, "types": ["@cloudflare/workers-types"] },
+  "files": ["src/index.js"]
+}
