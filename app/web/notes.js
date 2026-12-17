@@ -30,10 +30,31 @@ const resolve = (target, dir) => new URL(target, "http://x/" + dir).pathname.sli
 // 슬라이드 XML의 글자(글상자·도형·표의 a:t). 문단마다 줄바꿈, 쪽 번호·날짜·바닥글 자리는 뺌(#95)
 // DOMParser 없이 문자열로 처리해 node 단위 테스트(test/notes.test.mjs)에서 바로 검사
 const ENT = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+const unent = (s) => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (m, h, d, n) => h ? String.fromCodePoint(parseInt(h, 16)) : d ? String.fromCodePoint(+d) : ENT[n] ?? m);
 export const slideText = (s) => s.replace(/<p:sp\b[^>]*>(?:(?!<\/p:sp>)[\s\S])*?<p:ph [^>]*type="(?:sldNum|dt|ftr)"[\s\S]*?<\/p:sp>/g, "")
   .split(/<\/a:p>/).map((p) => [...p.matchAll(/<a:t(?: [^>]*)?>([^<]*)<\/a:t>/g)].map((m) => m[1]).join(""))
-  .filter((t) => t.trim()).join("\n")
-  .replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (m, h, d, n) => h ? String.fromCodePoint(parseInt(h, 16)) : d ? String.fromCodePoint(+d) : ENT[n] ?? m);
+  .filter((t) => t.trim()).map(unent).join("\n");
+
+// 대본 파일(#96): DOCX 본문 문단 글자(빈 문단은 빈 줄로 남김). 장 나누기는 scriptNotes가 함
+export async function docxText(buf, JSZip = globalThis.JSZip) {
+  const f = (await JSZip.loadAsync(buf)).file("word/document.xml");
+  if (!f) throw new Error("not docx");
+  return (await f.async("string")).split(/<\/w:p>|<w:p\/>/).map((p) => unent([...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join(""))).join("\n");
+}
+
+// 대본 글을 장별 노트 배열로(#96). 장 경계: 빈 줄 둘 이상, '---' 줄, 번호만 있는 줄("# 1", "1.", "슬라이드 1"). 번호 줄은 노트에서 뺌
+export function scriptNotes(text) {
+  const out = [[]]; let blanks = 0;
+  const cut = (force) => { if (force ? out.length > 1 || out[0].length : out.at(-1).length) out.push([]); blanks = 0; };
+  for (const l of text.replace(/\r\n?/g, "\n").split("\n")) {
+    if (/^\s*-{3,}\s*$/.test(l) || /^\s*(?:#{1,6}\s*)?(?:slide|page|슬라이드|장)?\s*\d{1,4}\s*(?:[.):]|장|페이지)?\s*$/i.test(l)) cut(true);
+    else if (!l.trim()) blanks++;
+    else { if (blanks >= 2) cut(false); else if (blanks && out.at(-1).length) out.at(-1).push(""); blanks = 0; out.at(-1).push(l.trim()); }
+  }
+  const r = out.map((c) => c.join("\n"));
+  while (r.length > 1 && !r.at(-1)) r.pop();
+  return r;
+}
 
 // 장 순서대로 노트 문자열 배열 (노트 없으면 ""). 같은 순서의 슬라이드 글자는 배열의 .slides(#95)
 export async function pptxNotes(buf, JSZip = globalThis.JSZip) {
