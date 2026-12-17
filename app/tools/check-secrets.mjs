@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 const gitRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(); // 어느 폴더에서 돌려도 저장소 전체를 검사
 
-const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 64 << 20, cwd: gitRoot });
+const git = (...a) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", maxBuffer: 64 << 20, cwd: gitRoot });
 const root = gitRoot;
 const deny = [
   ...(process.env.SECRETS_DENY || "").split(","),
@@ -28,7 +28,7 @@ const files = (staged ? git("diff", "--cached", "--name-only", "--diff-filter=AC
 const bad = [];
 for (const f of files) {
   let text;
-  try { text = staged ? git("show", `:${f}`) : readFileSync(`${root}/${f}`, "utf8"); } catch { continue; }
+  try { text = staged ? git("show", `:${f}`) : readFileSync(`${root}/${f}`, "utf8"); } catch { bad.push(`${f} 읽지 못함`); continue; } // 못 읽은 파일을 조용히 넘기지 않음
   text.split("\n").forEach((line, i) => {
     for (const [re, why] of RULES) if (re.test(line)) bad.push(`${f}:${i + 1} ${why}`);
     for (const d of deny) if (line.includes(d)) bad.push(`${f}:${i + 1} 금지 목록의 값이 들어감`); // 값은 출력하지 않음
