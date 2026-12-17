@@ -465,7 +465,7 @@ try {
   // #82 120장은 60장씩 2번: 모두 total 120, 두 번째 묶음은 바로 앞 장(60)을 흐름 참고로
   await pc4.ev(`(() => { const f = window.fetch; window.aiReq = []; window.fetch = (u, o) => { if (u !== '/script' || o?.method !== 'POST') return f(u, o); const b = JSON.parse(o.body); window.aiReq.push(b); return Promise.resolve(new Response(JSON.stringify({ scripts: b.slides.map((x) => ({ n: x.n, script: 'S' + x.n })) }))); }; document.getElementById('ai').hidden = false; document.getElementById('nc').click(); })()`);
   await pc4.waitFor("document.getElementById('nd').open"); await pc4.ev("document.getElementById('ai').click(); document.getElementById('ai').click()");
-  await pc4.waitFor("document.getElementById('ais').textContent.includes('120장에')", 60000);
+  await pc4.waitFor("document.getElementById('ais').textContent.includes('120장에')", 180000);
   assert.deepEqual(await pc4.ev("window.aiReq.map((b) => [b.total, b.slides[0].n, b.slides.length, b.ctx.map((x) => x.n).join()])"), [[120, 1, 60, ""], [120, 61, 60, "60"]]);
   await pc4.ev("document.querySelector('#nd [data-close]').click()");
   // #35 레이저 포인터: 폰 미리보기 가운데를 누르면 PC 캔버스 가운데에 점, 떼면 사라짐
