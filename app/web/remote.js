@@ -365,3 +365,28 @@ addEventListener("langchange", () => {
   if (locked) $("lk").textContent = tr(lkK);
   for (const b of [$("as"), $("hm"), $("lt"), $("vo")]) toggle(b, b.getAttribute("aria-pressed") === "true");
 });
+// 대화상자 닫기: 바깥 탭, 아래로 쓸어내리기(레이저·입력칸에서 시작하면 제외)
+for (const id of ["md", "ld", "pd", "hd", "ed"]) {
+  const d = $(id); let y0 = null, dy = 0;
+  const reset = () => { d.style.transition = ""; d.style.transform = ""; };
+  d.addEventListener("click", (e) => {
+    const r = d.getBoundingClientRect();
+    if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+  });
+  d.addEventListener("touchstart", (e) => {
+    y0 = d.scrollTop <= 0 && !e.target.closest("#air, #pw, input, [data-noswipe]") ? e.touches[0].clientY : null; dy = 0; d.style.transition = "";
+  }, { passive: true });
+  d.addEventListener("touchmove", (e) => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0) { y0 = null; reset(); return; }
+    d.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  const end = () => {
+    if (y0 === null) return; y0 = null;
+    if (dy > 90) d.close(); else { d.style.transition = "transform .15s"; d.style.transform = ""; }
+  };
+  d.addEventListener("touchend", end, { passive: true });
+  d.addEventListener("touchcancel", end, { passive: true });
+  d.addEventListener("close", reset);
+}
