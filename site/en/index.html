@@ -60,6 +60,7 @@
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs-md)/var(--lh-body) var(--font);letter-spacing:var(--ls-body);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+a,button,summary{-webkit-tap-highlight-color:transparent}
 a:hover{text-decoration-color:currentColor}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
 .wrap{max-width:var(--w-page);margin:0 auto;padding:0 var(--sp-5)}
@@ -92,6 +93,7 @@ h1{font-size:var(--fs-2xl);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);
 .shot{position:relative;margin:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
 .shot img,.shot video{display:block;width:100%;height:100%;object-fit:cover}
 .hero{position:relative}
+.vid-toggle:hover{border-color:var(--fg-3)}
 .vid-toggle{position:absolute;right:var(--sp-3);bottom:var(--sp-3);z-index:1;font:600 var(--fs-xs)/1 var(--font);padding:7px 10px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--bg);color:var(--fg);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--fg);border-color:var(--line-strong)}
 .btn.ghost:hover{filter:none;border-color:var(--fg-3)}
@@ -105,7 +107,7 @@ ol.plain li+li{margin-top:var(--sp-3)}
 .r-wide{aspect-ratio:16/9}
 .r-pc{aspect-ratio:16/10}
 .r-phone{aspect-ratio:9/19.5;max-width:260px}
-figcaption{font-size:var(--fs-xs);color:var(--fg-3);margin-top:var(--sp-2)}
+figcaption,.figcap{font-size:var(--fs-xs);color:var(--fg-3);margin-top:var(--sp-2)}
 
 /* 요약 표 */
 .facts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:var(--sp-8) 0 0}
@@ -124,9 +126,10 @@ h3{font-size:var(--fs-md);margin:0 0 var(--sp-1)}
 
 /* 단계 */
 ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
-ol.steps>li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:0 var(--sp-3);padding:0 0 var(--sp-6)}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;align-items:baseline;gap:0 var(--sp-3);padding:0 0 var(--sp-6)}
 ol.steps>li::before{content:counter(s,decimal-leading-zero);font:600 var(--fs-sm)/1.9 var(--mono);color:var(--accent)}
 ol.steps p{margin:0;color:var(--fg-2)}
+ol.steps p+p{margin-top:var(--sp-2)}
 .pair{display:grid;grid-template-columns:1fr 220px;gap:var(--sp-5);align-items:end}
 
 /* 표 */
@@ -150,7 +153,8 @@ kbd{font:var(--fs-xs)/1 var(--mono);border:1px solid var(--line-strong);border-b
 /* FAQ */
 details{border-bottom:1px solid var(--line)}
 details:first-of-type{border-top:1px solid var(--line)}
-summary{cursor:pointer;font-weight:600;padding:var(--sp-4) 0;list-style:none;display:flex;justify-content:space-between;gap:var(--sp-4)}
+summary{cursor:pointer;font-weight:600;padding:var(--sp-4) 0;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4)}
+summary:hover::after{color:var(--fg)}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font:400 var(--fs-lg)/1 var(--mono);color:var(--fg-3)}
 details[open] summary::after{content:"−"}
@@ -164,7 +168,7 @@ footer a:hover{color:var(--fg)}
 
 @media (max-width:860px){
   nav.toc{display:none}
-  header.top .btn{margin-left:auto}
+  header.top .lang{margin-left:auto}
   .facts{grid-template-columns:1fr 1fr}
   .facts div:nth-child(3){border-left:0}
   .facts div:nth-child(n+3){border-top:1px solid var(--line)}
@@ -182,6 +186,7 @@ footer a:hover{color:var(--fg)}
   .states div{grid-template-columns:1fr;gap:var(--sp-1)}
   ol.steps>li{grid-template-columns:32px 1fr}
   .table-scroll{overflow-x:auto}
+  footer .wrap>span{flex-basis:100%}
   td:first-child{white-space:normal}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -204,12 +209,12 @@ footer a:hover{color:var(--fg)}
 
 <main id="main">
   <section class="deck dark" id="deck" aria-labelledby="h-hero">
-    <div class="deck-pin" tabindex="0" aria-label="Seven slides. Use the arrow keys or the phone's Next button">
+    <div class="deck-pin" tabindex="0" aria-label="Seven slides. Use the arrow keys or the phone’s Next button">
       <div class="deck-stage">
         <div class="monitor">
         <div class="sl-frame">
           <article class="sl" data-note="This page is the presentation. Tap Next, scroll, or use the arrow keys.">
-            <p class="sl-k"><span>Cue · The remote you don't install</span><span>01 / 07</span></p>
+            <p class="sl-k"><span>Cue · The remote you don’t install</span><span>01 / 07</span></p>
             <h1 id="h-hero"><mark class="hl">Tap your phone</mark>, the slide moves.</h1>
             <p class="sl-p">Open a PDF in your browser, scan one QR code, and your phone is the remote. Free, no sign-up.</p>
             <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/?lang=en">Start presenting</a></div>
@@ -217,14 +222,14 @@ footer a:hover{color:var(--fg)}
           <article class="sl" data-note="Ask the room for a show of hands here. Most people raise one.">
             <p class="sl-k"><span>The problem</span><span>02 / 07</span></p>
             <h2>Ever <mark class="hl">walked back to your laptop</mark> just to change a slide?</h2>
-            <p class="sl-p">Every trip back to the podium breaks the room's attention.</p>
+            <p class="sl-p">Every trip back to the podium breaks the room’s attention.</p>
           </article>
           <article class="sl" data-note="Hold up your phone here. Almost everyone in the room is already carrying a remote.">
             <p class="sl-k"><span>The answer</span><span>03 / 07</span></p>
             <h2>Your remote is already in your <mark class="hl">pocket</mark>.</h2>
             <p class="sl-p">Advance from your phone, and keep your notes, the next slide and the time left in your hand.</p>
           </article>
-          <article class="sl" data-note="What you're reading right now is a speaker note. The audience never sees it.">
+          <article class="sl" data-note="What you’re reading right now is a speaker note. The audience never sees it.">
             <p class="sl-k"><span>Notes</span><span>04 / 07</span></p>
             <h2>Notes and time left stay <mark class="hl">on your phone</mark>.</h2>
             <p class="sl-p">The audience sees slides. You see notes, the next slide and a timer.</p>
@@ -242,7 +247,7 @@ footer a:hover{color:var(--fg)}
           <article class="sl" data-note="Last slide. Keep scrolling for the details.">
             <p class="sl-k"><span>Get started</span><span>07 / 07</span></p>
             <h2>Next time, <mark class="hl">present from your phone</mark>.</h2>
-            <p class="sl-p">Open it on the presenting PC and pick a PDF. That's it.</p>
+            <p class="sl-p">Open it on the presenting PC and pick a PDF. That’s it.</p>
             <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/?lang=en">Pick a PDF</a><a class="link" href="#story">Walk through a talk</a></div>
           </article>
         </div>
@@ -290,12 +295,12 @@ footer a:hover{color:var(--fg)}
         <figure class="uc">
           <svg class="uc-ic draw" viewBox="0 0 64 60" aria-hidden="true"><path d="M32 6l-14 40M32 6l14 40"/><circle cx="32" cy="6" r="2.5"/><path d="M10 52c7-4 37-4 44 0"/><rect x="27" y="22" width="10" height="16" rx="5"/><path d="M32 38v8M28 46h8"/></svg>
           <div class="uc-ph"><img src="../assets/shots/ph-stage-en.webp" alt="Phone remote settings with a 10-minute talk length and vibration options" loading="lazy" decoding="async" width="780" height="1688"></div>
-          <figcaption><b>On stage: time and vibration</b>Set your slot length to see the time left and your pace. The phone buzzes when time's up.</figcaption>
+          <figcaption><b>On stage: time and vibration</b>Set your slot length to see the time left and your pace. The phone buzzes when time’s up.</figcaption>
         </figure>
         <figure class="uc">
           <svg class="uc-ic draw" viewBox="0 0 64 60" aria-hidden="true"><path d="M8 36h48M14 36l-4 16M50 36l4 16"/><rect x="22" y="22" width="20" height="14" rx="1.5"/><path d="M18 16a4 4 0 1 0 0.1 0M46 16a4 4 0 1 0 0.1 0"/><path d="M10 30c2-6 14-6 16 0M38 30c2-6 14-6 16 0"/></svg>
           <div class="uc-ph"><img src="../assets/shots/ph-meeting-en.webp" alt="Phone remote slide list with six thumbnails in a grid" loading="lazy" decoding="async" width="780" height="1688"></div>
-          <figcaption><b>Meetings: jump to any slide</b>Someone asks about slide 3? Tap its thumbnail and you're there.</figcaption>
+          <figcaption><b>Meetings: jump to any slide</b>Someone asks about slide 3? Tap its thumbnail and you’re there.</figcaption>
         </figure>
       </div>
     </div>
@@ -331,7 +336,7 @@ footer a:hover{color:var(--fg)}
             <div class="qr-card"><span class="h-step">02</span><b>Scan with your phone</b><img decoding="async" width="174" height="174" src="../assets/story/qr-app.png" alt="" loading="lazy"><span class="wait"><i></i>Waiting for phone</span></div>
             <div class="key"><kbd>→</kbd><span>Clicker and arrow keys work</span></div>
             <div class="dlg d-notes"><b>Notes per slide</b><span class="sub">Slides with notes: 6 / 6</span>
-              <ol><li>Slide 1: the text on your phone is your speaker note.</li><li>Slide 2: walk away from the laptop and still advance from your phone.</li><li>Slide 3: notes from the original PPTX show only on your phone.</li><li>Slide 4: tap Black out to pull attention back to you.</li><li>Slide 5: the timer starts when you leave the first slide.</li><li>Slide 6: you've finished the one-minute tour.</li></ol>
+              <ol><li>Slide 1: the text on your phone is your speaker note.</li><li>Slide 2: walk away from the laptop and still advance from your phone.</li><li>Slide 3: notes from the original PPTX show only on your phone.</li><li>Slide 4: tap Black out to pull attention back to you.</li><li>Slide 5: the timer starts when you leave the first slide.</li><li>Slide 6: you’ve finished the one-minute tour.</li></ol>
             </div>
             <div class="dlg d-sum"><b>Time per slide</b><span class="sub">Total 04:22</span>
               <table><tr><th>Slide</th><th>Time</th></tr><tr><td>1</td><td>00:38</td></tr><tr><td>2</td><td>00:43</td></tr><tr><td>3</td><td>00:44</td></tr><tr><td>4</td><td>00:47</td></tr><tr><td>5</td><td>00:38</td></tr><tr><td>6</td><td>00:52</td></tr><tr><td>Total</td><td>04:22</td></tr></table>
@@ -349,7 +354,7 @@ footer a:hover{color:var(--fg)}
             <div class="r-top"><b class="r-st"><span class="pn">1</span><span class="pt"> / 6</span></b><span class="r-end"></span><span class="r-bk">Black out</span></div>
             <div class="r-pg"><i></i></div>
             <div class="r-tm"><span class="r-el">00:00</span><span class="r-tb"><span class="r-rem">5:00 left</span><span class="r-pace">On pace</span></span><span class="r-conn"><i></i><span class="r-cs">Connected</span></span></div>
-            <p class="r-ended">That's a wrap. Nice work.</p>
+            <p class="r-ended">That’s a wrap. Nice work.</p>
             <p class="r-notes"></p>
             <div class="r-sheet">
               <div class="r-nx"><img decoding="async" width="960" height="540" class="r-th" src="../assets/story/slide-2-en.webp" alt="" loading="lazy"><span><small class="r-nl">Next 2 / 6</small><b class="r-nt">Advance from your phone</b></span><span class="r-last">Last slide</span></div>
@@ -365,14 +370,14 @@ footer a:hover{color:var(--fg)}
 
     <ol class="beats">
       <li class="beat" data-s="1"><div class="cap"><h3>Drop in your <mark class="hl">PDF</mark></h3><p>Open Cue on the presenting PC and drop the PDF into the window. Want notes? Drop the original .pptx too.</p></div></li>
-      <li class="beat" data-s="2"><div class="cap"><h3>A QR code appears <mark class="hl">right away</mark> </h3><p>There's no room to create. As soon as the PDF opens, the QR code is on screen.</p></div></li>
+      <li class="beat" data-s="2"><div class="cap"><h3>A QR code appears <mark class="hl">right away</mark> </h3><p>There’s no room to create. As soon as the PDF opens, the QR code is on screen.</p></div></li>
       <li class="beat" data-s="3"><div class="cap"><h3><mark class="hl">No app.</mark> Scan with the camera to connect</h3><p>Use the built-in camera. Once the phone says "Connected", the QR code disappears from the PC.</p></div></li>
       <li class="beat" data-s="4"><div class="cap"><h3><mark class="hl">Tap your phone</mark>, the slide moves</h3><p>Walk away from the podium and keep going. The PC and phone always agree on the slide.</p></div></li>
-      <li class="beat" data-s="5"><div class="cap"><h3>Notes and the next slide stay <mark class="hl">on your phone</mark> </h3><p>The audience sees the slide. Your phone shows this slide's notes and a preview of the next.</p></div></li>
+      <li class="beat" data-s="5"><div class="cap"><h3>Notes and the next slide stay <mark class="hl">on your phone</mark> </h3><p>The audience sees the slide. Your phone shows this slide’s notes and a preview of the next.</p></div></li>
       <li class="beat" data-s="6"><div class="cap"><h3>Pause and <mark class="hl">black out the screen</mark></h3><p>Taking questions? Tap Black out. The screen goes dark; tap again to come back.</p></div></li>
-      <li class="beat" data-s="7"><div class="cap"><h3><mark class="hl">Time left</mark> and pace, at a glance</h3><p>The timer starts on your first tap. Set a target and you'll see the time left and whether you're ahead or behind.</p></div></li>
+      <li class="beat" data-s="7"><div class="cap"><h3><mark class="hl">Time left</mark> and pace, at a glance</h3><p>The timer starts on your first tap. Set a target and you’ll see the time left and whether you’re ahead or behind.</p></div></li>
       <li class="beat" data-s="8"><div class="cap"><h3><mark class="hl">Clickers and keyboards</mark> still work</h3><p>Arrow keys, the space bar or a USB clicker on the PC: the phone follows along.</p></div></li>
-      <li class="beat" data-s="9"><div class="cap"><h3>PPTX notes are read <mark class="hl">in your browser</mark> </h3><p>Cue pulls per-slide notes from the original .pptx and warns you if the slide count doesn't match the PDF.</p></div></li>
+      <li class="beat" data-s="9"><div class="cap"><h3>PPTX notes are read <mark class="hl">in your browser</mark> </h3><p>Cue pulls per-slide notes from the original .pptx and warns you if the slide count doesn’t match the PDF.</p></div></li>
       <li class="beat" data-s="10"><div class="cap"><h3>When you finish, you get <mark class="hl">time per slide</mark></h3><p>End from the phone or the PC and the connection closes with a per-slide time summary you can download as CSV.</p></div></li>
     </ol>
   </section>
@@ -390,7 +395,7 @@ footer a:hover{color:var(--fg)}
 
   <section class="compare" id="compare" aria-labelledby="h-compare">
     <div class="wrap">
-      <h2 id="h-compare">What a clicker can't show you: <mark class="hl sv">notes, the next slide, time left</mark></h2>
+      <h2 id="h-compare">What a clicker can’t show you: <mark class="hl sv">notes, the next slide, time left</mark></h2>
       <p class="cmp-lead">Wireless presenters and a phone remote are good at different things. If you have both, use both.</p>
       <table class="cmp">
         <caption class="sr">Phone remote (Cue) compared with a wireless presenter. ✓ marks the stronger side, – the weaker one</caption>
@@ -446,14 +451,14 @@ footer a:hover{color:var(--fg)}
       <h2 id="h-privacy">Privacy and security</h2>
       <div class="body">
         <table>
-          <thead><tr><th scope="col">Item</th><th scope="col">How it's handled</th></tr></thead>
+          <thead><tr><th scope="col">Item</th><th scope="col">How it’s handled</th></tr></thead>
           <tbody>
-            <tr><td>File type</td><td>Opened only in the PC's browser. Never sent to the server.</td></tr>
+            <tr><td>Presentation file</td><td>Opened only in the PC’s browser. Never sent to the server.</td></tr>
             <tr><td>Notes and previews</td><td>Relayed to your phone, never stored.</td></tr>
             <tr><td>Access</td><td>An unguessable token per session that expires after 4 hours. One remote per session.</td></tr>
             <tr><td>AI script</td><td>Only when you press the button and agree, slide text and notes (an image of the slide when it has no text) go to the department AI server. Nothing is stored.</td></tr>
             <tr><td>Accounts</td><td>None.</td></tr>
-            <tr><td>Access logs</td><td>The operator keeps none. Cloudflare's standard logs follow Cloudflare's own policy.</td></tr>
+            <tr><td>Access logs</td><td>The operator keeps none. Cloudflare’s standard logs follow Cloudflare’s own policy.</td></tr>
           </tbody>
         </table>
         <p style="font-size:var(--fs-sm)"><a href="../legal/privacy/">Privacy policy (Korean)</a> · <a href="../legal/terms/">Terms (Korean)</a> · <a href="../legal/security/">Security policy (Korean)</a></p>
@@ -464,8 +469,8 @@ footer a:hover{color:var(--fg)}
   <section class="bleed dark" aria-labelledby="h-bleed">
     <div class="wrap bleed-in">
       <div class="bleed-cap">
-        <h2 id="h-bleed">Even on this stage, it's in your hand.</h2>
-        <p>Presenting from someone else's laptop at a conference? No install rights needed. Set your slot length and your phone shows the time left and your pace.</p>
+        <h2 id="h-bleed">Even on this stage, it’s in your hand.</h2>
+        <p>Presenting from someone else’s laptop at a conference? No install rights needed. Set your slot length and your phone shows the time left and your pace.</p>
       </div>
       <div class="bleed-dev">
         <figure class="mon"><img src="../assets/shots/pc-qr-en.webp" alt="Cue on the presenting PC with the QR code and 6-digit connection code" loading="lazy" decoding="async" width="1440" height="900"></figure>
@@ -491,11 +496,11 @@ footer a:hover{color:var(--fg)}
       <h2 id="h-how">Setup<small>30 seconds to connect</small></h2>
       <div class="body">
       <figure class="shot r-pc hero">
-        <video id="promo" src="../assets/promo-en.mp4" poster="../assets/promo-poster-en.jpg" muted autoplay loop playsinline preload="none"
+        <video id="promo" src="../assets/promo-en.mp4" poster="../assets/promo-poster-en.jpg" muted autoplay loop playsinline preload="none" width="1280" height="800"
           aria-label="A 14-second demo: drop a PDF, scan the QR code, then advance while reading notes and the next slide on the phone"></video>
         <button class="vid-toggle" type="button" id="promo-toggle" aria-controls="promo">Pause</button>
       </figure>
-      <figcaption>A 14-second demo on real screens</figcaption>
+      <p class="figcap">A 14-second demo on real screens</p>
         <ol class="steps">
           <li><div>
             <h3>Open the site on the presenting PC</h3>
@@ -514,7 +519,7 @@ footer a:hover{color:var(--fg)}
           <li><div>
             <h3>Scan the QR code with your phone</h3>
             <p>Use the Camera app on iPhone, or the camera or a QR scanner on Android. Once connected, the QR code disappears from the PC.</p>
-            <p>Can't scan the QR? Open the address below it in your phone's browser and enter the 6-digit code. The code works once, within 10 minutes.</p>
+            <p>Can’t scan the QR? Open the address below it in your phone’s browser and enter the 6-digit code. The code works once, within 10 minutes.</p>
             <figure class="shot r-pc" style="margin-top:var(--sp-4)">
               <img decoding="async" width="1280" height="800" src="../assets/screens/02-qr-en.png" alt="Scanning the QR code on the PC screen with a phone camera" loading="lazy" onerror="this.remove()">
               <span class="ph" aria-hidden="true">assets/screens/02-qr.png · 16:10</span>
@@ -538,7 +543,7 @@ footer a:hover{color:var(--fg)}
           <thead><tr><th scope="col">Option</th><th scope="col">How</th></tr></thead>
           <tbody>
             <tr><td>Add the PPTX</td><td>Select the original .pptx along with the PDF. Notes are read inside the browser only. Hidden slides that change the count trigger a warning.</td></tr>
-            <tr><td>Notes-page PDF</td><td>In PowerPoint for Windows: File → Export → Create PDF/XPS Document → Options → Publish what: "Notes pages". (PowerPoint for Mac can't export notes to PDF, so pick the .pptx instead.) The slide on top goes to the big screen, the notes below go to your phone.</td></tr>
+            <tr><td>Notes-page PDF</td><td>In PowerPoint for Windows: File → Export → Create PDF/XPS Document → Options → Publish what: "Notes pages". (PowerPoint for Mac can’t export notes to PDF, so pick the .pptx instead.) The slide on top goes to the big screen, the notes below go to your phone.</td></tr>
           </tbody>
         </table>
       </div>
@@ -550,7 +555,7 @@ footer a:hover{color:var(--fg)}
           <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-laser-en.webp" alt="A spotlight on part of the slide on the presenting PC" loading="lazy"></figure>
           <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="../assets/shots/ph-laser-en.webp" alt="Laser pointer window on the phone: Dot, Spotlight, Trail, current slide preview and the air pointer button" loading="lazy"></figure>
         </div>
-        <figcaption>Point with your phone and the spotlight follows on the PC screen.</figcaption>
+        <p class="figcap">Point with your phone and the spotlight follows on the PC screen.</p>
         <div class="table-scroll" style="margin-top:var(--sp-5)">
         <table>
           <thead><tr><th scope="col">Features</th><th scope="col">How</th></tr></thead>
@@ -579,7 +584,7 @@ footer a:hover{color:var(--fg)}
         <ol class="steps" style="margin-top:var(--sp-5)">
           <li><div>
             <h3>Press "Write script with AI"</h3>
-            <p>On the PC it's in the "Check notes" window; on the phone it's under More.</p>
+            <p>On the PC it’s in the "Check notes" window; on the phone it’s under More.</p>
           </div></li>
           <li><div>
             <h3>Read the notice and agree</h3>
@@ -607,7 +612,7 @@ footer a:hover{color:var(--fg)}
         <table>
           <thead><tr><th scope="col">Features</th><th scope="col">What it does</th></tr></thead>
           <tbody>
-            <tr><td>Connection code</td><td>If the QR won't scan, open the address in your phone's browser and enter the 6-digit code. It works once, within 10 minutes.</td></tr>
+            <tr><td>Connection code</td><td>If the QR won’t scan, open the address in your phone’s browser and enter the 6-digit code. It works once, within 10 minutes.</td></tr>
             <tr><td>Show QR again</td><td>Use it to switch phones. When the new phone scans, the old one is disconnected.</td></tr>
             <tr><td>Links in the PDF</td><td>Click a link on the slide and it opens in a new tab.</td></tr>
             <tr><td>Build steps</td><td>Slides exported as build steps of one slide are treated as a group. The phone shows the group count, like "Step 2/5", and the next-slide preview shows the next group.</td></tr>
@@ -620,7 +625,7 @@ footer a:hover{color:var(--fg)}
     <section class="doc" id="clicker" aria-labelledby="h-clicker">
       <h2 id="h-clicker">Have a clicker? Plug it in and keep using it.</h2>
       <div class="body">
-        <p>Use the clicker you know for advancing and the laser, and your phone for notes and time. Most USB clickers send PageUp and PageDown, so they work with no setup. The phone's slide number and notes follow the clicker.</p>
+        <p>Use the clicker you know for advancing and the laser, and your phone for notes and time. Most USB clickers send PageUp and PageDown, so they work with no setup. The phone’s slide number and notes follow the clicker.</p>
         <p><a href="#keys">See the keyboard shortcuts</a></p>
       </div>
     </section>
@@ -639,13 +644,13 @@ footer a:hover{color:var(--fg)}
       </div>
     </section>
     <section class="doc" id="offline" aria-labelledby="h-offline">
-      <h2 id="h-offline">If the connection drops<small>Your talk doesn't stop</small></h2>
+      <h2 id="h-offline">If the connection drops<small>Your talk doesn’t stop</small></h2>
       <div class="body">
         <p>The bar at the top of the phone shows the connection state, in color and in words.</p>
         <div class="states" role="list">
           <div role="listitem"><b class="s-ok">Connected</b><span>Every tap changes the slide right away.</span></div>
           <div role="listitem"><b class="s-warn">Reconnecting</b><span>Reconnects automatically. Taps made in the meantime are dropped.</span></div>
-          <div role="listitem"><b class="s-bad">Disconnected</b><span>Keep going with the arrow keys on the PC. When it reconnects, the phone jumps to the PC's current slide.</span></div>
+          <div role="listitem"><b class="s-bad">Disconnected</b><span>Keep going with the arrow keys on the PC. When it reconnects, the phone jumps to the PC’s current slide.</span></div>
         </div>
       </div>
     </section>
@@ -680,10 +685,10 @@ footer a:hover{color:var(--fg)}
       <div class="body">
         <details><summary>I already have a remote. Do I need this?</summary><p>Use both. Advance and point with the remote, and read notes, the next slide and the time left on your phone. On days you forget the remote, the phone does it all.</p></details>
         <details><summary>Do animations and videos work?</summary><p>No. Exporting to PDF drops animations and video. To reveal things step by step, export each step as its own slide. If video matters, use the original app.</p></details>
-        <details><summary>Does it work on school or office Wi-Fi?</summary><p>Usually, since it uses plain HTTPS like any website. If it's blocked, switch the phone to mobile data and it still connects. The PC and phone don't need to share a network.</p></details>
+        <details><summary>Does it work on school or office Wi-Fi?</summary><p>Usually, since it uses plain HTTPS like any website. If it’s blocked, switch the phone to mobile data and it still connects. The PC and phone don’t need to share a network.</p></details>
         <details><summary>What if someone else scans the QR code?</summary><p>The remote is bound to the first phone that connects, so nobody else can join with the same code. To switch phones, choose "Show QR again" on the PC, or "Hand off to another phone" under More on your phone.</p></details>
-        <details><summary>What about Keynote, Google Slides or other formats?</summary><p>Export to PDF and you're set. Notes are read from PPTX files and notes-page PDFs only.</p></details>
-        <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser's memory. The server sees the slide number, that slide's note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: only when you press "Write script with AI" and agree, each slide's text and notes (an image of the slide when it has no text) are sent to the department AI server, which returns a script and stores nothing.</p></details>
+        <details><summary>What about Keynote, Google Slides or other formats?</summary><p>Export to PDF and you’re set. Notes are read from PPTX files and notes-page PDFs only.</p></details>
+        <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser’s memory. The server sees the slide number, that slide’s note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: only when you press "Write script with AI" and agree, each slide’s text and notes (an image of the slide when it has no text) are sent to the department AI server, which returns a script and stores nothing.</p></details>
         <details><summary>What if my phone screen turns off?</summary><p>Supported browsers keep the screen awake while you present. If it does turn off, Cue reconnects and catches up with the PC.</p></details>
         <details><summary>Is it free?</summary><p>Yes, for now. The source is public, so you can also host it yourself.</p></details>
       </div>

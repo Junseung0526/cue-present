@@ -14,14 +14,14 @@
   .story-js .stage.try{padding-bottom:var(--sp-8)}
 }
 /* 헤더: 다크 섹션 위에서는 어둡게(story.js가 .dark 토글). 법적 문서는 story.css를 안 쓰므로 영향 없음 */
-header.top{transition:background-color .25s ease,border-color .25s ease}
+header.top.ready{transition:background-color .25s ease,border-color .25s ease} /* 첫 상태는 전환 없이(로드 때 흰 바탕에 밝은 글자가 잠깐 보이던 문제) */
 header.top.dark{background:#0f0f0f;border-bottom-color:#262624}
 header.top.dark .brand img{border-radius:5px;box-shadow:0 0 0 1px rgba(255,255,255,.28)} /* 검은 로고 네모가 다크 헤더에 묻히지 않게 */
 
 /* 마지막: 화면 폭 전체를 브랜드 파랑으로 */
 .cta{background:#1a73e8;color:#fff;padding:var(--sp-9) 0}
 .cta h2{font-size:clamp(40px,6vw,88px);line-height:var(--lh-display);letter-spacing:var(--ls-display);font-weight:800;margin:0 0 var(--sp-4);max-width:11em}
-.cta p{font-size:var(--fs-lg);color:rgba(255,255,255,.88);margin:0 0 var(--sp-6)}
+.cta p{font-size:var(--fs-lg);color:#fff;margin:0 0 var(--sp-6)}
 .cta .btn{background:#fff;color:#1a73e8;border-color:#fff;padding:14px 24px;font-size:var(--fs-md)}
 .cta .link{color:#fff;text-decoration-color:rgba(255,255,255,.6)}
 .cta :focus-visible{outline-color:#fff}
@@ -284,7 +284,7 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 .end h2{font-size:var(--fs-2xl)}
 .end p{color:var(--fg-2);margin:0 0 var(--sp-5)}
 #how .hero{margin-bottom:var(--sp-2)}
-#how .hero+figcaption{margin-bottom:var(--sp-6)}
+#how .hero+.figcap{margin-bottom:var(--sp-6)}
 
 /* ===== 스크롤 연동(점진적 향상) =====
    지원 브라우저: CSS 스크롤 타임라인. 미지원: story.js가 IntersectionObserver·scroll로 같은 결과를 만든다 */
@@ -333,6 +333,9 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 }
 @media (max-width:560px){
   .flow h2,.use h2{font-size:var(--fs-lg)}
+  /* 좁은 폭: 폰 옆에 자리가 없어 안내 글을 폰 아래 가운데로 */
+  .stage.try .ann-l{top:calc(100% + var(--sp-2));bottom:auto;left:50%;transform:translateX(-50%);width:auto;white-space:nowrap}
+  .stage.try .devices{padding-bottom:var(--sp-7)}
 }
 
 /* 움직임 줄이기: 장면은 바뀌되 전환·누름·신호 연출은 모두 끈다 */
@@ -353,7 +356,7 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
    기본(JS 없음·움직임 줄이기): 장이 차례로 쌓인 흰 16:9 슬라이드. .deck-on이면 모니터 하나에서 한 장씩 넘어간다.
    슬라이드 안 글자는 모두 화면 폭(cqw) 비례라 어느 폭에서나 같은 구도가 나온다 */
 .deck{padding:var(--sp-6) var(--sp-5)}
-.deck-pin{outline:0}
+.deck-on .deck-pin{outline:0}
 .sl-frame{container-type:inline-size;display:grid;gap:var(--sp-5);max-width:1200px;margin:0 auto}
 .sl{position:relative;background:#fff;color:#111;border-radius:4px;aspect-ratio:16/9;padding:11cqw 7cqw 6cqw;display:flex;flex-direction:column;justify-content:center;gap:2cqw;--hl:rgba(26,115,232,.2);--accent:#1a73e8;--accent-fg:#fff;--fg:#111}
 .sl .hl{--hl:rgba(26,115,232,.2)}
@@ -392,7 +395,7 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 /* 폰 리모컨: 모니터 오른쪽 아래 앞에 놓인다 */
 .deck-on .remote{display:flex;flex-direction:column;gap:.9em;position:absolute;right:-2.5cqw;bottom:0;width:17cqw;font-size:clamp(10px,.92cqw,14px);padding:1.3em 1.1em 1.1em;border-radius:2.4em;background:#121212;color:#ededea;border:.45cqw solid #2a2a28;z-index:2}
 .rm-top{display:flex;justify-content:space-between;align-items:baseline;color:#93938e}
-.rm-pg b{font-size:1.6em;color:#fff}
+.rm-pg b{font-size:1.6em;color:#fff;font-variant-numeric:tabular-nums}
 .rm-cs::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:#34c759;margin-right:.4em;vertical-align:.1em}
 .rm-bar{height:4px;border-radius:2px;background:#2a2a28;overflow:hidden}
 .rm-bar i{display:block;height:100%;width:14.3%;background:#6ea8fe;transition:width .4s ease}
@@ -558,6 +561,7 @@ h1,h2{text-wrap:balance}
 h3{line-height:var(--lh-h3);letter-spacing:var(--ls-h3);text-wrap:balance}
 p,li,dd,td,figcaption{text-wrap:pretty}
 .collage{padding-top:var(--sp-9)}
+@media (max-width:860px){.compare{padding:var(--sp-8) 0}.collage{padding-top:var(--sp-8)}} /* 좁은 폭은 큰 섹션 여백도 한 단계 줄임(.cta와 같게) */
 
 /* 언어 전환 KO/EN */
 header.top .lang{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:var(--fs-sm);font-weight:600;color:var(--fg-2);text-decoration:none;border-radius:var(--r-md)}

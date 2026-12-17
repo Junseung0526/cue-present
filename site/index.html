@@ -60,6 +60,7 @@
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs-md)/var(--lh-body) var(--font);letter-spacing:var(--ls-body);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+a,button,summary{-webkit-tap-highlight-color:transparent}
 a:hover{text-decoration-color:currentColor}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
 .wrap{max-width:var(--w-page);margin:0 auto;padding:0 var(--sp-5)}
@@ -92,6 +93,7 @@ h1{font-size:var(--fs-2xl);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);
 .shot{position:relative;margin:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
 .shot img,.shot video{display:block;width:100%;height:100%;object-fit:cover}
 .hero{position:relative}
+.vid-toggle:hover{border-color:var(--fg-3)}
 .vid-toggle{position:absolute;right:var(--sp-3);bottom:var(--sp-3);z-index:1;font:600 var(--fs-xs)/1 var(--font);padding:7px 10px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--bg);color:var(--fg);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--fg);border-color:var(--line-strong)}
 .btn.ghost:hover{filter:none;border-color:var(--fg-3)}
@@ -105,7 +107,7 @@ ol.plain li+li{margin-top:var(--sp-3)}
 .r-wide{aspect-ratio:16/9}
 .r-pc{aspect-ratio:16/10}
 .r-phone{aspect-ratio:9/19.5;max-width:260px}
-figcaption{font-size:var(--fs-xs);color:var(--fg-3);margin-top:var(--sp-2)}
+figcaption,.figcap{font-size:var(--fs-xs);color:var(--fg-3);margin-top:var(--sp-2)}
 
 /* 요약 표 */
 .facts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:var(--sp-8) 0 0}
@@ -124,9 +126,10 @@ h3{font-size:var(--fs-md);margin:0 0 var(--sp-1)}
 
 /* 단계 */
 ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
-ol.steps>li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:0 var(--sp-3);padding:0 0 var(--sp-6)}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;align-items:baseline;gap:0 var(--sp-3);padding:0 0 var(--sp-6)}
 ol.steps>li::before{content:counter(s,decimal-leading-zero);font:600 var(--fs-sm)/1.9 var(--mono);color:var(--accent)}
 ol.steps p{margin:0;color:var(--fg-2)}
+ol.steps p+p{margin-top:var(--sp-2)}
 .pair{display:grid;grid-template-columns:1fr 220px;gap:var(--sp-5);align-items:end}
 
 /* 표 */
@@ -150,7 +153,8 @@ kbd{font:var(--fs-xs)/1 var(--mono);border:1px solid var(--line-strong);border-b
 /* FAQ */
 details{border-bottom:1px solid var(--line)}
 details:first-of-type{border-top:1px solid var(--line)}
-summary{cursor:pointer;font-weight:600;padding:var(--sp-4) 0;list-style:none;display:flex;justify-content:space-between;gap:var(--sp-4)}
+summary{cursor:pointer;font-weight:600;padding:var(--sp-4) 0;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4)}
+summary:hover::after{color:var(--fg)}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font:400 var(--fs-lg)/1 var(--mono);color:var(--fg-3)}
 details[open] summary::after{content:"−"}
@@ -164,7 +168,7 @@ footer a:hover{color:var(--fg)}
 
 @media (max-width:860px){
   nav.toc{display:none}
-  header.top .btn{margin-left:auto}
+  header.top .lang{margin-left:auto}
   .facts{grid-template-columns:1fr 1fr}
   .facts div:nth-child(3){border-left:0}
   .facts div:nth-child(n+3){border-top:1px solid var(--line)}
@@ -182,6 +186,7 @@ footer a:hover{color:var(--fg)}
   .states div{grid-template-columns:1fr;gap:var(--sp-1)}
   ol.steps>li{grid-template-columns:32px 1fr}
   .table-scroll{overflow-x:auto}
+  footer .wrap>span{flex-basis:100%}
   td:first-child{white-space:normal}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -211,7 +216,7 @@ footer a:hover{color:var(--fg)}
         <div class="sl-frame">
           <article class="sl" data-note="지금 이 페이지가 발표 중입니다. 폰의 '다음'을 누르거나, 스크롤하거나, 방향키를 눌러 보세요.">
             <p class="sl-k"><span>Cue · 설치 없는 발표 리모컨</span><span>01 / 07</span></p>
-            <h1 id="h-hero"><mark class="hl">폰에서 누르면</mark>, 발표 화면이 넘어갑니다.</h1>
+            <h1 id="h-hero"><mark class="hl">폰에서 누르면</mark>, 발표&nbsp;화면이 넘어갑니다.</h1>
             <p class="sl-p">PC 브라우저에서 PDF를 열고 QR을 한 번 찍으면 폰이 리모컨이 됩니다. 무료이고 가입도 없습니다.</p>
             <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/?lang=ko">발표 시작하기</a></div>
           </article>
@@ -370,7 +375,7 @@ footer a:hover{color:var(--fg)}
       <li class="beat" data-s="1"><div class="cap"><h3>PDF를 <mark class="hl">끌어다 놓습니다</mark></h3><p>발표 PC에서 Cue를 열고 PDF를 브라우저 창에 놓습니다. 노트가 필요하면 원본 .pptx도 같이 놓습니다.</p></div></li>
       <li class="beat" data-s="2"><div class="cap"><h3>QR이 <mark class="hl">바로</mark> 뜹니다</h3><p>방 만들기 버튼은 없습니다. PDF가 열리면 연결용 QR이 곧장 화면에 나옵니다.</p></div></li>
       <li class="beat" data-s="3"><div class="cap"><h3><mark class="hl">앱 설치 없이</mark> 카메라로 찍어 연결합니다</h3><p>앱을 깔 필요 없이 기본 카메라로 찍습니다. 폰에 "연결됨"이 뜨면 PC의 QR은 사라집니다.</p></div></li>
-      <li class="beat" data-s="4"><div class="cap"><h3><mark class="hl">폰에서 누르면</mark>, 발표 화면이 넘어갑니다</h3><p>교탁에서 떨어져 걸어 다니면서 넘깁니다. 장 번호는 PC와 폰이 늘 같습니다.</p></div></li>
+      <li class="beat" data-s="4"><div class="cap"><h3><mark class="hl">폰에서 누르면</mark>, 발표&nbsp;화면이 넘어갑니다</h3><p>교탁에서 떨어져 걸어 다니면서 넘깁니다. 장 번호는 PC와 폰이 늘 같습니다.</p></div></li>
       <li class="beat" data-s="5"><div class="cap"><h3>노트와 다음 장은 <mark class="hl">폰에만</mark> 보입니다</h3><p>청중 화면에는 슬라이드만 나옵니다. 내 폰에는 이 장의 노트와 다음 장 미리보기가 뜹니다.</p></div></li>
       <li class="beat" data-s="6"><div class="cap"><h3>잠깐 <mark class="hl">화면을 가립니다</mark></h3><p>질문을 받을 때는 폰의 화면 가리기를 누릅니다. 청중 화면이 검게 바뀌고, 다시 누르면 돌아옵니다.</p></div></li>
       <li class="beat" data-s="7"><div class="cap"><h3><mark class="hl">남은 시간</mark>과 진도를 봅니다</h3><p>첫 장을 넘기면 타이머가 흐릅니다. 발표 시간을 정해 두면 남은 시간과 빠름·늦음이 나옵니다.</p></div></li>
@@ -407,7 +412,7 @@ footer a:hover{color:var(--fg)}
             <tr><th scope="row">레이저 포인터</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">✓</i>폰으로 점·스포트라이트·잔상</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>대부분 있음</td></tr>
             <tr><th scope="row">보지 않고 누르기</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>화면을 봐야 함</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>손끝으로 됨</td></tr>
             <tr><th scope="row">인터넷</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>PC와 폰 모두 필요</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>필요 없음</td></tr>
-            <tr><th scope="row">발표 파일</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>PDF</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>프로그램 그대로</td></tr>
+            <tr><th scope="row">파일 형식</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>PDF</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>프로그램 그대로</td></tr>
         </tbody>
       </table>
       <p class="cmp-after"><b>손에 익은 클리커가 있으면 같이 쓰세요.</b> 클리커로 넘겨도 폰이 같은 장을 따라옵니다. <a href="#clicker">클리커와 함께 쓰기</a></p>
@@ -495,11 +500,11 @@ footer a:hover{color:var(--fg)}
       <h2 id="h-how">사용법<small>처음 연결까지 30초</small></h2>
       <div class="body">
       <figure class="shot r-pc hero">
-        <video id="promo" src="assets/promo.mp4" poster="assets/promo-poster.jpg" muted autoplay loop playsinline preload="none"
+        <video id="promo" src="assets/promo.mp4" poster="assets/promo-poster.jpg" muted autoplay loop playsinline preload="none" width="1280" height="800"
           aria-label="PDF를 끌어다 놓고, QR을 폰으로 찍고, 폰에서 노트와 다음 장을 보며 장을 넘기는 14초 시연"></video>
         <button class="vid-toggle" type="button" id="promo-toggle" aria-controls="promo">일시정지</button>
       </figure>
-      <figcaption>실제 화면 14초 시연</figcaption>
+      <p class="figcap">실제 화면 14초 시연</p>
         <ol class="steps">
           <li><div>
             <h3>발표 PC에서 사이트를 엽니다</h3>
@@ -554,7 +559,7 @@ footer a:hover{color:var(--fg)}
           <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="assets/shots/pc-laser.webp" alt="발표 PC 화면에 스포트라이트로 비춘 부분" loading="lazy"></figure>
           <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="assets/shots/ph-laser.webp" alt="폰의 레이저 포인터 창: 점·스포트라이트·잔상, 현재 장 미리보기, 에어 포인터 버튼" loading="lazy"></figure>
         </div>
-        <figcaption>폰을 움직여 가리키면 PC 화면에 스포트라이트가 따라옵니다.</figcaption>
+        <p class="figcap">폰을 움직여 가리키면 PC 화면에 스포트라이트가 따라옵니다.</p>
         <div class="table-scroll" style="margin-top:var(--sp-5)">
         <table>
           <thead><tr><th scope="col">기능</th><th scope="col">하는 법</th></tr></thead>
@@ -565,7 +570,7 @@ footer a:hover{color:var(--fg)}
             <tr><td>노트 보기</td><td>노트 글자 작게·크게, 노트 자동으로 내리기(속도 조절), 누를 때만 노트 보기.</td></tr>
             <tr><td>발표 시간</td><td>분을 넣으면 남은 시간과 진도(빠름·알맞음·느림)가 보이고 5분·1분 전에 알려 줍니다. "시간 0부터 다시"는 되돌릴 수 있습니다.</td></tr>
             <tr><td>다른 폰에 넘겨주기</td><td>폰에 뜬 QR을 받을 폰으로 찍으면 리모컨이 넘어갑니다. 2분 안에 한 번만 쓸 수 있고, 넘긴 폰은 잠깁니다.</td></tr>
-            <tr><td>화면과 언어</td><td>밝은 화면, 진동 끄기, 한국어·English 전환.</td></tr>
+            <tr><td>화면과 언어</td><td>밝은 화면, 진동 끄기, 한국어&#8288;·English 전환.</td></tr>
           </tbody>
         </table>
         </div>
@@ -659,7 +664,7 @@ footer a:hover{color:var(--fg)}
         <table>
           <thead><tr><th scope="col">역할</th><th scope="col">환경</th><th scope="col">비고</th></tr></thead>
           <tbody>
-            <tr><td>발표 PC</td><td>Windows · macOS · Linux, 최신 Chrome · Edge · Safari · Firefox</td><td>전체 화면은 버튼 또는 F11</td></tr>
+            <tr><td>발표&nbsp;PC</td><td>Windows · macOS · Linux, 최신 Chrome · Edge · Safari · Firefox</td><td>전체 화면은 버튼 또는 F11</td></tr>
             <tr><td>리모컨</td><td>iPhone · iPad, Safari (iOS 16.4 이상)</td><td>진동 대신 화면 깜빡임으로 시간 알림</td></tr>
             <tr><td>리모컨</td><td>Android, Chrome · 삼성 인터넷</td><td>진동 알림, 화면 꺼짐 방지</td></tr>
           </tbody>

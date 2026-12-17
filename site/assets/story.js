@@ -48,10 +48,10 @@
   var N = EN ? [
     "The text on your phone right now is your speaker note. This sample deck walks you through Cue in about a minute.",
     "Walk away from the laptop and keep advancing from your phone. Arrow keys and USB clickers work too.",
-    "Like this sentence, notes from the original PPTX show only on your phone. The audience's screen never shows them.",
-    "Want the room's eyes on you? Tap Black out. The screen goes dark; tap again to bring it back.",
+    "Like this sentence, notes from the original PPTX show only on your phone. The audience’s screen never shows them.",
+    "Want the room’s eyes on you? Tap Black out. The screen goes dark; tap again to bring it back.",
     "The timer starts when you leave the first slide. Set a target and pace yourself with the time left and the progress bar.",
-    "That's the tour. Now drop in your own PDF and the original PPTX, and connect the same way."
+    "That’s the tour. Now drop in your own PDF and the original PPTX, and connect the same way."
   ] : N_KO;
   var GOAL = 300; // 폰에 넣어 둔 발표 시간 5분
   // 장면별 상태: pc 화면, 장, 폰 화면, 누르는 버튼, 경과 초, 신호 방향
@@ -156,6 +156,7 @@
     var hio = new IntersectionObserver(function (es) {
       es.forEach(function (e) { e.isIntersecting ? darks.add(e.target) : darks.delete(e.target); });
       head.classList.toggle("dark", darks.size > 0);
+      if (!head.classList.contains("ready")) requestAnimationFrame(function () { requestAnimationFrame(function () { head.classList.add("ready"); }); });
     }, { rootMargin: "-56px 0px -" + Math.max(0, innerHeight - 57) + "px 0px" });
     document.querySelectorAll("main .dark").forEach(function (x) { hio.observe(x); });
   }
