@@ -634,7 +634,7 @@ test("t4. 코드는 짝짓기 전까지만: QR 폰이 붙으면 410, 다시 발�
 });
 
 // 맨 끝에 둔다: 한 첫 자리의 전체 실패 한도를 10분 동안 채움. 같은 서버로 10분 안에 다시 돌리면 그 자리를 쓰는 앞 테스트가 429일 수 있음(서버 저장소를 지우고 다시)
-test("t9. 전체 실패 한도(#101, 테스트 60)에 닿으면 이번 창에 틀린 적 있는 IP만 429, 처음 시도하는 IP는 그대로", async () => {
+test("t9. 전체 실패 한도(#101, 테스트 60)에 닿으면 이번 창에 틀린 적 있는 IP만 429, 처음 시도하는 IP는 그대로, 최후 한도(120)면 모두 429", async () => {
   const r = await newRoom(), { code } = await (await newCode(r)).json();
   const other = (i) => code[0] + String((Number(code.slice(1)) + 1 + i) % 100000).padStart(5, "0"); // 같은 첫 자리의 틀린 코드
   for (let i = 0; i < 60; i++) assert.equal((await claim(other(i), ipN())).status, 404);
@@ -642,4 +642,9 @@ test("t9. 전체 실패 한도(#101, 테스트 60)에 닿으면 이번 창에 �
   assert.equal((await claim(other(99), ip)).status, 404); // 한도 뒤라도 처음 시도는 받음
   assert.equal((await claim(code, ip)).status, 429); // 이미 틀린 IP는 맞는 코드도 429
   assert.equal((await claim(code, ipN())).status, 200); // 새 IP는 통과
+  // 최후 한도(테스트 120)에 닿으면 처음 IP도 모두 429. 앞 테스트가 이 자리에 틀린 수만큼 일찍 닿음
+  let n = 0;
+  while ((await claim(other(100 + n), ipN())).status === 404) assert.ok(++n <= 59);
+  const { code: c2 } = await (await newCode(r)).json();
+  assert.equal((await claim(c2, ipN())).status, 429);
 });

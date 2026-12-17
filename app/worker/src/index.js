@@ -144,7 +144,7 @@ export default {
       const ip = await ipHash(env, req, 3), lim = inst(env, "ipf:" + ip[0]);
       const prev = await lim.ipReserve(ip);
       if (prev === false) return new Response("too many attempts", { status: 429 });
-      const r = await inst(env, "codes:" + b.code[0]).claim(b.code, Number(env.CODE_FAILS) || 200, prev > 0);
+      const r = await inst(env, "codes:" + b.code[0]).claim(b.code, Number(env.CODE_FAILS) || 10, Number(env.CODE_FAILS_MAX) || 50, prev > 0);
       if (r.status !== 404) await lim.ipRefund(ip); // 맞았거나 전체 한도(429)라 이 IP의 실패가 아님
       if (r.status) return new Response(r.status === 429 ? "too many attempts" : "no such code", { status: r.status });
       if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
@@ -283,14 +283,15 @@ export class Room extends DurableObject {
     return { code, ms: t - now };
   }
 
-  // 맞으면 코드를 바로 지우고 돌려줌. 틀리면 404. 확인·조회·증가가 한 호출이라 동시 요청도 어긋나지 않음. 이 첫 자리의 틀린 시도가 10분에 cap회(기본 200, 10자리 합쳐 2000회)에 닿으면 경보 로그를 남기고,
-  // 그 뒤엔 이번 창에서 이미 틀린 적 있는 IP 묶음(seen)만 429: 모두 막으면 IP 몇 개로 모두의 코드 입력이 멈추고(#101), 안 막으면 IP 많은 공격자가 무한히 대입하므로 처음 시도하는 IP만 받아 공격자는 묶음당 1번으로 줄임
-  async claim(code, cap, seen) {
+  // 맞으면 코드를 바로 지우고 돌려줌. 틀리면 404. 확인·조회·증가가 한 호출이라 동시 요청도 어긋나지 않음. 이 첫 자리의 틀린 시도가 10분에
+  // soft회(기본 10, 합 100)에 닿으면 경보 로그와 함께 이번 창에 틀린 적 있는 IP 묶음(seen)만 429(처음 시도하는 사람은 통과시켜 IP 몇 개로 모두가 막히지 않게, #101),
+  // hard회(기본 50, 합 500)면 모두 429(최후 방어선). 활성 코드 100개면 10분 대입 성공 확률은 soft까지 약 1%, hard까지 약 5%. 코드는 짝지어지면 바로 무효
+  async claim(code, soft, hard, seen) {
     const s = this.ctx.storage, now = Date.now(), g = await win(s, "g", now);
-    if (g.n >= cap && seen) return { status: 429 };
+    if (g.n >= hard || (g.n >= soft && seen)) return { status: 429 };
     const c = /** @type {{ room: string, exp: number, until: number } | undefined} */ (await s.get("c:" + code));
     if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); return c; } // 성공은 한도에 안 셈(#92)
-    if (++g.n === cap) console.warn("code fails cap", cap); // 몇 번인지만. 코드·IP는 찍지 않음
+    if (++g.n === soft || g.n === hard) console.warn("code fails cap", g.n); // 몇 번인지만. 코드·IP는 찍지 않음
     await s.put({ kind: "codes", g });
     if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
     return { status: 404 };
