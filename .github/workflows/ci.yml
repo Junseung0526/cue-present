@@ -6,6 +6,7 @@ permissions: { contents: read }
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 40 # 테스트가 끝난 뒤 열린 연결 때문에 프로세스가 안 끝나 몇 시간 멈춘 적이 있음
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -25,8 +26,8 @@ jobs:
           npx wrangler dev --env test --port 8787 --inspector-port 9331 --persist-to .wrangler/state-test > wrangler.log 2>&1 &
           npx wrangler dev --port 8788 --inspector-port 9332 > wrangler-prod.log 2>&1 &
           for p in 8787 8788; do for i in $(seq 30); do curl -sf http://127.0.0.1:$p/ >/dev/null && break; sleep 1; done; done
-          UNTIL_MS=5000 BASE=http://127.0.0.1:8787 node --test test/relay.test.mjs test/script.test.mjs test/notes.test.mjs
-          RATE_LIMIT_TEST=1 BASE=http://127.0.0.1:8788 node --test --test-name-pattern='^11\.' test/relay.test.mjs
+          UNTIL_MS=5000 BASE=http://127.0.0.1:8787 node --test --test-force-exit test/relay.test.mjs test/script.test.mjs test/notes.test.mjs
+          RATE_LIMIT_TEST=1 BASE=http://127.0.0.1:8788 node --test --test-force-exit --test-name-pattern='^11\.' test/relay.test.mjs
           # 화면 테스트: ubuntu 러너에 google-chrome 기본 설치
           google-chrome --version
           BASE=http://127.0.0.1:8787 node test/ui.mjs
@@ -34,6 +35,7 @@ jobs:
         run: cat wrangler.log wrangler-prod.log
   webkit: # Safari(WebKit) 폰 화면 스모크(#58). test 잡과 병렬
     runs-on: ubuntu-latest
+    timeout-minutes: 40 # 테스트가 끝난 뒤 열린 연결 때문에 프로세스가 안 끝나 몇 시간 멈춘 적이 있음
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
