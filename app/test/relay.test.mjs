@@ -609,6 +609,14 @@ test("t7. 코드 나누기(#103): 코드 첫 자리는 방마다 정해지고 �
   assert.equal((await claim(code, ip)).status, 429);
 });
 
+test("t8. 동시 대입: 같은 IP가 틀린 코드 30개를 한꺼번에 보내도 404는 10개까지, 나머지는 429이고 맞는 코드도 429", async () => {
+  const r = await newRoom(), { code } = await (await newCode(r)).json(), ip = ipN();
+  const st = await Promise.all(Array.from({ length: 30 }, (_, i) => claim(String((Number(code) + 1 + i) % 1000000).padStart(6, "0"), ip).then((x) => x.status)));
+  assert.ok(st.filter((x) => x === 404).length <= 10, st.join(","));
+  assert.equal(st.filter((x) => x === 404).length + st.filter((x) => x === 429).length, 30);
+  assert.equal((await claim(code, ip)).status, 429);
+});
+
 test("t4. 코드는 짝짓기 전까지만: QR 폰이 붙으면 410, 다시 발급하면 이전 코드 무효, repair 창에선 다시 됨", async () => {
   const r = await newRoom();
   const { code: c1 } = await (await newCode(r)).json();
@@ -623,4 +631,15 @@ test("t4. 코드는 짝짓기 전까지만: QR 폰이 붙으면 410, 다시 발�
   const { code: c3 } = await (await newCode(r)).json();
   assert.equal((await claim(c3, ipN())).status, 200);
   screen.close(); remote.close();
+});
+
+// 맨 끝에 둔다: 한 첫 자리의 전체 실패 한도를 10분 동안 채움. 같은 서버로 10분 안에 다시 돌리면 그 자리를 쓰는 앞 테스트가 429일 수 있음(서버 저장소를 지우고 다시)
+test("t9. 전체 실패 한도(#101, 테스트 60)에 닿으면 이번 창에 틀린 적 있는 IP만 429, 처음 시도하는 IP는 그대로", async () => {
+  const r = await newRoom(), { code } = await (await newCode(r)).json();
+  const other = (i) => code[0] + String((Number(code.slice(1)) + 1 + i) % 100000).padStart(5, "0"); // 같은 첫 자리의 틀린 코드
+  for (let i = 0; i < 60; i++) assert.equal((await claim(other(i), ipN())).status, 404);
+  const ip = ipN();
+  assert.equal((await claim(other(99), ip)).status, 404); // 한도 뒤라도 처음 시도는 받음
+  assert.equal((await claim(code, ip)).status, 429); // 이미 틀린 IP는 맞는 코드도 429
+  assert.equal((await claim(code, ipN())).status, 200); // 새 IP는 통과
 });

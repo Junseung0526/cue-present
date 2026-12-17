@@ -139,12 +139,14 @@ export default {
       if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
       const b = (await req.json().catch(() => null)) || {};
       if (typeof b.code !== "string" || !/^\d{6}$/.test(b.code)) return new Response("bad code", { status: 400 });
-      // 틀린 시도 IP 집계는 코드 인스턴스와 따로(어느 첫 자리를 노려도 한 IP는 10회). 막힌 IP는 코드를 보지도 않음
+      // 틀린 시도 IP 집계는 코드 인스턴스와 따로(어느 첫 자리를 노려도 한 IP는 10회). 먼저 한 번을 예약(확인+증가를 한 호출로)하고 실패가 아니면 돌려줌:
+      // 확인과 기록을 나누면 동시에 몰린 요청이 모두 확인을 통과함. 막힌 IP는 코드를 보지도 않음
       const ip = await ipHash(env, req, 3), lim = inst(env, "ipf:" + ip[0]);
-      if (!(await lim.ipOk(ip))) return new Response("too many attempts", { status: 429 });
-      const r = await inst(env, "codes:" + b.code[0]).claim(b.code, Number(env.CODE_FAILS) || 200);
-      if (r.status === 429) return new Response("too many attempts", { status: 429 });
-      if (r.status) { await lim.ipFail(ip); return new Response("no such code", { status: 404 }); }
+      const prev = await lim.ipReserve(ip);
+      if (prev === false) return new Response("too many attempts", { status: 429 });
+      const r = await inst(env, "codes:" + b.code[0]).claim(b.code, Number(env.CODE_FAILS) || 200, prev > 0);
+      if (r.status !== 404) await lim.ipRefund(ip); // 맞았거나 전체 한도(429)라 이 IP의 실패가 아님
+      if (r.status) return new Response(r.status === 429 ? "too many attempts" : "no such code", { status: r.status });
       if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
       return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote") });
     }
@@ -281,11 +283,11 @@ export class Room extends DurableObject {
     return { code, ms: t - now };
   }
 
-  // 맞으면 코드를 바로 지우고 돌려줌. 틀리면 404. 이 첫 자리의 틀린 시도가 10분에 cap회(기본 200, 10자리 합쳐 2000회)에 닿으면 맞는 코드도 429와 경보 로그.
-  // IP를 많이 가진 공격자도 10분 대입이 2000번이라 활성 코드 N개일 때 성공 확률은 약 2000×N/10^6(N=10이면 2%). 낮게 두면 IP 몇 개로 모두의 코드 입력이 멈춰서(#101) 높게 둠
-  async claim(code, cap) {
+  // 맞으면 코드를 바로 지우고 돌려줌. 틀리면 404. 확인·조회·증가가 한 호출이라 동시 요청도 어긋나지 않음. 이 첫 자리의 틀린 시도가 10분에 cap회(기본 200, 10자리 합쳐 2000회)에 닿으면 경보 로그를 남기고,
+  // 그 뒤엔 이번 창에서 이미 틀린 적 있는 IP 묶음(seen)만 429: 모두 막으면 IP 몇 개로 모두의 코드 입력이 멈추고(#101), 안 막으면 IP 많은 공격자가 무한히 대입하므로 처음 시도하는 IP만 받아 공격자는 묶음당 1번으로 줄임
+  async claim(code, cap, seen) {
     const s = this.ctx.storage, now = Date.now(), g = await win(s, "g", now);
-    if (g.n >= cap) return { status: 429 };
+    if (g.n >= cap && seen) return { status: 429 };
     const c = /** @type {{ room: string, exp: number, until: number } | undefined} */ (await s.get("c:" + code));
     if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); return c; } // 성공은 한도에 안 셈(#92)
     if (++g.n === cap) console.warn("code fails cap", cap); // 몇 번인지만. 코드·IP는 찍지 않음
@@ -294,13 +296,20 @@ export class Room extends DurableObject {
     return { status: 404 };
   }
 
-  // 틀린 시도 IP 집계("ipf:<x>" 인스턴스): IP(IPv6는 /48)당 10분 10회 넘으면 맞는 코드도 429
-  async ipOk(ip) { return (await win(this.ctx.storage, "ip:" + ip, Date.now())).n < IP_FAILS; }
-  async ipFail(ip) { // shortcut: 확인과 기록이 따로라 동시에 몰리면 몇 번 더 받을 수 있음. 문제 되면 확인·기록을 한 호출로
+  // 틀린 시도 IP 집계("ipf:<x>" 인스턴스): IP(IPv6는 /48)당 10분 10회 넘으면 맞는 코드도 429.
+  // 한 호출 안에선 저장소 읽기·쓰기 사이에 다른 요청이 끼지 않아(DO 입력 게이트) 확인과 증가가 원자적. 실패가 아니면 ipRefund로 되돌림
+  // 막혔으면 false, 아니면 예약 전 횟수(이번 창에서 이미 틀린 수)
+  async ipReserve(ip) {
     const s = this.ctx.storage, now = Date.now(), i = await win(s, "ip:" + ip, now);
+    if (i.n >= IP_FAILS) return false;
     i.n++;
     await s.put({ kind: "codes", ["ip:" + ip]: i });
     if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
+    return i.n - 1;
+  }
+  async ipRefund(ip) {
+    const s = this.ctx.storage, i = /** @type {{ w: number, n: number } | undefined} */ (await s.get("ip:" + ip));
+    if (i && i.n > 0) { i.n--; await s.put("ip:" + ip, i); }
   }
 
   async alarm() {

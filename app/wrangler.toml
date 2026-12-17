@@ -67,10 +67,10 @@ enabled = true
 [env.test]
 name = "cue-test"
 
-  # 연결 코드(#31): 테스트에서 만료를 기다릴 수 있게 5초, 전체(첫 자리별) 실패 한도는 크게(IP당 10회는 그대로). AI 하루 한도는 테스트에서 넘겨 볼 수 있게 IP당 3회
+  # 연결 코드(#31): 테스트에서 만료를 기다릴 수 있게 5초, 전체(첫 자리별) 실패 한도는 60(한도 테스트 t9가 채움. 다른 테스트는 한 자리에 60번까지 안 틀림). AI 하루 한도는 테스트에서 넘겨 볼 수 있게 IP당 3회
   [env.test.vars]
   CODE_TTL = "5"
-  CODE_FAILS = "100000"
+  CODE_FAILS = "60"
   AI_IP_DAILY = "3"
 
   [[env.test.durable_objects.bindings]]
