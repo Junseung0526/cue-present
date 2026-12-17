@@ -4,7 +4,7 @@ const h = new URLSearchParams(location.hash.slice(1));
 if (h.has("lang")) { h.delete("lang"); history.replaceState(null, "", "#" + h); } // 언어는 i18n.js가 읽고 저장함. 주소에 남기면 폰에서 바꾼 언어를 새로고침이 덮음
 const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
 const st = document.getElementById("st");
-let ws, info = "", delay = 1000, black = false, fails = 0, halt = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0;
+let ws, info = "", delay = 1000, black = false, halt = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0;
 /** @type {(id: string) => any} */ // 요소 종류가 제각각이라 any
 const $ = (id) => document.getElementById(id);
 // 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
@@ -36,36 +36,44 @@ function unlock() {
   $("conn").className = "on"; $("cs").textContent = tr(csK = "connected"); render();
 }
 function lost() { // 폰 쪽 연결이 끊김: 자동으로 다시 붙는 동안 보내지 않음
-  reco = true; $("bandw").style.display = "block"; $("conn").className = "warn"; $("cs").textContent = tr(csK = "reconn"); vib([200, 100, 200, 100, 200]); render();
+  if (!reco) vib([200, 100, 200, 100, 200]); // 재시도마다 울리지 않게 처음 끊길 때만
+  reco = true; $("bandw").style.display = "block"; $("conn").className = "warn"; $("cs").textContent = tr(csK = "reconn"); render();
 }
+// 세션 키는 localStorage에 둔다: QR을 다시 찍어 새 탭으로 열어도 같은 폰이면 이어짐(#85). 넘겨받는 주소(h)는 새 폰이라 키를 보내지 않음
+const wsUrl = () => `${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${!h.has("h") && localStorage[room] ? "&session_key=" + localStorage[room] : ""}${h.get("h") ? "&h=" + h.get("h") : ""}`;
+// 소켓 실패는 이유를 알 수 없어 같은 주소를 HTTP로 물어봄: 401이면 링크가 틀렸거나 만료, 그 밖(426·네트워크 오류)은 다시 시도
+const badLink = () => fetch(wsUrl().replace(/^ws/, "http")).then((r) => r.status === 401, () => false);
 function connect() {
   clearTimeout(rt);
   if (ws) { ws.onclose = null; ws.close(); }
-  ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${sessionStorage[room] ? "&session_key=" + sessionStorage[room] : ""}${h.get("h") ? "&h=" + h.get("h") : ""}`);
-  ws.onopen = () => { everOpen = true; delay = 1000; fails = 0; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
+  ws = new WebSocket(wsUrl());
+  ws.onopen = () => { everOpen = true; delay = 1000; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
     if (e.code === 4003) { halt = true; return lock("l4003"); }
     if (e.code === 4010) { halt = true; return lock("l4010", "ended"); }
     if (e.code === 4009) { halt = true; return lock(e.reason === "repair" ? "lRepair" : e.reason === "handoff" ? "lHand" : "lTab"); }
-    if (!everOpen && ++fails >= 3) { halt = true; return lock("expired"); } // 한 번도 붙은 적 없는 링크는 3번 실패하면 중단
-    if (!everOpen) { rt = setTimeout(connect, delay); delay *= 2; return; }
-    lost();
-    if (++fails >= 10) { halt = true; return lock("lRescan"); }
-    rt = setTimeout(connect, delay); delay = Math.min(delay * 2, 10000);
+    if (everOpen) lost(); // 네트워크 문제는 멈추지 않고 최대 10초 간격으로 계속 다시 시도(#85)
+    const me = ws;
+    badLink().then((bad) => {
+      if (bad || Number(exp) <= Date.now() / 1000) { halt = true; return lock("expired"); }
+      if (ws !== me || halt) return; // 그사이 다시 연결 버튼 등으로 새 소켓이 생김
+      rt = setTimeout(connect, delay); delay = Math.min(delay * 2, 10000);
+    });
   };
   ws.onmessage = (e) => {
     last = Date.now();
     if (e.data === "pong") return;
     const m = /** @type {ToRemote} */ (JSON.parse(e.data));
-    if (m.t === "paired") { sessionStorage[room] = m.key; if (h.has("h")) { h.delete("h"); history.replaceState(null, "", "#" + h); } return; } // 넘겨받은 1회용 h는 주소에서 지움. 새로고침하면 세션 키로 붙음
+    if (m.t === "paired") { localStorage[room] = m.key; if (h.has("h")) { h.delete("h"); history.replaceState(null, "", "#" + h); } return; } // 넘겨받은 1회용 h는 주소에서 지움. 새로고침하면 세션 키로 붙음
     if (m.t === "handoff") return showHandoff(m); // 넘겨주기 QR(#36)
     if (m.t === "thumbs") { // 요청한 장의 썸네일(#33)
       for (const { page, img } of m.list) { tc.set(page, img); if (page === pg && $("pd").open) $("pi").src = img; const b = $("grid").children[page - 1]; if (b) thumbImg(b, img); }
       return;
     }
-    if (m.t === "peer") { // 발표 PC 유무. PC가 다시 붙으면 자동으로 풀림
+    if (m.t === "peer") { // 발표 PC 유무. PC가 다시 붙으면 자동으로 풀림. 끊김은 2.5초 안에 다시 붙으면 잠그지 않음(PC와 같은 유예)
+      clearTimeout(peerT);
       if (m.on && (!locked || peerLock)) { const was = peerLock; unlock(); if (was) toast(tr("reconnected"), 0, 0, 2000); }
-      else if (!m.on && !locked) { peerLock = true; lock("lPc"); vib([200, 100, 200, 100, 200]); }
+      else if (!m.on && !locked) peerT = setTimeout(() => { if (!locked) { peerLock = true; lock("lPc"); vib([200, 100, 200, 100, 200]); } }, 2500);
       return;
     }
     if (m.t === "ais") return aiStatus(m); // AI 대본 진행 상태(#73)
@@ -87,7 +95,8 @@ function connect() {
     if ($("pd").open) askBig();
   };
 }
-let anyNotes = false, wt, sg = null;
+let anyNotes = false, wt, sg = null, peerT;
+$("rc").onclick = () => { delay = 1000; connect(); };
 const endTxt = () => ($("end").textContent = (pg >= tot ? tr("last") : pg === 1 ? tr("first") : "") + (sg ? (pg >= tot || pg === 1 ? " · " : "") + tr("stepN", { a: sg[0], b: sg[1] }) : ""));
 const blackTxt = () => ($("black").textContent = tr(black ? "unblack" : "black"));
 const notesTxt = () => ($("notes").dataset.e = tr(anyNotes ? "noteEmpty" : "noNotesYet"));

@@ -44,10 +44,15 @@ try {
   for (let i = 0; ; i++) { try { await fetch("http://127.0.0.1:9334/json/version"); break; } catch (e) { if (i > 100) throw e; await sleep(200); } }
   const tab = async (url) => (await (await fetch("http://127.0.0.1:9334/json/new?" + url, { method: "PUT" })).json()).webSocketDebuggerUrl;
   const closeTab = (c) => fetch("http://127.0.0.1:9334/json/close/" + c.wsUrl.split("/").pop()); // 탭을 닫아야 ws 종료가 서버에 전해짐(about:blank 이동은 연결이 남음)
-  const phone = async (url) => { // 390x844 폰 탭. /json/new는 리다이렉트 시 # 부분을 잃으므로 navigate 사용
+  const phone = async (url, fresh = true) => { // 390x844 폰 탭. /json/new는 리다이렉트 시 # 부분을 잃으므로 navigate 사용
     const wsUrl = await tab("about:blank"), p = { ...(await conn(wsUrl)), wsUrl };
     await p.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await p.send("Page.enable");
+    if (fresh) { // 다른 폰: 같은 브라우저 프로필이라 localStorage의 세션 키(방 id 이름)를 지움
+      await p.send("Page.navigate", { url: BASE + "/assets/favicon.svg" });
+      await p.waitFor("location.pathname.endsWith('favicon.svg')");
+      await p.ev("for (const k of Object.keys(localStorage)) if (/^[0-9a-f]{16}$/.test(k)) localStorage.removeItem(k)");
+    }
     if (url) await p.send("Page.navigate", { url });
     return p;
   };
@@ -129,6 +134,8 @@ try {
   await ph.ev("document.getElementById('black').click()");
   await pc.waitFor("document.getElementById('black').style.display === 'none'");
 
+  const roomId = url.match(/room=([0-9a-f]+)/)[1];
+  const key = await ph.ev(`localStorage[${JSON.stringify(roomId)}]`); // 다른 폰(새 탭)이 열리며 지우기 전에 읽어 둠
   // #23 4003: 두 번째 폰은 잠김 + 안내
   const p2 = await phone(url);
   await p2.waitFor("!document.getElementById('lk').hidden");
@@ -137,11 +144,9 @@ try {
   await p2.shot("app-v2-phone-locked.png");
 
   // #22 폰이 떠나면: 3초 안에 PC 표시가 회색으로, 같은 세션 키로 다시 붙으면 초록
-  const roomId = url.match(/room=([0-9a-f]+)/)[1];
-  const key = await ph.ev(`sessionStorage[${JSON.stringify(roomId)}]`);
   const withKey = async () => { // 같은 세션 키를 가진 새 폰 탭
     const p = await phone(BASE + "/assets/favicon.svg");
-    await p.ev(`sessionStorage[${JSON.stringify(roomId)}] = ${JSON.stringify(key)}`);
+    await p.ev(`localStorage[${JSON.stringify(roomId)}] = ${JSON.stringify(key)}`);
     await p.send("Page.navigate", { url });
     return p;
   };
@@ -153,12 +158,21 @@ try {
   await pc.waitFor("document.getElementById('peers').textContent === '폰 연결됨'");
   await ph2.waitFor("document.getElementById('cs').textContent === '연결됨'");
 
-  // #23 4009 replaced: 같은 세션 키의 다른 탭이 연결하면 이전 탭 잠김
-  const p3 = await withKey();
+  // #23 4009 replaced: 같은 폰이 QR을 다시 찍어 새 탭으로 열면(#85 세션 키는 localStorage) 4003 없이 붙고 이전 탭 잠김
+  const p3 = await phone(undefined, false);
+  await p3.send("Page.addScriptToEvaluateOnNewDocument", { source: "{ const W = WebSocket; window.WebSocket = function (u) { return (window.lastWs = new W(u)); }; }" });
+  await p3.send("Page.navigate", { url });
   await p3.waitFor("document.getElementById('cs').textContent === '연결됨'");
   await ph2.waitFor("!document.getElementById('lk').hidden");
   assert.equal(await ph2.ev(txt("lk")), "이 폰이 다른 탭에서 다시 연결됐어요");
   assert.ok(await pc.ev("document.getElementById('peers').textContent === '폰 연결됨'")); // 대체는 끊김으로 보이지 않음
+  // #85 네트워크가 끊겨도 멈추지 않고 재시도(만료 안내 없음), '지금 다시 연결'로 바로 붙음
+  await p3.ev("window.RW = window.WebSocket; window.RF = window.fetch; window.WebSocket = function () { const o = { readyState: 3, close() {}, send() {} }; setTimeout(() => o.onclose?.({ code: 1006 }), 10); return o; }; window.fetch = () => Promise.reject(new TypeError('offline')); window.lastWs.close()");
+  await p3.waitFor("getComputedStyle(document.getElementById('bandw')).display === 'block' && document.getElementById('cs').textContent === '재연결 중'");
+  await sleep(3500); // 1·2초 간격 재시도가 모두 실패해도
+  assert.ok(await p3.ev("document.getElementById('lk').hidden && document.getElementById('rc').getBoundingClientRect().height >= 44"));
+  await p3.ev("window.WebSocket = window.RW; window.fetch = window.RF; document.getElementById('rc').click()");
+  await p3.waitFor("document.getElementById('cs').textContent === '연결됨' && getComputedStyle(document.getElementById('bandw')).display === 'none'");
   // #45 QR 다시 보기를 열어도 지금 폰은 유지, 닫으면 아무 일 없음
   await pc.ev("document.getElementById('qrbtn').click()");
   assert.equal(await pc.ev(txt("qrt")), "새 폰으로 찍기");
@@ -183,7 +197,7 @@ try {
   await p4.ev("window.sent = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (d !== 'ping') window.sent++; return o.call(this, d); }");
   await closeTab(pc);
   await p4.waitFor("!document.getElementById('lk').hidden");
-  assert.ok((await p4.ev(txt("lk"))).startsWith("PC 화면이 닫혔거나 인터넷이 끊겼어요. PC에서 Cue를 다시 열면 자동으로 이어져요"));
+  assert.ok((await p4.ev(txt("lk"))).startsWith("PC 화면이 닫혔거나 인터넷이 끊겼어요."));
   assert.equal(await p4.ev("document.getElementById('next').textContent + document.getElementById('prev').textContent"), "연결 대기연결 대기");
   await p4.ev("for (const k of ['next', 'prev', 'black']) { document.getElementById(k).disabled = false; document.getElementById(k).click(); }"); // 비활성이 풀려도 핸들러가 막아야 함
   assert.equal(await p4.ev("window.sent"), 0);

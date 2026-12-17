@@ -69,6 +69,7 @@
   #lk{background:var(--raise);font-size:var(--fs-md);font-weight:600} /* 잠김·종료는 오류가 아니라 안내: 빨강 대신 차분한 면(상태 점이 빨강으로 알림) */
   #lk[hidden],#ni[hidden],#nw[hidden],#toast[hidden]{display:none}
   #bandw{display:none;border:1.5px solid var(--warn);font-weight:600}
+  #rc{display:block;margin-top:var(--sp-2)}
   #toast{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);background:var(--raise)} #toast button{margin-left:auto}
   #bandk{display:none;text-align:center;background:var(--kb);color:var(--kf);border:1.5px solid var(--ke);border-radius:22px;padding:9px 12px;font-size:var(--fs-sm);font-weight:600;min-height:2.75rem;margin-top:4px}
   #ni{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -178,7 +179,7 @@
   <div id="pg" role="progressbar" aria-label="진행" data-i18n-aria="progress" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1" hidden><i></i></div>
   <div id="tm"><span id="el">00:00</span><div id="tb"><span id="rem"></span><span id="pace" role="status"></span></div><span id="conn" role="status"><span class="dot"></span><span id="cs" data-i18n="connectingS" data-i18n-js>연결 중</span></span><span id="gt"></span><span id="tmsg" role="status"></span></div>
   <p id="lk" role="alert" hidden></p>
-  <div id="bandw" role="status" data-i18n="reconBand">다시 연결하는 중이에요. 그동안 누른 것은 전달되지 않아요</div>
+  <div id="bandw" role="status"><span data-i18n="reconBand">다시 연결하는 중이에요. 그동안 누른 것은 전달되지 않아요</span><button id="rc" data-i18n="rcBtn">지금 다시 연결</button></div>
   <div id="toast" role="status" hidden></div>
   <div id="ni">
     <div id="nw"><div id="notes" aria-label="발표 노트" data-i18n-aria="notesLabel" tabindex="0"></div><button id="hv" hidden data-i18n="hv">누르고 있는 동안만 노트가 보여요</button><button id="stp" hidden data-i18n="stp">멈춤</button></div>
