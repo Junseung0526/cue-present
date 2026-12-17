@@ -387,7 +387,10 @@ const aiStatus = (/** @type {AiStatus} */ m) => {
   if (m.s === "done") { vib(30); clearTimeout(aiCt); aiCt = setTimeout(() => $("aid").close(), 2000); }
 };
 $("aib").onclick = () => { if (locked) return; $("md").close(); if (!aiIv) $("aist").textContent = ""; $("aid").showModal(); };
-$("aiy").onclick = () => { if (locked || aiIv) return; if (sendMsg(/** @satisfies {FromRemote} */ ({ t: "ai" }))) aiRunning(); else $("aist").textContent = tr("aiFail"); };
+$("aiy").onclick = () => { // ws.send는 값을 돌려주지 않아 연결 상태로 판단
+  if (locked || aiIv) return; if (ws?.readyState !== 1) return ($("aist").textContent = tr("aiFail"));
+  sendMsg(/** @satisfies {FromRemote} */ ({ t: "ai" })); aiRunning();
+};
 $("aix").onclick = () => $("aid").close();
 // 대화상자 닫기: 바깥 탭, 아래로 쓸어내리기(레이저·입력칸에서 시작하면 제외)
 for (const id of ["md", "ld", "pd", "hd", "ed", "aid"]) {
