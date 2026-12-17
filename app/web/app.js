@@ -373,22 +373,26 @@ const aiTell = (/** @type {AiStatus["s"]} */ s, /** @type {number | undefined} *
 async function runAi() {
   if ($("ai").hidden) return ["off"];
   const n = pdf.numPages;
-  if (n > 60) return ["many"];
+  if (n > 120) return ["many"]; // 서버는 한 번에 60장까지: 60장씩 나눠 보냄. 방당 하루 3회라 2묶음까지 허용
   if (!room) return ["fail"];
   try {
-    const per = Math.min(2000, Math.floor(15000 / n)), slides = []; // 글자+노트 합계 30000자 안으로
-    for (let i = 1; i <= n; i++) {
-      const p = await pdf.getPage(i);
-      const text = (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
-      const note = (pptx ? pptx[i - 1] || "" : notePdf ? await pdfNotes(p) : "") || "";
-      slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per) });
+    const a = aiNotes || Array(n).fill(""), filled = [];
+    for (let s0 = 1; s0 <= n; s0 += 60) {
+      const e = Math.min(n, s0 + 59), per = Math.min(2000, Math.floor(15000 / (e - s0 + 1))), slides = []; // 글자+노트 합계 30000자 안으로
+      for (let i = s0; i <= e; i++) {
+        const p = await pdf.getPage(i);
+        const text = (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
+        const note = (pptx ? pptx[i - 1] || "" : notePdf ? await pdfNotes(p) : "") || "";
+        slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per) });
+      }
+      const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), slides }) });
+      if (!r.ok) return [r.status === 429 ? "busy" : "fail"];
+      const { scripts } = await r.json();
+      for (const x of scripts) if (x.n >= s0 && x.n <= e) a[x.n - 1] = x.script;
+      filled.push(...slides.filter((x) => !x.note && a[x.n - 1]));
+      aiNotes = a; show(target); // 묶음마다 바로 반영
     }
-    const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), slides }) });
-    if (!r.ok) return [r.status === 429 ? "busy" : "fail"];
-    const { scripts } = await r.json(), a = aiNotes || Array(n).fill("");
-    for (const x of scripts) if (x.n >= 1 && x.n <= n) a[x.n - 1] = x.script;
-    aiNotes = a; show(target);
-    return ["done", slides.filter((x) => !x.note && a[x.n - 1]).length];
+    return ["done", filled.length];
   } catch { return ["fail"]; }
 }
 const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", run: "aiWait" };
