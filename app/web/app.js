@@ -1,7 +1,7 @@
 // @ts-check
 /** @import { AiStatus, FromScreen, ToScreen } from "../types/msg.js" */
 import * as pdfjs from "./vendor/pdf.min.mjs";
-import { groups, isNotePdf, ocrClean, pdfNotes, pptxNotes, render, thumb } from "./notes.js";
+import { docxText, groups, isNotePdf, ocrClean, pdfNotes, pptxNotes, render, scriptNotes, thumb } from "./notes.js";
 import { deckUrl, webDeck } from "./web-deck.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 /** @type {(id: string) => any} */ // 요소 종류가 제각각이라 any
@@ -25,7 +25,7 @@ async function open(src, notes) {
   pdf = src.doc || await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise; // src.doc: PPTX 어댑터(#96)
   pptx = notes || null; aiNotes = null; ocrTxt.clear();
   tcache.clear(); grp = null; titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || ""; aiNotes = aiLoad(); aiMiss = [];
-  notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
+  notePdf = $("npm").checked = !pdf.noNote && await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
   await show(1); calcGroups();
@@ -304,14 +304,21 @@ $("full").onclick = async () => {
   try { await (el.requestFullscreen ? el.requestFullscreen() : /** @type {any} */ (el).webkitRequestFullscreen?.()); } catch {}
 };
 $("file").onchange = async (e) => {
-  const fs = [...e.target.files], f = fs.find((f) => /\.pdf$/i.test(f.name)), x = fs.find((f) => /\.pptx$/i.test(f.name));
-  if (!f && !x) return err(null, tr("nopdf"));
+  const fs = [...e.target.files], by = (re) => fs.find((f) => re.test(f.name)), f = by(/\.pdf$/i), x = by(/\.pptx$/i), s = by(/\.(txt|md|docx)$/i);
+  const imgs = fs.filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name));
+  if (!f && !x && !imgs.length) return err(null, tr("nopdf"));
   $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
+  // 노트: PPTX가 있으면 PPTX, 없으면 대본 파일(TXT/MD/DOCX)(#96)
+  const notes = async () => x ? pptxNotes(await x.arrayBuffer()) : s ? scriptNotes(/\.docx$/i.test(s.name) ? await docxText(await s.arrayBuffer()) : await s.text()) : null;
+  if (!f && !x) { // 이미지 묶음(#96)
+    try { await open({ doc: await (await import("./img-doc.js")).openImages(imgs) }, await notes()); } catch (e) { err(e, tr("imgFail")); }
+    return;
+  }
   if (!f) { // PPTX만: 브라우저 안에서 장을 그림(#96). 렌더러는 이때만 불러옴
     try { const b = await x.arrayBuffer(), d = await (await import("./pptx-doc.js")).openPptx(b); await open({ doc: d }, await pptxNotes(b)); if (d.lossy) { toast(tr("pptxLossy"), false, 9000); $("toast").className = "warn"; } } catch (e) { err(e, tr("pptxFail")); }
     return;
   }
-  try { await open({ data: await f.arrayBuffer() }, x && (await pptxNotes(await x.arrayBuffer()))); } catch (e) { err(e); }
+  try { await open({ data: await f.arrayBuffer() }, await notes()); } catch (e) { err(e, s && !x ? tr("scriptFail") : undefined); }
 };
 // 발표 중 바는 마우스를 움직일 때만 보이고 3초 뒤 숨김
 let hideT;
@@ -513,7 +520,7 @@ async function runAi(list) {
   if (list.length > 120 || n > 1000) return ["many"]; // 방당 12회 한도: 전체는 60장씩 2번까지
   if (!room) return ["fail"];
   const a = aiNotes || Array(n).fill(""), noted = new Set(), got = new Set(), blank = new Set(); /** @type {AiStatus["s"] | undefined} */ let bad;
-  if (!pptx) { // PDF만 있을 때: 글자가 부족한 장(흐름 참고 앞 장 포함)은 먼저 브라우저 안에서 그림 속 글자를 읽음(#95)
+  if (!pptx?.slides) { // PDF·이미지만 있을 때(대본 파일 노트는 글자가 아니라 OCR 대상): 글자가 부족한 장(흐름 참고 앞 장 포함)은 먼저 브라우저 안에서 그림 속 글자를 읽음(#95)
     const weak = [];
     for (const i of new Set([...list, list[0] - 1])) if (i >= 1 && !ocrTxt.has(i)) { const p = await pdf.getPage(i); if (meat((await pageText(p)) + (notePdf ? await pdfNotes(p) : "")) < MIN_MEAT) weak.push(i); }
     if (weak.length) { try { await ocrPages(weak, (x, y) => ($("ais").textContent = aiPhase = tr("aiOcr", { a: x, b: y }))); } catch {} aiPhase = ""; } // 실패하면 그 장들은 비워 둠
