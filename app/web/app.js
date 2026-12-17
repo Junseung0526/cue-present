@@ -430,13 +430,13 @@ const aiLoad = () => { try { const a = JSON.parse(localStorage[aiKey()]); return
 const aiSave = () => { if (!fp) return; try { if (aiNotes) localStorage[aiKey()] = JSON.stringify(aiNotes); else localStorage.removeItem(aiKey()); } catch {} };
 let aiT;
 /** list 장들을 /script로 보내 AI 대본을 채움. 60장씩, 덱 전체 장 수(total)와 흐름 참고 장(ctx)을 함께(#82)
- * @param {number[]} list 장 번호(오름차순) @returns {Promise<[AiStatus["s"], number?, number[]?]>} [상태, 노트 없는 장 중 채운 수, 못 만든 장] */
+ * @param {number[]} list 장 번호(오름차순) @returns {Promise<[AiStatus["s"], number?, number[]?, number?]>} [상태, 노트 없는 장 중 채운 수, 못 만든 장, 글자가 부족해 비운 장 수] */
 async function runAi(list) {
   if ($("ai").hidden) return ["off"];
   const n = pdf.numPages, d = pdf;
   if (list.length > 120 || n > 1000) return ["many"]; // 방당 12회 한도: 전체는 60장씩 2번까지
   if (!room) return ["fail"];
-  const a = aiNotes || Array(n).fill(""), noted = new Set(), got = new Set(); /** @type {AiStatus["s"] | undefined} */ let bad;
+  const a = aiNotes || Array(n).fill(""), noted = new Set(), got = new Set(), blank = new Set(); /** @type {AiStatus["s"] | undefined} */ let bad;
   for (let k = 0; k < list.length; k += 60) {
     const part = list.slice(k, k + 60), per = Math.min(2000, Math.floor(15000 / part.length)), slides = []; // 글자+노트 합계 30000자 안으로
     try {
@@ -444,10 +444,12 @@ async function runAi(list) {
         const p = await pdf.getPage(i), text = await pageText(p);
         const note = (pptx ? pptx[i - 1] || "" : notePdf ? await pdfNotes(p) : "") || "";
         if (note) noted.add(i);
-        // 글자가 거의 없는 장(그림으로 된 PDF)은 슬라이드 그림을 함께 보내 AI가 읽게 함(#74). 60000자를 넘으면 thumb가 undefined
+        // 근거가 부족한 장은 보내지 않고 비워 둠: 제목 한두 단어만 보내면 모델이 "먼저 배경을 말씀드리겠습니다" 같은 빈 문장을 지어냄(#95)
+        if (meat(text + note) < MIN_MEAT) { blank.add(i); continue; }
         const img = text.length < 20 ? (await thumb(pdf, i, notePdf, 640)) || (await thumb(pdf, i, notePdf, 448)) : undefined;
         slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per), img });
       }
+      if (!slides.length) continue;
       // 흐름 참고(대본은 안 씀): 장 하나면 앞뒤 2장씩, 묶음이면 바로 앞 장 하나
       const near = part.length === 1 ? [part[0] - 1, part[0] + 1, part[0] - 2, part[0] + 2] : [part[0] - 1], ctx = [];
       for (const c of near) if (c >= 1 && c <= n && !part.includes(c)) ctx.push({ n: c, text: (await pageText(await pdf.getPage(c))).slice(0, 300) });
@@ -459,9 +461,11 @@ async function runAi(list) {
       aiNotes = a; aiSave(); show(target); // 묶음마다 바로 반영
     } catch { if (d !== pdf) return ["fail"]; bad ??= "fail"; }
   }
-  if (!got.size) return [/** @type {AiStatus["s"]} */ (bad || "fail")];
-  return ["done", [...got].filter((i) => !noted.has(i)).length, list.filter((i) => !noted.has(i) && !got.has(i))];
+  if (!got.size) return [/** @type {AiStatus["s"]} */ (bad || (blank.size ? "notext" : "fail"))];
+  return ["done", [...got].filter((i) => !noted.has(i)).length, list.filter((i) => !noted.has(i) && !got.has(i) && !blank.has(i)), blank.size];
 }
+// 의미 있는 글자(문자·숫자) 수. 10자 미만은 "결론", "Q&A", 쪽 번호 정도라 대본 근거가 안 됨(#95)
+const MIN_MEAT = 10, meat = (/** @type {string} */ s) => (s.match(/[\p{L}\p{N}]/gu) || []).length;
 const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", notext: "aiNoText", run: "aiWait" };
 async function aiGo(list) {
   if (aiRunning) return aiTell("run"); // 이미 도는 중: 두 번째 요청은 무시
@@ -471,7 +475,7 @@ async function aiGo(list) {
   btn.disabled = true; btn.classList.add("busy"); btn.setAttribute("aria-busy", "true"); btn.textContent = tr("aiRun");
   const tick = () => (st.textContent = tr("aiWait") + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
   tick(); const iv = setInterval(tick, 1000); // 기다리는 동안 몇 초째인지 보여 멈춘 게 아님을 알림
-  const [s, a, miss = []] = await runAi(list);
+  const [s, a, miss = [], blank = 0] = await runAi(list);
   if (s === "done") aiMiss = [...aiMiss.filter((i) => !list.includes(i)), ...miss].sort((x, y) => x - y);
   aiPri(false); clearInterval(iv); aiRunning = false; aiTell(s, a);
   btn.disabled = false; btn.classList.remove("busy"); btn.removeAttribute("aria-busy"); $("aire").disabled = false;
@@ -479,6 +483,7 @@ async function aiGo(list) {
   btn.textContent = tr(btn.dataset.i18n || "aiGo");
   if ($("nd").open) $("aiw").hidden = false;
   st.textContent = s !== "done" ? tr(AI_MSG[s], { a }) : miss.length ? tr("aiPart", { a, b: miss.length }) : list.length === 1 ? tr("aiOneDone", { n: list[0] }) : tr("aiDone", { a });
+  if (s === "done" && blank) st.textContent += " " + tr("aiBlank", { c: blank });
 }
 $("ai").onclick = () => {
   const w = $("aiw");
