@@ -265,7 +265,7 @@ $("air").onpointerdown = async (e) => {
   const id = airOn = Date.now();
   if (DeviceMotionEvent.requestPermission) { // iOS: 사용자 제스처 안에서만 물을 수 있음
     let ok = false; try { ok = await DeviceMotionEvent.requestPermission() === "granted"; } catch {}
-    if (!ok) { airOn = 0; $("air").disabled = true; $("air").textContent = tr("airOff"); $("air").removeAttribute("data-i18n"); return; }
+    if (!ok) { airOn = 0; $("air").disabled = true; $("air").dataset.i18n = "airOff"; $("air").textContent = tr("airOff"); return; }
     if (airOn !== id) return; // 묻는 사이 손을 뗌
   }
   ax = ay = 0; asx = asy = 0.5; alast = performance.now();
