@@ -14,7 +14,7 @@
     "jszip": "3.10.2",
     "pdfjs-dist": "4.10.38",
     "playwright": "1.66.0",
-    "qrcode-generator": "1.4.4",
+    "qrcode-generator": "1.5.2",
     "wrangler": "^4"
   },
   "cloudflare": {
