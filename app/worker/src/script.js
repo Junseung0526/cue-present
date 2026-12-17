@@ -1,17 +1,16 @@
 // AI 발표 대본: OpenAI 호환 /chat/completions(학과 서버 Gemma 4)를 부른다. 입력·응답은 저장하거나 로그로 남기지 않는다
 // Worker 의존이 없어 node 테스트(test/script.test.mjs)에서 가짜 fetch로 바로 검사한다
 
-export const MAX_SLIDES = 60, MAX_CHARS = 2000, MAX_TOTAL = 30000, MAX_IMG = 60000, MAX_CTX = 4, CTX_CHARS = 300, MAX_DECK = 1000;
-// 본문 상한(바이트): 글자 한도(한글 UTF-8 3바이트) + 장마다 그림 1장(#74) + 참고 장(ctx, #82). JSON 여유 포함
-export const MAX_BODY = MAX_TOTAL * 4 + MAX_SLIDES * (MAX_IMG + 200) + MAX_CTX * (CTX_CHARS * 4 + 100) + 10000;
-const IMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+export const MAX_SLIDES = 60, MAX_CHARS = 2000, MAX_TOTAL = 30000, MAX_CTX = 4, CTX_CHARS = 300, MAX_DECK = 1000;
+// 본문 상한(바이트): 글자 한도(한글 UTF-8 3바이트) + 장마다 번호 등 JSON 여유 + 참고 장(ctx, #82). 그림은 받지 않음(#95)
+export const MAX_BODY = MAX_TOTAL * 4 + MAX_SLIDES * 200 + MAX_CTX * (CTX_CHARS * 4 + 100) + 10000;
 
 /** @param {any} env */
 export const aiOn = (env) => typeof env.AI_BASE_URL === "string" && /^https?:\/\//.test(env.AI_BASE_URL) && !!env.AI_LIMIT; // 속도 제한 바인딩이 빠지면 끈다(fail-closed)
 
 /** 요청 본문의 slides 검사. 맞으면 정리된 배열, 틀리면 null
  * @param {any} s @returns {Slide[] | null} */
-/** @typedef {{ n: number, text: string, note: string, img?: string }} Slide */
+/** @typedef {{ n: number, text: string, note: string }} Slide */
 export function checkSlides(s) {
   if (!Array.isArray(s) || !s.length || s.length > MAX_SLIDES) return null;
   let total = 0;
@@ -21,9 +20,8 @@ export function checkSlides(s) {
     ns.add(x.n);
     const text = x.text ?? "", note = x.note ?? "";
     if (typeof text !== "string" || typeof note !== "string" || text.length > MAX_CHARS || note.length > MAX_CHARS) return null;
-    if (x.img !== undefined && (typeof x.img !== "string" || x.img.length > MAX_IMG || !IMG.test(x.img))) return null; // 글자 없는 장의 그림(#74)
     total += text.length + note.length;
-    out.push(x.img ? { n: x.n, text, note, img: x.img } : { n: x.n, text, note });
+    out.push({ n: x.n, text, note }); // 예전 화면이 보내던 img 같은 다른 필드는 버림(#95)
   }
   return total > MAX_TOTAL ? null : out;
 }
@@ -71,8 +69,8 @@ function header(l, chunk, all, total) {
 }
 
 const SYS = {
-  ko: "너는 발표 대본 작가다. 지정한 장마다 발표자가 그대로 읽을 수 있는 한국어 대본을 쓴다. 분량은 장 내용에 맞춘다: 글자가 적은 장은 1~2문장, 내용이 많은 장도 60초(약 300자)를 넘기지 않는다. 슬라이드 글자와 기존 노트, 함께 온 슬라이드 그림의 내용만 쓰고 사실을 지어내지 않는다. 글자가 없는 장은 그림을 읽고 쓴다. 근거가 부족한 장은 그 장 내용을 지어내지 말고 있는 글자만 짧게 말한다. 인사는 발표의 첫 장에서만, 마무리는 발표의 마지막 장에서만 한다. 장마다 인사하거나 '다음으로 넘어가겠습니다' 같은 상투적인 말로 시작하지 말고, 앞 장 내용에서 자연스럽게 이어지게 한다. 개요·앞 장은 흐름을 잡는 데만 쓰고 그 장의 대본은 쓰지 않는다. 다른 말 없이 JSON 배열만 답한다: [{\"n\": 장 번호, \"script\": \"대본\"}]",
-  en: "You write presentation scripts. For each requested slide, write a script in English the presenter can read aloud. Match the length to the slide content: 1 to 2 sentences for light slides, never more than 60 seconds (about 150 words) for dense ones. Use only the slide text, existing notes and any attached slide images; do not invent facts. For slides without text, read the image. If a slide gives too little to go on, do not invent its content; briefly mention only the text it has. Greet only on the first slide of the deck and close only on the final slide of the deck. Do not open every slide with a greeting or filler like 'Moving on to the next slide'; flow naturally from the previous slide. Use the outline and previous slide only for flow; do not write scripts for them. Reply with only a JSON array and nothing else: [{\"n\": slide number, \"script\": \"script\"}]",
+  ko: "너는 발표 대본 작가다. 지정한 장마다 발표자가 그대로 읽을 수 있는 한국어 대본을 쓴다. 분량은 장 내용에 맞춘다: 글자가 적은 장은 1~2문장, 내용이 많은 장도 60초(약 300자)를 넘기지 않는다. 슬라이드 글자와 기존 노트의 내용만 쓰고 사실을 지어내지 않는다. 근거가 부족한 장은 그 장 내용을 지어내지 말고 있는 글자만 짧게 말한다. 인사는 발표의 첫 장에서만, 마무리는 발표의 마지막 장에서만 한다. 장마다 인사하거나 '다음으로 넘어가겠습니다' 같은 상투적인 말로 시작하지 말고, 앞 장 내용에서 자연스럽게 이어지게 한다. 개요·앞 장은 흐름을 잡는 데만 쓰고 그 장의 대본은 쓰지 않는다. 다른 말 없이 JSON 배열만 답한다: [{\"n\": 장 번호, \"script\": \"대본\"}]",
+  en: "You write presentation scripts. For each requested slide, write a script in English the presenter can read aloud. Match the length to the slide content: 1 to 2 sentences for light slides, never more than 60 seconds (about 150 words) for dense ones. Use only the slide text and existing notes; do not invent facts. If a slide gives too little to go on, do not invent its content; briefly mention only the text it has. Greet only on the first slide of the deck and close only on the final slide of the deck. Do not open every slide with a greeting or filler like 'Moving on to the next slide'; flow naturally from the previous slide. Use the outline and previous slide only for flow; do not write scripts for them. Reply with only a JSON array and nothing else: [{\"n\": slide number, \"script\": \"script\"}]",
 };
 
 /** 모델 답에서 JSON 배열을 뽑는다(코드펜스·앞뒤 말 허용). 요청한 장 번호만 남긴다
@@ -105,34 +103,24 @@ export const apiBase = (u) => { const b = u.trim().replace(/^http:\/\//i, "https
 
 const CHUNK = 10, MAX_RESP = 200000; // 한 번에 10장씩 나눠 동시에 요청: 60장을 한 번에 보내면 max_tokens에서 JSON이 잘림
 
-/** @param {any} env @param {"ko"|"en"} l @param {Slide[]} slides @param {typeof fetch} f @param {string} head 개요·첫끝 안내 @param {boolean} [img] 그림을 넣을지 */
-async function writeChunk(env, l, slides, f, head, img = true) {
-  const pics = img && slides.some((s) => s.img);
-  // 글자만으로 보낼 땐 글자·노트가 모두 빈 장은 뺌: 내용 없이 보내면 모델이 인사말 같은 일반 대본을 지어냄(#74)
-  if (!pics) { slides = slides.filter((s) => s.text.trim() || s.note.trim()); if (!slides.length) throw new Error("no text"); }
+/** @param {any} env @param {"ko"|"en"} l @param {Slide[]} slides @param {typeof fetch} f @param {string} head 개요·첫끝 안내 */
+async function writeChunk(env, l, slides, f, head) {
+  // 글자·노트가 모두 빈 장은 뺌: 내용 없이 보내면 모델이 인사말 같은 일반 대본을 지어냄(#74)
+  slides = slides.filter((s) => s.text.trim() || s.note.trim()); if (!slides.length) throw new Error("no text");
   const txt = (/** @type {Slide} */ s) => `[${s.n}]\n${l === "en" ? "Slide text" : "슬라이드 글자"}: ${s.text || "-"}\n${l === "en" ? "Notes" : "노트"}: ${s.note || "-"}`;
-  // 그림이 있으면 OpenAI 호환 멀티파트: 장 글자 다음에 그 장 그림, 끝에 형식 지시를 한 번 더(그림이 끼면 형식을 잊고 말로 답함)
-  const user = pics ? [{ type: "text", text: head }, ...slides.flatMap((s) => [{ type: "text", text: txt(s) }, ...(s.img ? [{ type: "image_url", image_url: { url: s.img } }] : [])]),
-    { type: "text", text: l === "en" ? "Read each slide image above and reply with only the JSON array." : "위 슬라이드 그림을 읽고 JSON 배열만 답한다." }] : [head, ...slides.map(txt)].join("\n\n");
+  const user = [head, ...slides.map(txt)].join("\n\n");
   /** @type {Record<string, string>} */ const h = { "Content-Type": "application/json" };
   if (env.AI_KEY) h.Authorization = `Bearer ${env.AI_KEY}`;
   const r = await f(apiBase(env.AI_BASE_URL) + "/chat/completions", {
     method: "POST", headers: h, signal: AbortSignal.timeout(90000),
     body: JSON.stringify({ model: env.AI_MODEL || "yc-gemma-4-26b-a4b", temperature: 0.6, max_tokens: 4096, messages: [{ role: "system", content: SYS[l] }, { role: "user", content: user }] }),
   });
-  if (!r.ok) {
-    // 학과 서버 모델이 그림 입력을 받지 않으면 400: 글자만으로 다시(서버에서 그림 입력을 켜면 그대로 동작)
-    if (pics && r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 429) { console.warn("ai img rejected", r.status); return writeChunk(env, l, slides, f, head, false); }
-    throw new Error("upstream " + r.status);
-  }
+  if (!r.ok) throw new Error("upstream " + r.status);
   const t = await r.text();
   if (t.length > MAX_RESP) throw new Error("too large"); // shortcut: 다 읽은 뒤 길이 검사. 업스트림이 학과 서버라 스트림으로 끊을 필요까진 없음
   const c = /** @type {any} */ (JSON.parse(t))?.choices?.[0]?.message?.content;
   if (typeof c !== "string") throw new Error("no content");
-  try { return parseScripts(c, new Set(slides.map((s) => s.n))); } catch (e) {
-    if (pics) return writeChunk(env, l, slides, f, head, false); // 그림을 넣어 형식이 깨지면 글자만으로 한 번 더
-    throw e;
-  }
+  return parseScripts(c, new Set(slides.map((s) => s.n)));
 }
 
 /** 장을 10장씩 나눠 동시에 요청하고 성공한 묶음만 합친다. 모두 실패하면 throw
