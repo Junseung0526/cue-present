@@ -478,3 +478,57 @@ test("e. 오류 이름 수집: 목록 밖 이름은 other로 204, 잘못된 화�
   for (const b of [{ n: "TypeError", at: "x" }, { n: "TypeError" }, { n: 1, at: "pc" }, "not json", JSON.stringify({ n: "TypeError", at: "pc", m: "x".repeat(100) })])
     assert.equal(await post(b), 400, JSON.stringify(b));
 });
+
+// 6자리 연결 코드(#31). 테스트 환경은 코드 수명 5초(wrangler.toml env.test). IP는 CF-Connecting-IP로 테스트마다 따로
+const newCode = async (r, token = r.screen) => fetch(`${BASE}/codes`, { method: "POST", body: JSON.stringify({ room: r.room, exp: r.exp, token }) });
+const claim = (code, ip) => fetch(`${BASE}/codes/claim`, { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ code }) });
+const ipN = () => `10.${Math.random() * 255 | 0}.${Math.random() * 255 | 0}.${Math.random() * 255 | 0}`;
+const wrong = (c) => String((Number(c) + 1) % 1000000).padStart(6, "0");
+
+test("t1. 코드: screen 토큰으로만 발급, 맞는 코드는 QR과 같은 remote 토큰을 주고 한 번 쓰면 폐기", async () => {
+  const r = await newRoom();
+  assert.equal((await newCode(r, r.remote)).status, 401);
+  const { code } = await (await newCode(r)).json();
+  assert.match(code, /^\d{6}$/);
+  const ip = ipN(), res = await claim(code, ip);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { room: r.room, exp: r.exp, remote: r.remote });
+  assert.equal((await claim(code, ip)).status, 404);
+  assert.equal((await claim("12345", ip)).status, 400);
+  const remote = await open(r.room, "remote", r.remote);
+  assert.ok(await key(remote));
+  remote.close();
+});
+
+test("t2. 코드 무작위 대입: 같은 IP가 10번 틀리면 맞는 코드도 429, 다른 IP는 그대로", async () => {
+  const r = await newRoom();
+  const { code } = await (await newCode(r)).json();
+  const ip = ipN();
+  for (let i = 0; i < 10; i++) assert.equal((await claim(wrong(code), ip)).status, 404);
+  assert.equal((await claim(code, ip)).status, 429);
+  assert.equal((await claim(code, ipN())).status, 200);
+});
+
+test("t3. 코드 만료: 수명(테스트 5초)이 지나면 404", async () => {
+  const r = await newRoom();
+  const { code, ms } = await (await newCode(r)).json();
+  assert.ok(ms > 0 && ms <= 5000);
+  await sleep(ms + 300);
+  assert.equal((await claim(code, ipN())).status, 404);
+});
+
+test("t4. 코드는 짝짓기 전까지만: QR 폰이 붙으면 410, 다시 발급하면 이전 코드 무효, repair 창에선 다시 됨", async () => {
+  const r = await newRoom();
+  const { code: c1 } = await (await newCode(r)).json();
+  const { code: c2 } = await (await newCode(r)).json();
+  assert.equal((await claim(c1, ipN())).status, 404);
+  const screen = await open(r.room, "screen", r.screen);
+  const remote = await open(r.room, "remote", r.remote);
+  await key(remote);
+  assert.equal((await claim(c2, ipN())).status, 410);
+  screen.send('{"t":"repair"}');
+  await sleep(200);
+  const { code: c3 } = await (await newCode(r)).json();
+  assert.equal((await claim(c3, ipN())).status, 200);
+  screen.close(); remote.close();
+});

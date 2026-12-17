@@ -66,6 +66,24 @@ export default {
       track(env, `err_${e.at}_${ERRS.has(e.n) ? e.n : "other"}`, 0);
       return new Response(null, { status: 204 });
     }
+    if (req.method === "POST" && url.pathname === "/codes") { // 6자리 연결 코드 발급(#31): PC의 screen 토큰이 있어야 함
+      const b = (await req.json().catch(() => null)) || {};
+      if (typeof b.room !== "string" || !/^[0-9a-f]{16}$/.test(b.room) || !Number.isInteger(b.exp) || b.exp < Date.now() / 1000
+        || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
+      return Response.json(await codes(env).issue(b.room, b.exp, (Number(env.CODE_TTL) || 600) * 1000));
+    }
+    if (req.method === "POST" && url.pathname === "/codes/claim") { // 코드 → remote 링크. 시도 제한은 codes DO가 정확히 셈
+      const origin = req.headers.get("Origin"); // 다른 사이트가 방문자 브라우저로 대입하는 것 방지
+      if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
+      const b = (await req.json().catch(() => null)) || {};
+      if (typeof b.code !== "string" || !/^\d{6}$/.test(b.code)) return new Response("bad code", { status: 400 });
+      // IP는 SECRET과 섞은 해시로만 저장(원래 IP를 남기지 않음)
+      const ip = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.SECRET + (req.headers.get("CF-Connecting-IP") || "local")))).slice(0, 32);
+      const r = await codes(env).claim(b.code, ip, Number(env.CODE_FAILS) || 50);
+      if (r.status) return new Response(r.status === 429 ? "too many attempts" : "no such code", { status: r.status });
+      if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
+      return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote") });
+    }
     const m = url.pathname.match(/^\/rooms\/([0-9a-f]{16})\/ws$/);
     if (!m) return new Response("not found", { status: 404 });
     const origin = req.headers.get("Origin"); // 브라우저가 보낸 다른 사이트 Origin 거부. 없으면 토큰으로 판단
@@ -80,6 +98,11 @@ export default {
     return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req);
   },
 };
+
+// 코드 → 방 조회는 전역 저장소가 필요해서 Room 클래스의 "codes" 인스턴스 하나를 쓴다(방 이름은 16hex라 겹치지 않음). 새 클래스·마이그레이션 없이
+const codes = (env) => env.ROOM.get(env.ROOM.idFromName("codes"));
+const WIN = 600000, IP_FAILS = 10; // 실패 집계 창 10분, IP당 실패 10회
+const endAt = (v) => v.until ?? v.w + WIN;
 
 const unit = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
 const int = (n) => Number.isInteger(n) && n >= 1 && n <= 100000;
@@ -140,7 +163,55 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  // 짝짓기 전(키 없음) 또는 PC의 넘겨받기 창(open)이 열린 동안만 코드로 붙을 수 있다
+  async canPair() {
+    if (await this.ctx.storage.get("ended")) return false;
+    if (!(await this.ctx.storage.get("key"))) return true;
+    const o = /** @type {{ until: number } | undefined} */ (await this.ctx.storage.get("open"));
+    return !!(o && o.until >= Date.now());
+  }
+
+  // 아래 issue·claim·alarm의 codes 분기는 "codes" 인스턴스에서만 쓴다. 방당 코드 1개, 새로 발급하면 이전 코드는 무효
+  async issue(room, exp, ttl) {
+    const s = this.ctx.storage, now = Date.now(), old = /** @type {{ code: string } | undefined} */ (await s.get("r:" + room));
+    if (old) await s.delete("c:" + old.code);
+    let code;
+    for (let i = 0; ; i++) {
+      if (i > 20) throw new Error("code space full");
+      const n = crypto.getRandomValues(new Uint32Array(1))[0];
+      if (n >= 4294000000) continue; // 10^6의 배수 아래만 써서 치우침 없게
+      code = String(n % 1000000).padStart(6, "0");
+      const c = /** @type {{ until: number } | undefined} */ (await s.get("c:" + code));
+      if (!c || c.until < now) break;
+    }
+    const t = Math.min(now + ttl, exp * 1000);
+    await s.put({ kind: "codes", ["c:" + code]: { room, exp, until: t }, ["r:" + room]: { code, until: t } });
+    if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
+    return { code, ms: t - now };
+  }
+
+  // 실패만 센다: IP당 10분 10회, 전체 10분 fails회. 넘으면 맞는 코드도 429. 성공하면 코드를 바로 지운다
+  async claim(code, ip, fails) {
+    const s = this.ctx.storage, now = Date.now();
+    const win = async (/** @type {string} */ k) => { const v = /** @type {{ w: number, n: number }} */ ((await s.get(k)) || { w: now, n: 0 }); if (now - v.w >= WIN) { v.w = now; v.n = 0; } return v; };
+    const g = await win("g"), i = await win("ip:" + ip);
+    if (g.n >= fails || i.n >= IP_FAILS) return { status: 429 };
+    const c = /** @type {{ room: string, exp: number, until: number } | undefined} */ (await s.get("c:" + code));
+    if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); return c; }
+    g.n++; i.n++;
+    await s.put({ kind: "codes", g, ["ip:" + ip]: i });
+    if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
+    return { status: 404 };
+  }
+
   async alarm() {
+    if ((await this.ctx.storage.get("kind")) === "codes") { // 만료된 코드·집계만 지우고, 남은 게 있으면 10분 뒤 다시
+      const all = await this.ctx.storage.list(), now = Date.now();
+      const old = [...all].filter(([k, v]) => k !== "kind" && endAt(v) < now).map(([k]) => k);
+      for (let i = 0; i < old.length; i += 128) await this.ctx.storage.delete(old.slice(i, i + 128));
+      if (all.size - old.length > 1) await this.ctx.storage.setAlarm(now + WIN); else await this.ctx.storage.deleteAll();
+      return;
+    }
     if (this.ctx.getWebSockets().length) await this.ctx.storage.setAlarm(Date.now() + 6 * 3600 * 1000);
     else await this.ctx.storage.deleteAll();
   }

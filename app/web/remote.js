@@ -155,7 +155,17 @@ for (const k of /** @type {("prev" | "next")[]} */ (["prev", "next"])) $(k).oncl
   clearTimeout(wt); wt = setTimeout(() => ($("late").hidden = false), 1000); // 1초 안에 PC 응답이 없으면 알림
 };
 $("black").onclick = () => { if (!locked) { press($("black")); sendMsg({ t: "black", on: !black }); } };
-if (!room || !t || !(Number(exp) > Date.now() / 1000)) { halt = true; lock("expired"); } else connect(); // 만료는 주소의 exp로 접속 전에 판단
+if (!room) { halt = true; document.body.classList.add("cf"); $("cf").hidden = false; $("ci").focus(); } // 주소에 방이 없으면 6자리 코드 입력(#31)
+else if (!t || !(Number(exp) > Date.now() / 1000)) { halt = true; lock("expired"); } else connect(); // 만료는 주소의 exp로 접속 전에 판단
+$("cf").onsubmit = async (e) => { // 성공하면 QR 링크와 같은 주소로 다시 열어 같은 경로로 연결
+  e.preventDefault(); $("ce").textContent = "";
+  try {
+    const r = await fetch("/codes/claim", { method: "POST", body: JSON.stringify({ code: $("ci").value }) });
+    if (!r.ok) return ($("ce").textContent = tr(r.status === 429 ? "cfMany" : r.status === 410 ? "cfPaired" : "cfBad"));
+    const j = await r.json();
+    location.replace(`#room=${j.room}&t=${j.remote}&exp=${j.exp}`); location.reload();
+  } catch { $("ce").textContent = tr("cfNet"); }
+};
 // 화면 꺼짐 방지(미지원 브라우저면 무시). 탭이 다시 보이면 재요청.
 const wake = () => navigator.wakeLock?.request("screen").catch(() => {});
 wake(); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wake());

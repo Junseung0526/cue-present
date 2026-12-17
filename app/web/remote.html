@@ -156,7 +156,12 @@
     #tools{margin-bottom:0}
     #prev{height:2.75rem;font-size:1.0625rem} #next{height:3.5rem;margin-top:0}
   }
+  #cf{display:flex;flex-direction:column;gap:12px;padding-top:24px} #cf[hidden]{display:none} body.cf #L,body.cf #R{display:none}
+  #cf h1{margin:0;font-size:1.5rem} #cf p{margin:0;color:var(--fg-2)} #ce{color:var(--bad)!important}
+  #ci{font:700 2rem var(--font);letter-spacing:.3em;text-align:center;padding:12px;border-radius:14px;border:1.5px solid var(--line-strong);background:var(--raise);color:var(--fg)}
+  #cf button{height:3.5rem;background:var(--brand);color:var(--on-brand)}
 </style>
+<form id="cf" hidden><h1 id="cft" data-i18n="cfT">연결 코드 입력</h1><p data-i18n="cfP">PC의 QR 옆에 있는 6자리 숫자를 입력하세요</p><input id="ci" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-labelledby="cft"><button data-i18n="cfGo">연결</button><p id="ce" role="alert"></p></form>
 <div id="L">
   <div id="top"><div id="sn"><div id="st" aria-live="polite" data-i18n="connecting" data-i18n-js>연결 중…</div><span id="end"></span></div><span id="late" role="status" hidden data-i18n="late">전달 늦음</span><button id="black" aria-pressed="false" data-i18n="black" data-i18n-js>화면 가리기</button></div>
   <div id="pg" role="progressbar" aria-label="진행" data-i18n-aria="progress" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1" hidden><i></i></div>

@@ -420,7 +420,12 @@ try {
   await pc4.waitFor("document.getElementById('info').textContent.trim() === '1 / 3' && document.getElementById('qr').style.display === 'block'");
   await pc4.waitFor("document.querySelectorAll('#links a[href^=\"https://\"]').length === 1");
   assert.equal(await pc4.ev("document.querySelector('#links a').rel"), "noopener noreferrer");
-  const hs = await phone(await pc4.ev("document.getElementById('copy').dataset.url"));
+  // #31 해시 없이 /remote를 열면 코드 입력칸. PC의 6자리 코드를 넣으면 QR과 같은 주소(#room=…)로 연결
+  await pc4.waitFor("!document.getElementById('codew').hidden && /^\\d{3} \\d{3}$/.test(document.getElementById('code').textContent)");
+  const hs = await phone(BASE + "/remote");
+  await hs.waitFor("!document.getElementById('cf').hidden && document.getElementById('L').offsetParent === null");
+  await hs.ev(`document.getElementById('ci').value = '${await pc4.ev("document.getElementById('code').textContent.replace(' ', '')")}'; document.getElementById('cf').requestSubmit()`);
+  await hs.waitFor("location.hash.startsWith('#room=') && document.getElementById('cf').hidden");
   await hs.waitFor("document.getElementById('end').textContent.includes('단계 1/2')");
   await hs.ev("document.getElementById('next').click()");
   await hs.waitFor("document.getElementById('end').textContent === '단계 2/2'");

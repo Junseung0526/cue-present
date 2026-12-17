@@ -201,7 +201,20 @@ async function makeRoom() {
   const qr = qrcode(0, "M"); qr.addData(url); qr.make();
   $("qrimg").src = qr.createDataURL(6); $("copy").dataset.url = url;
   $("qr").style.display = "block";
-  connect();
+  connect(); getCode();
+}
+// QR 옆 6자리 코드(#31). 만료되면 QR이 떠 있는 동안 새로 받는다. 실패하면 코드 줄만 숨김
+let codeT;
+async function getCode() {
+  clearTimeout(codeT); $("codew").hidden = true;
+  const g = roomGen;
+  try {
+    const r = await fetch("/codes", { method: "POST", body: JSON.stringify({ room, exp, token: screen }) });
+    if (!r.ok || g !== roomGen) return;
+    const { code, ms } = await r.json();
+    $("code").textContent = code.slice(0, 3) + " " + code.slice(3); $("codeu").textContent = location.host + "/remote"; $("codew").hidden = false;
+    codeT = setTimeout(() => $("qr").style.display === "block" && getCode(), Math.max(ms, 1000));
+  } catch {}
 }
 // 폰 연결 표시: 연결 5초 안내 + 초록 점. 끊김은 2.5초 안에 다시 붙으면 표시하지 않음
 let peerOn = false, offT, toastT;
@@ -231,7 +244,7 @@ $("qrbtn").onclick = () => { // 짝짓기 해제 후 QR 표시. 방이 없으면
   if (!room) return makeRoom();
   if (ws?.readyState === 1) ws.send('{"t":"repair"}');
   if (everPaired) { repairing = true; qrMode(true); }
-  $("qr").style.display = "block";
+  $("qr").style.display = "block"; getCode();
 };
 addEventListener("beforeunload", (e) => { if (room) { e.preventDefault(); e.returnValue = ""; } });
 $("npm").onchange = () => { notePdf = $("npm").checked; grp = null; show(target); calcGroups(); };

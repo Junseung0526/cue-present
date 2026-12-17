@@ -46,6 +46,11 @@ enabled = true
 [env.test]
 name = "cue-test"
 
+  # 연결 코드(#31): 테스트에서 만료를 기다릴 수 있게 5초, 전체 실패 한도는 크게(IP당 10회는 그대로)
+  [env.test.vars]
+  CODE_TTL = "5"
+  CODE_FAILS = "100000"
+
   [[env.test.durable_objects.bindings]]
   name = "ROOM"
   class_name = "Room"
