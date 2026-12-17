@@ -176,7 +176,7 @@ const toggle = (b, on) => { b.setAttribute("aria-pressed", on); b.querySelector(
 const flip = (b) => toggle(b, b.getAttribute("aria-pressed") !== "true");
 $("more").onclick = () => $("md").showModal();
 $("mdx").onclick = () => $("md").close();
-const light = (on) => { document.documentElement.classList.toggle("light", on); toggle($("lt"), on); };
+const light = (on) => { document.documentElement.classList.toggle("light", on); toggle($("lt"), on); /** @type {HTMLMetaElement} */ (document.querySelector("meta[name=theme-color]")).content = on ? "#ffffff" : "#111111"; };
 light(!!localStorage.light);
 $("lt").onclick = () => { localStorage.light = localStorage.light ? "" : "1"; light(!!localStorage.light); };
 toggle($("vo"), !!localStorage.vo);
@@ -375,7 +375,7 @@ const aiRunning = () => {
   const tick = () => {
     const sec = Math.round((Date.now() - aiT0) / 1000);
     if (sec > 200) return aiStatus({ t: "ais", s: "fail" }); // PC가 끊겨 답이 없을 때(학과 서버 대기는 최대 90초)
-    $("aist").textContent = tr("aiWait") + " " + tr("aiSec", { s: sec });
+    $("aist").textContent = tr("aiWait") + "\u00a0" + tr("aiSec", { s: sec }); // 초 표시만 따로 줄바꿈되지 않게
   };
   tick(); aiIv = setInterval(tick, 1000); // 몇 초째인지 보여 멈춘 게 아님을 알림
 };
