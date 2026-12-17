@@ -163,7 +163,7 @@ flowchart LR
 | 서버 | Workers Analytics Engine | 익명 단계 집계(방 생성, 첫 연결, 첫 넘기기, 끝내기) |
 | 서버 | Web Crypto(HMAC-SHA256) | 역할별 방 토큰 서명, 상수 시간 비교 |
 | 서버 | Workers Static Assets, `_headers` | 웹 파일 제공, CSP 등 보안 헤더 |
-| 웹(PC) | pdf.js 4.10.38 | PDF 렌더, 노트 페이지 PDF 글자 추출, 썸네일 |
+| 웹(PC) | pdf.js 6.5.438 | PDF 렌더, 노트 페이지 PDF 글자 추출, 썸네일 |
 | 웹(PC) | JSZip 3.10.1(pako 포함) | PPTX 안의 발표자 노트 읽기 |
 | 웹(PC) | qrcode-generator(Kazuhiko Arase, MIT) | 폰 연결 QR |
 | 웹(공통) | 바닐라 JavaScript(ES 모듈), HTML, CSS | 빌드 도구·프레임워크 없음 |

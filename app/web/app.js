@@ -36,7 +36,7 @@ function showLinks(a, vp, w, h) {
   for (const an of a) {
     let u; try { u = new URL(an.url); } catch { continue; }
     if (an.subtype !== "Link" || !/^https?:$/.test(u.protocol)) continue;
-    const [x1, y1, x2, y2] = vp.convertToViewportRectangle(an.rect).map((v) => v / devicePixelRatio);
+    const [x1, y1, x2, y2] = [...vp.convertToViewportPoint(an.rect[0], an.rect[1]), ...vp.convertToViewportPoint(an.rect[2], an.rect[3])].map((v) => v / devicePixelRatio); // 6.x에서 convertToViewportRectangle 삭제됨
     if (Math.max(y1, y2) > h / devicePixelRatio + 1) continue;
     const e = document.createElement("a");
     e.href = u.href; e.target = "_blank"; e.rel = "noopener noreferrer"; e.setAttribute("aria-label", tr("linkOpen", { h: u.hostname }));
