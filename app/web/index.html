@@ -75,7 +75,12 @@
   #qr p,#rerr p{margin:0 0 var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3);line-height:1.5}
   #qr img{width:min(320px,max(120px,calc(100vh - 340px)));aspect-ratio:1;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto;background:#fff;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md)}
   #qr .exp{margin:var(--sp-2) 0 0;text-align:center}
-  #qr #code{font-size:var(--fs-lg);letter-spacing:.1em;color:var(--fg)} #codew[hidden]{display:none}
+  #codew{margin-top:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3)} #codew[hidden]{display:none}
+  #qr #codew p{display:block;margin:0 0 var(--sp-2)}
+  #codew dl{margin:0}
+  #codew dt{font-size:var(--fs-xs);color:var(--fg-3)}
+  #codew dd{margin:0 0 var(--sp-2);font-family:var(--mono);font-size:var(--fs-xs);color:var(--fg);overflow-wrap:break-word} #codew dd:last-child{margin:0}
+  #qr #code{font-size:var(--fs-xl);letter-spacing:.08em;font-variant-numeric:tabular-nums;line-height:1.2}
   @media (max-height:640px){#qr p:not(.exp){display:none}}
   /* #65: 낮은 화면(배율 150~200%)은 QR을 왼쪽에 두고 글자·버튼을 오른쪽에 붙여 스크롤 없이 다 보이게 */
   @media (max-height:440px){
@@ -83,6 +88,7 @@
     #qr img{float:left;margin:0 var(--sp-4) 0 0;width:calc(100vh - 164px);max-width:55%}
     #qr .step{display:none}
     #qr .exp{text-align:left}
+    #codew{display:flow-root}
     #qr .row{flex-wrap:wrap;gap:var(--sp-2)}
   }
   .wait{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2);margin-bottom:var(--sp-2)}
@@ -171,7 +177,7 @@
   <h2 id="qrt" data-i18n="qrt" data-i18n-js>폰으로 찍기</h2>
   <p id="qrd" data-i18n="qrd" data-i18n-js>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.</p>
   <img id="qrimg" alt="리모컨 연결 QR 코드" data-i18n-alt="qrAlt">
-  <p class="exp" id="codew" hidden><span data-i18n="codeL">QR이 안 찍히면 폰 브라우저에서 이 주소를 열고 코드 입력</span><br><b id="codeu"></b> <b id="code"></b></p>
+  <div id="codew" hidden><p data-i18n="codeL">QR이 안 찍히면 폰 브라우저에서</p><dl><dt data-i18n="codeA">주소 열기</dt><dd id="codeu"></dd><dt data-i18n="codeC">코드 입력</dt><dd id="code"></dd></dl></div>
   <p class="exp" data-i18n="exp">4시간 뒤 자동 만료</p>
   <div class="wait"><span class="dot"></span><span data-i18n="wait">폰 기다리는 중</span></div>
   <div class="row"><button id="copy" data-i18n="copy" data-i18n-js>주소 복사</button><button class="link" id="qrclose" data-i18n="qrclose" data-i18n-js>리모컨 없이 시작</button></div>
