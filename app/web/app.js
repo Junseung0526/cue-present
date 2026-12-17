@@ -383,7 +383,9 @@ async function runAi() {
         const p = await pdf.getPage(i);
         const text = (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
         const note = (pptx ? pptx[i - 1] || "" : notePdf ? await pdfNotes(p) : "") || "";
-        slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per) });
+        // 글자가 거의 없는 장(그림으로 된 PDF)은 슬라이드 그림을 함께 보내 AI가 읽게 함(#74). 60000자를 넘으면 thumb가 undefined
+        const img = text.length < 20 ? (await thumb(pdf, i, notePdf, 640)) || (await thumb(pdf, i, notePdf, 448)) : undefined;
+        slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per), img });
       }
       const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), slides }) });
       if (!r.ok) return [r.status === 429 ? "busy" : "fail"];
