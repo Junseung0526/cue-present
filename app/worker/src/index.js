@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { aiOn, checkSlides, writeScripts } from "./script.js";
 /** @import { ToRemote, ToScreen } from "../../types/msg.js" */
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -65,6 +66,33 @@ export default {
       if (!e || (e.at !== "pc" && e.at !== "remote") || typeof e.n !== "string") return new Response("bad error", { status: 400 });
       track(env, `err_${e.at}_${ERRS.has(e.n) ? e.n : "other"}`, 0);
       return new Response(null, { status: 204 });
+    }
+    if (url.pathname === "/script") { // AI 발표 대본: 설정(AI_BASE_URL)이 있을 때만. 슬라이드 글자·노트는 업스트림으로 넘기기만 하고 저장·로그하지 않음
+      if (req.method === "GET") return new Response(null, { status: aiOn(env) ? 204 : 404 });
+      if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
+      const origin = req.headers.get("Origin");
+      if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
+      if (Number(req.headers.get("Content-Length")) > 100000) return new Response("too large", { status: 413 }); // 다 읽기 전에 거름
+      const raw = await req.text();
+      let b = null;
+      try { if (raw.length <= 100000) b = JSON.parse(raw); } catch {}
+      if (!b || typeof b.room !== "string" || !/^[0-9a-f]{16}$/.test(b.room) || !Number.isInteger(b.exp) || b.exp < Date.now() / 1000
+        || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
+      const slides = checkSlides(b.slides);
+      if (!slides) return new Response("bad slides", { status: 400 });
+      if (!aiOn(env)) return new Response("ai not configured", { status: 503 });
+      const ip = req.headers.get("CF-Connecting-IP") || "local"; // IP당 1분 3회. 한도 키로만 쓰고 기록하지 않음
+      if (!(await env.AI_LIMIT.limit({ key: ip })).success) return new Response("too many", { status: 429 });
+      // 방(screen 토큰)은 누구나 만들 수 있어 IP 제한만으론 여러 IP로 돌리면 뚫림: 방당 3회, 전체 하루 AI_DAILY회(기본 200)로 학과 서버 비용 상한
+      if (!(await codes(env).aiTake(b.room, b.exp, 3, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
+      try {
+        const scripts = await writeScripts(env, b.lang, slides);
+        track(env, "ai_ok", 0);
+        return Response.json({ scripts });
+      } catch (e) {
+        track(env, "ai_fail", 0); console.warn("ai fail", e?.name); // 이름만. 메시지에 업스트림 응답이 섞일 수 있음
+        return new Response("upstream failed", { status: 502 });
+      }
     }
     if (req.method === "POST" && url.pathname === "/codes") { // 6자리 연결 코드 발급(#31): PC의 screen 토큰이 있어야 함
       const b = (await req.json().catch(() => null)) || {};
@@ -169,6 +197,19 @@ export class Room extends DurableObject {
     if (!(await this.ctx.storage.get("key"))) return true;
     const o = /** @type {{ until: number } | undefined} */ (await this.ctx.storage.get("open"));
     return !!(o && o.until >= Date.now());
+  }
+
+  // AI 대본 호출 한도(codes 인스턴스): 방당 perRoom회(방 만료까지), 전체 UTC 하루 perDay회. 넘으면 false
+  async aiTake(room, exp, perRoom, perDay) {
+    const s = this.ctx.storage, now = Date.now(), day = Math.floor(now / 864e5);
+    const r = /** @type {{ n: number, until: number }} */ ((await s.get("ai:r:" + room)) || { n: 0, until: exp * 1000 });
+    let d = /** @type {{ n: number, day: number, until: number } | undefined} */ (await s.get("ai:d"));
+    if (!d || d.day !== day) d = { n: 0, day, until: (day + 1) * 864e5 };
+    if (r.n >= perRoom || d.n >= perDay) return false;
+    r.n++; d.n++;
+    await s.put({ kind: "codes", ["ai:r:" + room]: r, "ai:d": d }); // kind=codes라 alarm이 until 지난 항목을 지움
+    if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
+    return true;
   }
 
   // 아래 issue·claim·alarm의 codes 분기는 "codes" 인스턴스에서만 쓴다. 방당 코드 1개, 새로 발급하면 이전 코드는 무효

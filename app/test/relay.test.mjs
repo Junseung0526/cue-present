@@ -479,6 +479,18 @@ test("e. 오류 이름 수집: 목록 밖 이름은 other로 204, 잘못된 화�
     assert.equal(await post(b), 400, JSON.stringify(b));
 });
 
+test("ai. AI 대본: 테스트 환경은 설정이 없어 GET 404·POST 503, 토큰이 틀리면 401, 장 목록이 틀리면 400, 다른 Origin 403", async () => {
+  assert.equal((await fetch(`${BASE}/script`)).status, 404);
+  const r = await newRoom();
+  const post = async (b, h = {}) => (await fetch(`${BASE}/script`, { method: "POST", headers: h, body: JSON.stringify({ room: r.room, exp: r.exp, token: r.screen, lang: "ko", slides: [{ n: 1, text: "제목", note: "" }], ...b }) })).status;
+  assert.equal(await post({}), 503);
+  assert.equal(await post({ token: r.remote }), 401);
+  assert.equal(await post({ exp: r.exp + 1 }), 401);
+  assert.equal(await post({ slides: [] }), 400);
+  assert.equal(await post({ slides: [{ n: 1, text: "x".repeat(2001) }] }), 400);
+  assert.equal(await post({}, { Origin: "https://evil.example" }), 403);
+});
+
 // 6자리 연결 코드(#31). 테스트 환경은 코드 수명 5초(wrangler.toml env.test). IP는 CF-Connecting-IP로 테스트마다 따로
 const newCode = async (r, token = r.screen) => fetch(`${BASE}/codes`, { method: "POST", body: JSON.stringify({ room: r.room, exp: r.exp, token }) });
 const claim = (code, ip) => fetch(`${BASE}/codes/claim`, { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ code }) });

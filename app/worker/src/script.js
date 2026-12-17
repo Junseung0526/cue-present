@@ -1,0 +1,84 @@
+// AI 발표 대본: OpenAI 호환 /chat/completions(학과 서버 Gemma 4)를 부른다. 입력·응답은 저장하거나 로그로 남기지 않는다
+// Worker 의존이 없어 node 테스트(test/script.test.mjs)에서 가짜 fetch로 바로 검사한다
+
+export const MAX_SLIDES = 60, MAX_CHARS = 2000, MAX_TOTAL = 30000;
+
+/** @param {any} env */
+export const aiOn = (env) => typeof env.AI_BASE_URL === "string" && /^https?:\/\//.test(env.AI_BASE_URL) && !!env.AI_LIMIT; // 속도 제한 바인딩이 빠지면 끈다(fail-closed)
+
+/** 요청 본문의 slides 검사. 맞으면 정리된 배열, 틀리면 null
+ * @param {any} s @returns {{ n: number, text: string, note: string }[] | null} */
+export function checkSlides(s) {
+  if (!Array.isArray(s) || !s.length || s.length > MAX_SLIDES) return null;
+  let total = 0;
+  const out = [], ns = new Set();
+  for (const x of s) {
+    if (!x || !Number.isInteger(x.n) || x.n < 1 || x.n > 10000 || ns.has(x.n)) return null;
+    ns.add(x.n);
+    const text = x.text ?? "", note = x.note ?? "";
+    if (typeof text !== "string" || typeof note !== "string" || text.length > MAX_CHARS || note.length > MAX_CHARS) return null;
+    total += text.length + note.length;
+    out.push({ n: x.n, text, note });
+  }
+  return total > MAX_TOTAL ? null : out;
+}
+
+const SYS = {
+  ko: "너는 발표 대본 작가다. 슬라이드마다 발표자가 그대로 읽을 수 있는 한국어 대본을 30~60초 분량(약 150~300자)으로 쓴다. 슬라이드 글자와 기존 노트의 내용만 쓰고 사실을 지어내지 않는다. 장 사이가 자연스럽게 이어지게 한다. 다른 말 없이 JSON 배열만 답한다: [{\"n\": 장 번호, \"script\": \"대본\"}]",
+  en: "You write presentation scripts. For each slide, write a script the presenter can read aloud, 30 to 60 seconds long (about 75 to 150 words), in English. Use only the slide text and existing notes; do not invent facts. Make the slides flow into each other. Reply with only a JSON array and nothing else: [{\"n\": slide number, \"script\": \"script\"}]",
+};
+
+/** 모델 답에서 JSON 배열을 뽑는다(코드펜스·앞뒤 말 허용). 요청한 장 번호만 남긴다
+ * @param {string} text @param {Set<number>} want @returns {{ n: number, script: string }[]} */
+export function parseScripts(text, want) {
+  const a = text.indexOf("[");
+  if (a < 0) throw new Error("no json array");
+  let arr;
+  try { arr = JSON.parse(text.slice(a, text.lastIndexOf("]") + 1)); } catch { // 배열 뒤에 ']'가 든 말이 붙은 경우: 앞에서부터 짝이 맞는 ']'까지
+    for (let i = a, d = 0, q = false, esc = false; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') q = false; continue; }
+      if (ch === '"') q = true; else if (ch === "[") d++; else if (ch === "]" && --d === 0) { arr = JSON.parse(text.slice(a, i + 1)); break; }
+    }
+  }
+  if (!Array.isArray(arr)) throw new Error("not array");
+  const seen = new Set(), out = [];
+  for (const x of arr) {
+    const n = x?.n;
+    if (!Number.isInteger(n) || !want.has(n) || seen.has(n) || typeof x.script !== "string" || !x.script.trim()) continue;
+    seen.add(n); out.push({ n, script: x.script.trim().slice(0, 3000) });
+  }
+  if (!out.length) throw new Error("empty");
+  return out;
+}
+
+const CHUNK = 10, MAX_RESP = 200000; // 한 번에 10장씩 나눠 동시에 요청: 60장을 한 번에 보내면 max_tokens에서 JSON이 잘림
+
+/** @param {any} env @param {string} l @param {{ n: number, text: string, note: string }[]} slides @param {typeof fetch} f */
+async function writeChunk(env, l, slides, f) {
+  const user = slides.map((s) => `[${s.n}]\n${l === "en" ? "Slide text" : "슬라이드 글자"}: ${s.text || "-"}\n${l === "en" ? "Notes" : "노트"}: ${s.note || "-"}`).join("\n\n");
+  /** @type {Record<string, string>} */ const h = { "Content-Type": "application/json" };
+  if (env.AI_KEY) h.Authorization = `Bearer ${env.AI_KEY}`;
+  const r = await f(env.AI_BASE_URL.replace(/\/+$/, "") + "/chat/completions", {
+    method: "POST", headers: h, signal: AbortSignal.timeout(90000),
+    body: JSON.stringify({ model: env.AI_MODEL || "yc-gemma-4-26b-a4b", temperature: 0.6, max_tokens: 4096, messages: [{ role: "system", content: SYS[l] }, { role: "user", content: user }] }),
+  });
+  if (!r.ok) throw new Error("upstream " + r.status);
+  const t = await r.text();
+  if (t.length > MAX_RESP) throw new Error("too large"); // shortcut: 다 읽은 뒤 길이 검사. 업스트림이 학과 서버라 스트림으로 끊을 필요까진 없음
+  const c = /** @type {any} */ (JSON.parse(t))?.choices?.[0]?.message?.content;
+  if (typeof c !== "string") throw new Error("no content");
+  return parseScripts(c, new Set(slides.map((s) => s.n)));
+}
+
+/** 장을 10장씩 나눠 동시에 요청하고 성공한 묶음만 합친다. 모두 실패하면 throw
+ * @param {any} env @param {string} lang @param {{ n: number, text: string, note: string }[]} slides
+ * @param {typeof fetch} f */
+export async function writeScripts(env, lang, slides, f = fetch) {
+  const l = lang === "en" ? "en" : "ko", parts = [];
+  for (let i = 0; i < slides.length; i += CHUNK) parts.push(slides.slice(i, i + CHUNK));
+  const rs = await Promise.allSettled(parts.map((p) => writeChunk(env, l, p, f)));
+  const out = rs.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  if (!out.length) throw /** @type {PromiseRejectedResult} */ (rs[0]).reason;
+  return out;
+}

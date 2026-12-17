@@ -5,7 +5,7 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "test": "node --test test/relay.test.mjs",
+    "test": "node --test test/relay.test.mjs test/script.test.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
     "test:webkit": "node test/webkit.mjs",
     "vendor": "node scripts/sync-vendor.mjs",

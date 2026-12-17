@@ -1,0 +1,62 @@
+// AI 대본 모듈 단위 테스트: 업스트림은 가짜 fetch로 흉내(실제 학과 서버 주소·키는 쓰지 않음)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { aiOn, checkSlides, parseScripts, writeScripts } from "../worker/src/script.js";
+
+const FAKE_URL = "https://ai.example/v1/"; // 가짜 주소(비밀값 검사가 설정값 직접 대입을 막아서 변수로 둠)
+const env = { AI_LIMIT: {}, AI_BASE_URL: FAKE_URL, AI_KEY: "k", AI_MODEL: "m" };
+const slides = [{ n: 1, text: "제목", note: "" }, { n: 2, text: "본론", note: "기존 노트" }];
+
+test("aiOn: http(s) 주소가 있을 때만", () => {
+  assert.equal(aiOn({}), false);
+  assert.equal(aiOn({ AI_BASE_URL: "ftp://x" }), false);
+  assert.equal(aiOn(env), true);
+  assert.equal(aiOn({ ...env, AI_LIMIT: undefined }), false); // 속도 제한 없으면 끔
+});
+
+test("checkSlides: 장 수·글자 수 한도", () => {
+  assert.deepEqual(checkSlides([{ n: 1, text: "a" }]), [{ n: 1, text: "a", note: "" }]);
+  assert.equal(checkSlides([]), null);
+  assert.equal(checkSlides(Array.from({ length: 61 }, (_, i) => ({ n: i + 1 }))), null);
+  assert.equal(checkSlides([{ n: 1, text: "x".repeat(2001) }]), null);
+  assert.equal(checkSlides(Array.from({ length: 16 }, (_, i) => ({ n: i + 1, text: "x".repeat(2000) }))), null); // 합계 32000
+  assert.equal(checkSlides([{ n: "1" }]), null);
+  assert.equal(checkSlides([{ n: 1, note: 3 }]), null);
+});
+
+test("parseScripts: 코드펜스·앞말 허용, 요청한 장만, 중복 제거", () => {
+  const t = 'Here:\n```json\n[{"n":1,"script":" 안녕 "},{"n":1,"script":"중복"},{"n":9,"script":"없는 장"},{"n":"2","script":"문자열 번호"},{"n":2,"script":"둘"}]\n```';
+  assert.deepEqual(parseScripts(t, new Set([1, 2])), [{ n: 1, script: "안녕" }, { n: 2, script: "둘" }]);
+  assert.deepEqual(parseScripts('[{"n":1,"script":"a]b"}] 참고: [끝]', new Set([1])), [{ n: 1, script: "a]b" }]); // 뒤에 ']'가 든 말이 붙어도
+  assert.throws(() => parseScripts("no array", new Set([1])));
+  assert.throws(() => parseScripts("[]", new Set([1])));
+});
+
+test("writeScripts: 주소·키·모델을 넣어 부르고 결과를 파싱, 업스트림 실패는 예외", async () => {
+  let seen;
+  const ok = async (url, o) => { seen = { url, o }; return new Response(JSON.stringify({ choices: [{ message: { content: '[{"n":1,"script":"a"},{"n":2,"script":"b"}]' } }] })); };
+  assert.deepEqual(await writeScripts(env, "en", slides, ok), [{ n: 1, script: "a" }, { n: 2, script: "b" }]);
+  assert.equal(seen.url, "https://ai.example/v1/chat/completions");
+  assert.equal(seen.o.headers.Authorization, "Bearer k");
+  const body = JSON.parse(seen.o.body);
+  assert.equal(body.model, "m");
+  assert.equal(body.response_format, undefined);
+  assert.match(body.messages[0].content, /English/);
+  assert.match(body.messages[1].content, /기존 노트/);
+  await assert.rejects(writeScripts(env, "ko", slides, async () => new Response("x", { status: 500 })));
+  await assert.rejects(writeScripts(env, "ko", slides, async () => new Response("{}")));
+});
+
+test("writeScripts: 10장씩 나눠 동시에 요청하고, 실패한 묶음만 빠짐", async () => {
+  let calls = 0;
+  const f = async (_u, o) => {
+    const ns = [...JSON.parse(o.body).messages[1].content.matchAll(/^\[(\d+)\]/gm)].map((m) => Number(m[1]));
+    if (++calls === 2) return new Response("x", { status: 500 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(ns.map((n) => ({ n, script: "s" + n }))) } }] }));
+  };
+  const slides = Array.from({ length: 25 }, (_, i) => ({ n: i + 1, text: "t", note: "" }));
+  const out = await writeScripts(env, "ko", slides, /** @type {any} */ (f));
+  assert.equal(calls, 3);
+  assert.equal(out.length, 15); // 10 + 5, 가운데 묶음 실패
+  await assert.rejects(writeScripts(env, "ko", slides.slice(0, 3), /** @type {any} */ (async () => new Response("x", { status: 500 }))));
+});
