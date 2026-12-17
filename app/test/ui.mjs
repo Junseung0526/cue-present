@@ -450,9 +450,12 @@ try {
   await pc4.waitFor("document.getElementById('info').textContent.trim() === '2 / 120'");
   // #37 PDF 링크와 단계 묶음: PC에 https 링크 1개, 폰에 단계 표시
   await pc4.send("DOM.setFileInputFiles", { nodeId: (await pc4.send("DOM.querySelector", { nodeId: (await pc4.send("DOM.getDocument")).root.nodeId, selector: "#file" })).nodeId, files: [join(dir, "fixtures/steps.pdf")] });
-  await pc4.waitFor("document.getElementById('info').textContent.trim() === '1 / 3' && document.getElementById('qr').style.display === 'block'");
+  // #86 같은 탭에서 다른 PDF를 열면 방을 그대로 써서 붙어 있던 폰이 새 PDF로 이어짐(QR 안 뜸)
+  await pc4.waitFor("document.getElementById('info').textContent.trim() === '1 / 3' && document.getElementById('qr').style.display === 'none'");
+  await hm2.waitFor("document.getElementById('st').textContent === '1 / 3' && document.getElementById('cs').textContent === '연결됨'");
   await pc4.waitFor("document.querySelectorAll('#links a[href^=\"https://\"]').length === 1");
   assert.equal(await pc4.ev("document.querySelector('#links a').rel"), "noopener noreferrer");
+  await pc4.ev("document.getElementById('qrbtn').click()"); // 코드로 새 폰 받기
   // #31 해시 없이 /remote를 열면 코드 입력칸. PC의 6자리 코드를 넣으면 QR과 같은 주소(#room=…)로 연결
   await pc4.waitFor("!document.getElementById('codew').hidden && /^\\d{3} \\d{3}$/.test(document.getElementById('code').textContent)");
   const hs = await phone(BASE + "/remote");
@@ -463,11 +466,23 @@ try {
   await hs.ev("document.getElementById('next').click()");
   await hs.waitFor("document.getElementById('end').textContent === '단계 2/2'");
   await pc4.waitFor("document.querySelectorAll('#links a').length === 0"); // 링크는 그 장에서만
+  // #86 PC 새로고침 뒤 같은 탭에서 PDF를 다시 열면 같은 방: 폰이 QR 없이 다시 이어짐
+  await hs.waitFor("document.getElementById('cs').textContent === '연결됨'");
+  const before = await pc4.ev("document.getElementById('copy').dataset.url");
+  await pc4.send("Page.reload");
+  await pc4.waitFor("!!document.getElementById('file').onchange && !document.body.classList.contains('has-pdf')");
+  await hs.waitFor("!document.getElementById('lk').hidden");
+  await pc4.send("DOM.setFileInputFiles", { nodeId: (await pc4.send("DOM.querySelector", { nodeId: (await pc4.send("DOM.getDocument")).root.nodeId, selector: "#file" })).nodeId, files: [join(dir, "fixtures/steps.pdf")] });
+  await hs.waitFor("document.getElementById('lk').hidden && document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 3'");
+  assert.equal(await pc4.ev("document.getElementById('copy').dataset.url"), before);
+  await pc4.waitFor("document.getElementById('qr').style.display === 'none' && document.getElementById('peers').textContent === '폰 연결됨'");
   // #84 만료(임박)된 방: QR 다시 보기가 옛 QR 대신 새 방을 만든다(시계를 5시간 앞당겨 흉내)
   const oldUrl = await pc4.ev("document.getElementById('copy').dataset.url");
   await pc4.ev("(() => { const n = Date.now; Date.now = () => n() + 5 * 3600e3; document.getElementById('qrbtn').click(); Date.now = n; })()");
   await pc4.waitFor(`document.getElementById('qr').style.display === 'block' && document.getElementById('copy').dataset.url !== ${JSON.stringify(oldUrl)}`);
   assert.equal(await pc4.ev(txt("qrt")), "폰으로 찍기");
+  await hs.waitFor("document.getElementById('lk').textContent === '발표가 끝났어요. 수고하셨어요'"); // #86 옛 방은 닫혀 폰이 끊긴 방에 남지 않음
+  assert.equal(await pc4.ev("document.getElementById('peers').textContent"), "폰 연결 안 됨");
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
   console.log("ui OK");

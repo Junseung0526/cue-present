@@ -162,6 +162,7 @@ function connect() {
   ws.onopen = () => { last = Date.now(); $("warn").style.display = "none"; sendState(); };
   ws.onclose = (e) => {
     if (e.code === 4009) return warn("warnOther"); // 재연결하면 서로 뺏으므로 중단
+    if (e.code === 4010) { delete sessionStorage.room; return makeRoom(); } // 끝낸 방을 다시 쓰려 함: 새 방
     if (exp * 1000 <= Date.now()) return warn("warnExp"); // 만료된 방은 다시 붙어도 401뿐
     warn("warnOff"); rt = setTimeout(connect, 2000); };
   ws.onmessage = (e) => {
@@ -195,19 +196,27 @@ async function makeRoom() {
   const g = ++roomGen;
   repairing = false; qrMode(false);
   $("qr").style.display = "none"; $("rerr").style.display = "none"; // 새 방이 준비되기 전 옛 QR을 찍지 않게
-  try {
+  let j; try { j = JSON.parse(sessionStorage.room); } catch {}
+  // 같은 탭(새로고침·다른 PDF)은 아직 살아 있는 방을 그대로 써서 폰이 이어지게 함(#86)
+  if (!(j?.exp * 1000 - Date.now() > 600000)) try {
     const r = await fetch("/rooms" + (demo ? "?src=sample" : sessionStorage.triedSample ? "?src=after_sample" : ""), { method: "POST" });
     if (!r.ok) throw new Error("room create failed " + r.status);
-    const j = await r.json();
+    j = await r.json();
     if (g !== roomGen) return;
-    ({ room, screen, remote, exp } = j);
+    try { sessionStorage.room = JSON.stringify(j); } catch {}
   } catch (e) { if (g === roomGen) $("rerr").style.display = "block"; return; }
-  if (ws) { ws.onclose = null; ws.close(); }
+  const same = j.room === room && ws?.readyState <= 1;
+  if (ws && !same) { // 다른 방으로 바꿀 땐 옛 방을 닫아 폰이 버려진 방에서 기다리지 않게
+    if (ws.readyState === 1) ws.send('{"t":"end"}');
+    ws.onclose = null; ws.close(); clearTimeout(offT);
+    peerOn = everPaired = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
+  }
+  ({ room, screen, remote, exp } = j);
   const url = `${location.origin}/remote.html#room=${room}&t=${remote}&exp=${exp}&lang=${lang()}`; // 폰도 PC와 같은 언어로
   const qr = qrcode(0, "M"); qr.addData(url); qr.make();
   $("qrimg").src = qr.createDataURL(6); $("copy").dataset.url = url;
-  $("qr").style.display = "block";
-  connect(); getCode();
+  if (!peerOn) $("qr").style.display = "block"; // 같은 방에 폰이 붙어 있으면 새 PDF만 보냄
+  if (!same) connect(); getCode();
 }
 // QR 옆 6자리 코드(#31). 만료되면 QR이 떠 있는 동안 새로 받는다. 실패하면 코드 줄만 숨김
 let codeT;
@@ -284,7 +293,7 @@ const sp = new URLSearchParams(location.search), q = sp.get("pdf"), demo = sp.ge
 $("mine").hidden = !demo;
 $("mine").onclick = () => { // 샘플 체험 뒤 내 PDF로: 방을 닫고 첫 화면으로. 전환율 집계용 표시를 남김
   room = null; if (ws?.readyState === 1) ws.send('{"t":"end"}');
-  try { sessionStorage.triedSample = 1; } catch {}
+  try { sessionStorage.triedSample = 1; delete sessionStorage.room; } catch {}
   location.href = "/";
 };
 if (demo) (async () => { // 같은 출처 정적 샘플 PDF와 PPTX 노트를 함께 연다
@@ -345,7 +354,7 @@ function finish() {
     ...secs.map((v, i) => [i + 1, v, ...(goals ? [goals[i] || ""] : []), ...(prev ? [prev.secs[i] ?? ""] : [])]),
     [tr("total"), sum(secs), ...(goals ? [sum(goals)] : []), ...(prev ? [sum(prev.secs)] : [])]].map((r) => r.join(",")).join("\r\n");
   if (ws) { clearTimeout(rt); if (ws.readyState === 1) ws.send('{"t":"end"}'); ws.onclose = null; ws.close(); ws = null; }
-  room = null; rh = null; $("rh").style.display = "none"; $("qr").style.display = "none";
+  room = null; delete sessionStorage.room; rh = null; $("rh").style.display = "none"; $("qr").style.display = "none";
   peerOn = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
   $("sd").showModal();
 }
