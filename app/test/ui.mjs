@@ -517,6 +517,8 @@ try {
   // #36 넘겨주기: 폰1이 QR(주소)을 만들고, 폰2가 그 주소로 붙으면 폰1은 잠기고 폰2가 동작, PC에 새 폰 안내
   await hm.ev("window.hurl = ''; const q = window.qrcode; window.qrcode = (...a) => { const o = q(...a), ad = o.addData; o.addData = (d) => { window.hurl = d; return ad.call(o, d); }; return o; }; document.getElementById('ho').click()");
   await hm.waitFor("document.getElementById('hd').open && !document.getElementById('hi').hidden && document.getElementById('hi').src.startsWith('data:') && /&h=[0-9a-f]{32}$/.test(window.hurl)");
+  // CI가 느려 토스트가 사라진 뒤에 확인할 수 있어 뜬 문구를 모두 기록(#94)
+  await pc4.ev("window.toasts = []; new MutationObserver(() => window.toasts.push(document.getElementById('toast').textContent)).observe(document.getElementById('toast'), { childList: true, characterData: true, subtree: true })");
   const hurl = await hm.ev("window.hurl");
   const hm2 = await phone(hurl);
   await hm2.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 120'");
@@ -524,7 +526,7 @@ try {
   assert.equal(await hm.ev(txt("lk")), "리모컨을 다른 폰에 넘겼어요");
   assert.equal(await hm.ev("document.getElementById('hd').open"), false);
   assert.ok(!(await hm2.ev("location.hash")).includes("h="), "받은 h가 주소에 남음");
-  await pc4.waitFor("document.getElementById('toast').textContent.includes('새 폰 연결됨')");
+  await pc4.waitFor("window.toasts.some((t) => t.includes('새 폰 연결됨'))");
   await hm2.ev("document.getElementById('next').click()");
   await pc4.waitFor("document.getElementById('info').textContent.trim() === '2 / 120'");
   // #37 PDF 링크와 단계 묶음: PC에 https 링크 1개, 폰에 단계 표시
