@@ -86,13 +86,13 @@ name = "cue-test"
     limit = 100000
     period = 60
 
-  # 코드 발급: 테스트는 IP당 1분 5회로 줄여 429를 확인(다른 테스트는 IP를 따로 씀)
+  # 코드 발급: 운영과 같은 IP당 1분 30회(ui 테스트는 한 IP로 코드를 여러 번 받음)
   [[env.test.ratelimits]]
   name = "CODES_LIMIT"
   namespace_id = "1007"
 
     [env.test.ratelimits.simple]
-    limit = 5
+    limit = 30
     period = 60
 
   # AI 대본: 테스트는 설정 없음(GET 404, POST 503) 경로만 확인. 업스트림 흉내는 test/script.test.mjs

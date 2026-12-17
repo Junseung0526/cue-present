@@ -578,13 +578,13 @@ test("t3. 코드 만료: 수명(테스트 5초)이 지나면 404", async () => {
   assert.equal((await claim(code, ipN())).status, 404);
 });
 
-test("t5. 코드 발급(#101): 다른 Origin 403, 같은 IP는 1분 5회(테스트)까지 그다음 429", async () => {
+test("t5. 코드 발급(#101): 다른 Origin 403, 같은 IP는 1분 30회까지 그다음 429", async () => {
   const r = await newRoom(), ip = ipN();
   const issue = (h) => fetch(`${BASE}/codes`, { method: "POST", headers: h, body: JSON.stringify({ room: r.room, exp: r.exp, token: r.screen }) });
   assert.equal((await issue({ Origin: "https://evil.example", "CF-Connecting-IP": ip })).status, 403);
   const st = [];
-  for (let i = 0; i < 6; i++) st.push((await issue({ "CF-Connecting-IP": ip })).status);
-  assert.deepEqual(st, [200, 200, 200, 200, 200, 429]);
+  for (let i = 0; i < 31; i++) st.push((await issue({ "CF-Connecting-IP": ip })).status);
+  assert.deepEqual(st, [...Array(30).fill(200), 429]);
 });
 
 test("t6. 코드 대입(#101): IPv6는 /48로 묶어 셈(다른 /64라도 합쳐 10회), 다른 /48은 그대로", async () => {
