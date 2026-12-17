@@ -104,7 +104,8 @@ async function getCode() {
   } catch {}
 }
 // 폰 연결 표시: 연결 5초 안내 + 초록 점. 끊김은 2.5초 안에 다시 붙으면 표시하지 않음
-let peerOn = false; /** @type {ReturnType<typeof setTimeout> | undefined} */ let offT;
+let peerOn = false;
+/** @type {ReturnType<typeof setTimeout> | undefined} */ let offT;
 function onPeer(/** @type {boolean} */ on) {
   clearTimeout(offT);
   if (on) {
