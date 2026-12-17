@@ -32,7 +32,7 @@ namespace_id = "1003"
   limit = 10
   period = 60
 
-# AI 발표 대본: IP당 1분 3회. AI_BASE_URL·AI_KEY는 secret(공개 저장소라 서버 주소도 적지 않음), 모델 이름만 vars
+# AI 발표 대본: IP당 1분 10회(장 하나 다시 쓰기 포함). AI_BASE_URL·AI_KEY는 secret(공개 저장소라 서버 주소도 적지 않음), 모델 이름만 vars
 [vars]
 AI_MODEL = "yc-gemma-4-26b-a4b"
 
@@ -41,7 +41,7 @@ name = "AI_LIMIT"
 namespace_id = "1004"
 
   [ratelimits.simple]
-  limit = 3
+  limit = 10
   period = 60
 
 # 익명 단계 집계 (#26): 무료 플랜 하루 10만 건. 조회 예(SQL API):

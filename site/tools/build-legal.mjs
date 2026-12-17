@@ -213,7 +213,7 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonica
 <script src="${ctx.root}assets/legal.js" defer></script>
 </head>
 <body id="top">
-<a class="skip" href="#main">본문으로</a>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="${ctx.root}"><img src="${ctx.root}assets/logo.svg" alt="" width="22" height="22">Cue</a>

@@ -81,7 +81,7 @@ export default {
       const slides = checkSlides(b.slides), opts = slides && checkOpts(b.total, b.ctx, slides);
       if (!slides || !opts) return new Response("bad slides", { status: 400 });
       if (!aiOn(env)) return new Response("ai not configured", { status: 503 });
-      const ip = req.headers.get("CF-Connecting-IP") || "local"; // IP당 1분 3회. 한도 키로만 쓰고 기록하지 않음
+      const ip = req.headers.get("CF-Connecting-IP") || "local"; // IP당 1분 10회. 한도 키로만 쓰고 기록하지 않음
       if (!(await env.AI_LIMIT.limit({ key: ip })).success) return new Response("too many", { status: 429 });
       // 방(screen 토큰)은 누구나 만들 수 있어 IP 제한만으론 여러 IP로 돌리면 뚫림: 방당 12회(장 하나 다시 쓰기 포함, #82), 전체 하루 AI_DAILY회(기본 200)로 학과 서버 비용 상한
       if (!(await codes(env).aiTake(b.room, b.exp, 12, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
@@ -108,7 +108,7 @@ export default {
       if (typeof b.code !== "string" || !/^\d{6}$/.test(b.code)) return new Response("bad code", { status: 400 });
       // IP는 SECRET과 섞은 해시로만 저장(원래 IP를 남기지 않음)
       const ip = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.SECRET + (req.headers.get("CF-Connecting-IP") || "local")))).slice(0, 32);
-      const r = await codes(env).claim(b.code, ip, Number(env.CODE_FAILS) || 50);
+      const r = await codes(env).claim(b.code, ip, Number(env.CODE_FAILS) || 300);
       if (r.status) return new Response(r.status === 429 ? "too many attempts" : "no such code", { status: r.status });
       if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
       return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote") });
@@ -239,9 +239,8 @@ export class Room extends DurableObject {
     const g = await win("g"), i = await win("ip:" + ip);
     if (g.n >= fails || i.n >= IP_FAILS) return { status: 429 };
     const c = /** @type {{ room: string, exp: number, until: number } | undefined} */ (await s.get("c:" + code));
-    i.n++;
-    if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); await s.put("ip:" + ip, i); return c; }
-    g.n++;
+    if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); return c; } // 성공은 한도에 안 셈(#92)
+    i.n++; g.n++;
     await s.put({ kind: "codes", g, ["ip:" + ip]: i });
     if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
     return { status: 404 };
