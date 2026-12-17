@@ -90,7 +90,7 @@ export default {
         track(env, "ai_ok", 0);
         return Response.json({ scripts });
       } catch (e) {
-        track(env, "ai_fail", 0); console.warn("ai fail", e?.name); // 이름만. 메시지에 업스트림 응답이 섞일 수 있음
+        track(env, "ai_fail", 0); console.warn("ai fail", e?.name, /^(upstream \d+|too large|no content|no json array|not array|empty)$/.test(e?.message) ? e.message : ""); // 우리가 만든 고정 메시지(상태 코드 등)만. 그 밖의 메시지엔 업스트림 응답이 섞일 수 있음
         return new Response("upstream failed", { status: 502 });
       }
     }
