@@ -23,6 +23,15 @@ namespace_id = "1001"
   limit = 30
   period = 60
 
+# 연결 코드 발급 남용 방지 (#101): IP당 1분 30회
+[[ratelimits]]
+name = "CODES_LIMIT"
+namespace_id = "1006"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
 # 화면 오류 이름 수집 남용 방지 (#59): IP당 1분 10개
 [[ratelimits]]
 name = "ERR_LIMIT"
@@ -58,10 +67,10 @@ enabled = true
 [env.test]
 name = "cue-test"
 
-  # 연결 코드(#31): 테스트에서 만료를 기다릴 수 있게 5초, 전체 실패 한도는 크게(IP당 10회는 그대로)
+  # 연결 코드(#31): 테스트에서 만료를 기다릴 수 있게 5초. AI 하루 한도는 테스트에서 넘겨 볼 수 있게 IP당 3회
   [env.test.vars]
   CODE_TTL = "5"
-  CODE_FAILS = "100000"
+  AI_IP_DAILY = "3"
 
   [[env.test.durable_objects.bindings]]
   name = "ROOM"
@@ -73,6 +82,15 @@ name = "cue-test"
 
     [env.test.ratelimits.simple]
     limit = 100000
+    period = 60
+
+  # 코드 발급: 테스트는 IP당 1분 5회로 줄여 429를 확인(다른 테스트는 IP를 따로 씀)
+  [[env.test.ratelimits]]
+  name = "CODES_LIMIT"
+  namespace_id = "1007"
+
+    [env.test.ratelimits.simple]
+    limit = 5
     period = 60
 
   # AI 대본: 테스트는 설정 없음(GET 404, POST 503) 경로만 확인. 업스트림 흉내는 test/script.test.mjs

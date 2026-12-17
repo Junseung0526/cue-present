@@ -489,7 +489,10 @@ test("e. 오류 이름 수집: 목록 밖 이름은 other로 204, 잘못된 화�
 test("ai. AI 대본: 테스트 환경은 설정이 없어 GET 404·POST 503, 토큰이 틀리면 401, 장 목록이 틀리면 400, 다른 Origin 403", async () => {
   assert.equal((await fetch(`${BASE}/script`)).status, 404);
   const r = await newRoom();
-  const post = async (b, h = {}) => (await fetch(`${BASE}/script`, { method: "POST", headers: h, body: JSON.stringify({ room: r.room, exp: r.exp, token: r.screen, lang: "ko", slides: [{ n: 1, text: "제목", note: "" }], ...b }) })).status;
+  const post = async (b, h = { "CF-Connecting-IP": ipN() }) => (await fetch(`${BASE}/script`, { method: "POST", headers: h, body: JSON.stringify({ room: r.room, exp: r.exp, token: r.screen, lang: "ko", slides: [{ n: 1, text: "제목", note: "" }], ...b }) })).status;
+  assert.equal(await post({}), 409); // #101: 폰이 짝지어지지 않은 방은 거절
+  const remote = await open(r.room, "remote", r.remote);
+  await key(remote);
   assert.equal(await post({}), 503);
   assert.equal(await post({ token: r.remote }), 401);
   assert.equal(await post({ exp: r.exp + 1 }), 401);
@@ -502,10 +505,28 @@ test("ai. AI 대본: 테스트 환경은 설정이 없어 GET 404·POST 503, 토
   // #106: Content-Length 없이(청크) MAX_BODY를 넘기면 읽다가 413
   const big = new ReadableStream({ i: 0, pull(c) { if (this.i++ < 80) c.enqueue(new Uint8Array(65536)); else c.close(); } });
   assert.equal((await fetch(`${BASE}/script`, { method: "POST", body: big, duplex: "half" })).status, 413);
+  remote.close();
+});
+
+test("ai3. AI 한도(#101): 같은 IP는 하루 AI_IP_DAILY회(테스트 3)까지, 다른 IP는 그대로. 방당 12회", async () => {
+  const r = await newRoom();
+  const remote = await open(r.room, "remote", r.remote);
+  await key(remote);
+  const post = async (ip) => (await fetch(`${BASE}/script`, { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ room: r.room, exp: r.exp, token: r.screen, lang: "ko", slides: [{ n: 1, text: "제목", note: "" }] }) })).status;
+  const ip = ipN();
+  for (let i = 0; i < 3; i++) assert.equal(await post(ip), 503);
+  assert.equal(await post(ip), 429);
+  // IPv6는 /64로 묶임: 뒤 64비트만 다르면 같은 사람
+  const v6 = `2001:db8:${(Math.random() * 65535) | 0}:1::`;
+  for (let i = 0; i < 3; i++) assert.equal(await post(v6 + (i + 1)), 503);
+  assert.equal(await post(v6 + "ff"), 429);
+  for (let i = 0; i < 4; i++) assert.equal(await post(ipN()), 503); // 방당 12회째까지(IP 한도로 막힌 2번도 방 횟수엔 셈)
+  assert.equal(await post(ipN()), 429);
+  remote.close();
 });
 
 // 6자리 연결 코드(#31). 테스트 환경은 코드 수명 5초(wrangler.toml env.test). IP는 CF-Connecting-IP로 테스트마다 따로
-const newCode = async (r, token = r.screen) => fetch(`${BASE}/codes`, { method: "POST", body: JSON.stringify({ room: r.room, exp: r.exp, token }) });
+const newCode = async (r, token = r.screen) => fetch(`${BASE}/codes`, { method: "POST", headers: { "CF-Connecting-IP": ipN() }, body: JSON.stringify({ room: r.room, exp: r.exp, token }) });
 const claim = (code, ip) => fetch(`${BASE}/codes/claim`, { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ code }) });
 const ipN = () => `10.${Math.random() * 255 | 0}.${Math.random() * 255 | 0}.${Math.random() * 255 | 0}`;
 const wrong = (c) => String((Number(c) + 1) % 1000000).padStart(6, "0");
@@ -555,6 +576,22 @@ test("t3. 코드 만료: 수명(테스트 5초)이 지나면 404", async () => {
   assert.ok(ms > 0 && ms <= 5000);
   await sleep(ms + 300);
   assert.equal((await claim(code, ipN())).status, 404);
+});
+
+test("t5. 코드 발급(#101): 다른 Origin 403, 같은 IP는 1분 5회(테스트)까지 그다음 429", async () => {
+  const r = await newRoom(), ip = ipN();
+  const issue = (h) => fetch(`${BASE}/codes`, { method: "POST", headers: h, body: JSON.stringify({ room: r.room, exp: r.exp, token: r.screen }) });
+  assert.equal((await issue({ Origin: "https://evil.example", "CF-Connecting-IP": ip })).status, 403);
+  const st = [];
+  for (let i = 0; i < 6; i++) st.push((await issue({ "CF-Connecting-IP": ip })).status);
+  assert.deepEqual(st, [200, 200, 200, 200, 200, 429]);
+});
+
+test("t6. 코드 대입이 많아도(#101) 전체를 막지 않음: 여러 IP가 틀려도 새 IP의 맞는 코드는 200", async () => {
+  const r = await newRoom();
+  const { code } = await (await newCode(r)).json();
+  for (let k = 0; k < 12; k++) { const ip = ipN(); for (let i = 0; i < 10; i++) await claim(wrong(code), ip); }
+  assert.equal((await claim(code, ipN())).status, 200);
 });
 
 test("t4. 코드는 짝짓기 전까지만: QR 폰이 붙으면 410, 다시 발급하면 이전 코드 무효, repair 창에선 다시 됨", async () => {

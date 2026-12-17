@@ -29,6 +29,17 @@ const safeEq = (a, b) => {
   return d === 0;
 };
 
+// 한도 키용 IP. IPv6는 한 사람이 보통 /64 전체를 받으므로 앞 64비트로 묶는다(#101)
+const ipOf = (req) => {
+  const ip = req.headers.get("CF-Connecting-IP") || "local";
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [a, b] = ip.split("::"), h = a ? a.split(":") : [], t = b ? b.split(":") : [];
+  if (b !== undefined) while (h.length + t.length < 8) h.push("0");
+  return [...h, ...t].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(":") + "::/64";
+};
+// 저장용 IP: SECRET과 섞은 해시(원래 IP를 남기지 않음)
+const ipHash = async (env, req) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.SECRET + ipOf(req)))).slice(0, 32);
+
 // 본문을 max바이트까지만 읽는다. 넘으면 읽기를 끊고 null
 async function readMax(req, max) {
   if (!req.body) return "";
@@ -59,7 +70,7 @@ export default {
     const url = new URL(req.url);
     if (req.method === "POST" && url.pathname === "/rooms") {
       // IP당 1분 30개. 바인딩이 없는 환경(설정 제거 시)에선 건너뜀
-      const ip = req.headers.get("CF-Connecting-IP") || "local";
+      const ip = ipOf(req);
       if (env.ROOMS_LIMIT && !(await env.ROOMS_LIMIT.limit({ key: ip })).success)
         return new Response("too many rooms", { status: 429 });
       const room = hex(crypto.getRandomValues(new Uint8Array(8)));
@@ -71,7 +82,7 @@ export default {
     if (req.method === "POST" && url.pathname === "/err") {
       const origin = req.headers.get("Origin");
       if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
-      const ip = req.headers.get("CF-Connecting-IP") || "local"; // IP당 1분 10개. 한도 키로만 쓰고 기록하지 않음
+      const ip = ipOf(req); // IP당 1분 10개. 한도 키로만 쓰고 기록하지 않음
       if (env.ERR_LIMIT && !(await env.ERR_LIMIT.limit({ key: ip })).success) return new Response("too many", { status: 429 });
       const b = await req.text();
       let e = null;
@@ -94,11 +105,15 @@ export default {
         || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
       const slides = checkSlides(b.slides), opts = slides && checkOpts(b.total, b.ctx, slides);
       if (!slides || !opts) return new Response("bad slides", { status: 400 });
+      // 설정 확인(503)은 한도 검사 뒤에 한다: 설정 없는 테스트 환경에서도 짝짓기·한도를 확인하려고. 설정이 없으면 학과 서버는 부르지 않음
+      const ip = ipOf(req); // IP당 1분 10회. 한도 키로만 쓰고 기록하지 않음
+      if (env.AI_LIMIT && !(await env.AI_LIMIT.limit({ key: ip })).success) return new Response("too many", { status: 429 });
+      // 방(screen 토큰)은 누구나 만들 수 있어(#101): 폰이 짝지어진 방만, 방당 12회(장 하나 다시 쓰기 포함, #82). 방 DO 호출은 값싼 검사를 다 통과한 뒤 한 번
+      const rs = await env.ROOM.get(env.ROOM.idFromName(b.room)).aiRoom(12);
+      if (rs) return new Response(rs === 409 ? "not paired" : "quota", { status: rs });
+      // 학과 서버 비용 상한: 전체 하루 AI_DAILY회(기본 200), 한 사람이 다 못 쓰게 IP(/64)당 하루 AI_IP_DAILY회(기본 50)
+      if (!(await codes(env).aiTake(await ipHash(env, req), Number(env.AI_IP_DAILY) || 50, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
       if (!aiOn(env)) return new Response("ai not configured", { status: 503 });
-      const ip = req.headers.get("CF-Connecting-IP") || "local"; // IP당 1분 10회. 한도 키로만 쓰고 기록하지 않음
-      if (!(await env.AI_LIMIT.limit({ key: ip })).success) return new Response("too many", { status: 429 });
-      // 방(screen 토큰)은 누구나 만들 수 있어 IP 제한만으론 여러 IP로 돌리면 뚫림: 방당 12회(장 하나 다시 쓰기 포함, #82), 전체 하루 AI_DAILY회(기본 200)로 학과 서버 비용 상한
-      if (!(await codes(env).aiTake(b.room, b.exp, 12, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
       try {
         const scripts = await writeScripts(env, b.lang, slides, fetch, opts);
         track(env, "ai_ok", 0);
@@ -110,6 +125,10 @@ export default {
       }
     }
     if (req.method === "POST" && url.pathname === "/codes") { // 6자리 연결 코드 발급(#31): PC의 screen 토큰이 있어야 함
+      const origin = req.headers.get("Origin");
+      if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
+      // 코드를 잔뜩 발급해 맞히기 쉽게 만드는 것 방지(#101): IP당 1분 30회. 바인딩이 없으면 건너뜀
+      if (env.CODES_LIMIT && !(await env.CODES_LIMIT.limit({ key: ipOf(req) })).success) return new Response("too many", { status: 429 });
       const b = (await req.json().catch(() => null)) || {};
       if (typeof b.room !== "string" || !/^[0-9a-f]{16}$/.test(b.room) || !Number.isInteger(b.exp) || b.exp < Date.now() / 1000
         || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
@@ -120,9 +139,7 @@ export default {
       if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
       const b = (await req.json().catch(() => null)) || {};
       if (typeof b.code !== "string" || !/^\d{6}$/.test(b.code)) return new Response("bad code", { status: 400 });
-      // IP는 SECRET과 섞은 해시로만 저장(원래 IP를 남기지 않음)
-      const ip = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.SECRET + (req.headers.get("CF-Connecting-IP") || "local")))).slice(0, 32);
-      const r = await codes(env).claim(b.code, ip, Number(env.CODE_FAILS) || 100);
+      const r = await codes(env).claim(b.code, await ipHash(env, req), Number(env.CODE_FAILS) || 100);
       if (r.status) return new Response(r.status === 429 ? "too many attempts" : "no such code", { status: r.status });
       if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
       return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote") });
@@ -214,15 +231,24 @@ export class Room extends DurableObject {
     return !!(o && o.until >= Date.now());
   }
 
-  // AI 대본 호출 한도(codes 인스턴스): 방당 perRoom회(방 만료까지), 전체 UTC 하루 perDay회. 넘으면 false
-  async aiTake(room, exp, perRoom, perDay) {
+  // AI 대본(방 인스턴스): 폰과 짝지어진 적 없거나 끝난 방은 409, 방당 perRoom회 넘으면 429, 되면 0. 횟수는 방 저장소와 함께 alarm이 지움
+  async aiRoom(perRoom) {
+    const s = this.ctx.storage;
+    if (!(await s.get("key")) || (await s.get("ended"))) return 409;
+    const n = /** @type {number} */ ((await s.get("ai")) || 0);
+    if (n >= perRoom) return 429;
+    await s.put("ai", n + 1);
+    return 0;
+  }
+
+  // AI 대본 호출 한도(codes 인스턴스): IP당 UTC 하루 perIp회, 전체 하루 perDay회. 넘으면 false
+  async aiTake(ip, perIp, perDay) {
     const s = this.ctx.storage, now = Date.now(), day = Math.floor(now / 864e5);
-    const r = /** @type {{ n: number, until: number }} */ ((await s.get("ai:r:" + room)) || { n: 0, until: exp * 1000 });
-    let d = /** @type {{ n: number, day: number, until: number } | undefined} */ (await s.get("ai:d"));
-    if (!d || d.day !== day) d = { n: 0, day, until: (day + 1) * 864e5 };
-    if (r.n >= perRoom || d.n >= perDay) return false;
-    r.n++; d.n++;
-    await s.put({ kind: "codes", ["ai:r:" + room]: r, "ai:d": d }); // kind=codes라 alarm이 until 지난 항목을 지움
+    const get = async (/** @type {string} */ k) => { const v = /** @type {{ n: number, day: number, until: number } | undefined} */ (await s.get(k)); return v && v.day === day ? v : { n: 0, day, until: (day + 1) * 864e5 }; };
+    const d = await get("ai:d"), i = await get("ai:i:" + ip);
+    if (d.n >= perDay || i.n >= perIp) return false;
+    d.n++; i.n++;
+    await s.put({ kind: "codes", "ai:d": d, ["ai:i:" + ip]: i }); // kind=codes라 alarm이 until 지난 항목을 지움
     if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
     return true;
   }
@@ -246,15 +272,16 @@ export class Room extends DurableObject {
     return { code, ms: t - now };
   }
 
-  // IP는 성공도 센다(자기 코드를 잔뜩 발급해 맞히며 대입하는 것 방지). 전체는 실패만 센다: IP당 10분 10회, 전체 10분 fails회. 넘으면 맞는 코드도 429. 성공하면 코드를 바로 지운다
-  async claim(code, ip, fails) {
+  // 실패만 센다. IP(/64)당 10분 10회 넘으면 맞는 코드도 429. 전체 실패는 막지 않고 10분에 alert회 넘을 때 경보 로그만(#101: 막으면 IP 몇 개로 모두의 코드 입력이 멈춤). 성공하면 코드를 바로 지운다
+  async claim(code, ip, alert) {
     const s = this.ctx.storage, now = Date.now();
     const win = async (/** @type {string} */ k) => { const v = /** @type {{ w: number, n: number }} */ ((await s.get(k)) || { w: now, n: 0 }); if (now - v.w >= WIN) { v.w = now; v.n = 0; } return v; };
     const g = await win("g"), i = await win("ip:" + ip);
-    if (g.n >= fails || i.n >= IP_FAILS) return { status: 429 };
+    if (i.n >= IP_FAILS) return { status: 429 };
     const c = /** @type {{ room: string, exp: number, until: number } | undefined} */ (await s.get("c:" + code));
     if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); return c; } // 성공은 한도에 안 셈(#92)
     i.n++; g.n++;
+    if (g.n === alert) console.warn("code fails high", alert); // 몇 번인지만. 코드·IP는 찍지 않음
     await s.put({ kind: "codes", g, ["ip:" + ip]: i });
     if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
     return { status: 404 };
