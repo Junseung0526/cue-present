@@ -261,42 +261,89 @@ $("pw").onpointerdown = (e) => { e.preventDefault(); try { $("pw").setPointerCap
 $("pw").onpointermove = (e) => $("pw").dataset.on && ptr(e);
 $("pw").oncontextmenu = (e) => e.preventDefault();
 for (const ev of ["pointerup", "pointercancel"]) $("pw").addEventListener(ev, () => { delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); });
-// 에어 포인터(#69): 누르는 동안 devicemotion.rotationRate(도/초)를 적분. 센서·HTTPS 없으면 버튼 숨김
-$("air").hidden = !(window.DeviceMotionEvent && isSecureContext);
-let airOn = 0, ax, ay, asx, asy, alast;
-const airMove = (e) => {
-  const r = e.rotationRate, now = performance.now(); if (!r) return;
-  const dt = Math.min(0.1, (now - alast) / 1000); alast = now;
-  // 축은 W3C 규약: alpha=화면 수직(z), beta=오른쪽(x), gamma=위쪽(y), 오른손 법칙이라 +alpha=왼쪽, +beta=위로 듦. 화면 오른쪽 축 회전은 기기 각도별로 beta/gamma를 바꿔 씀(iOS·안드로이드 동일 규약)
-  const a = ((screen.orientation?.angle ?? 0) % 360 + 360) % 360 / 90;
-  const pitch = [r.beta, -r.gamma, -r.beta, r.gamma][a] || 0;
-  ax += -(r.alpha || 0) * dt; ay += -pitch * dt; // 오른쪽·아래가 +
-  const c = (v) => Math.min(1, Math.max(0, v));
-  asx += 0.35 * (c(0.5 + ax / 40) - asx); asy += 0.35 * (c(0.5 + ay / 24) - asy); // ±20°, ±12° → 0~1, 지수평활
-  pnext = { t: "ptr", s: pfx, x: asx, y: asy };
+// 에어 포인터(#69): deviceorientation(OS가 자이로·가속도를 합친 폰 방향)으로 가리키는 방향을 구함. 회전 속도를 쌓는 방식과 달리 오차가 쌓이지 않음(좌우는 나침반 없이 조금 흐를 수 있음). 센서·HTTPS 없으면 버튼 숨김
+// 첫 누름 때 가리키는 방향을 화면 가운데로 잡음. 레이저 창이 열려 있는 동안은 뗐다 다시 눌러도 가리키는 곳에 점이 뜸.
+// 창을 닫았다 열거나 "다시 맞추기"를 누르면 가운데를 다시 잡음
+$("air").hidden = !(window.DeviceOrientationEvent && isSecureContext);
+let airOn = 0, airTrack = false, airHold = false, needRef = false, axisY = true, sx = 0.5, sy = 0.5, so = 0, to = 0;
+/** @type {number[]} */ let f0 = [0, 1, 0], e1 = [1, 0, 0], e2 = [0, 0, 1];
+const RAD = Math.PI / 180, SW = 2 * Math.tan(25 * RAD), SH = 2 * Math.tan(15 * RAD); // 가운데에서 좌우 25°, 상하 15°면 화면 끝
+const dot = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = (/** @type {number[]} */ a) => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return a.map((v) => v / n); };
+// 1€ 필터(Casiez 2012): 천천히 움직일 땐 많이 걸러 손떨림을 없애고, 빠를 땐 적게 걸러 늦지 않게. 값은 출발값이라 실기기로 다듬을 것
+const euro = (minC = 1, beta = 2, dC = 1) => {
+  let x = NaN, dx = 0, t = 0;
+  const al = (/** @type {number} */ fc, /** @type {number} */ dt) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
+  return { reset() { x = NaN; }, f(/** @type {number} */ v, /** @type {number} */ now) {
+    if (Number.isNaN(x)) { x = v; dx = 0; t = now; return v; }
+    const dt = Math.max(1e-3, (now - t) / 1000); t = now;
+    dx += al(dC, dt) * ((v - x) / dt - dx);
+    return (x += al(minC + beta * Math.abs(dx), dt) * (v - x));
+  } };
+};
+const fX = euro(), fY = euro();
+const airMove = (/** @type {DeviceOrientationEvent} */ e) => {
+  if (e.alpha == null || e.beta == null || e.gamma == null) return;
+  // 명세의 Z-X'-Y'' 회전으로 폰 윗변(y)·화면 앞(z) 축을 세계 좌표(z=위)로 옮김. 각도 대신 벡터로 다뤄 짐벌락이 없음
+  const cA = Math.cos(e.alpha * RAD), sA = Math.sin(e.alpha * RAD), cB = Math.cos(e.beta * RAD), sB = Math.sin(e.beta * RAD), cG = Math.cos(e.gamma * RAD), sG = Math.sin(e.gamma * RAD);
+  // 가리키는 축은 하나만: 리모컨처럼 쥐면 윗변(y), 세워 쥐면 뒷면(-z). 두 축을 섞으면 손목만 비틀어도 좌우로 샘
+  if (needRef) axisY = Math.abs(sB) < 0.7;
+  const f = axisY ? [-sA * cB, cA * cB, sB] : [-(cA * sG + sA * sB * cG), -(sA * sG - cA * sB * cG), -cB * cG];
+  if (needRef) { // 지금 가리키는 방향 = 화면 가운데. 그 방향에 수직인 평면(오른쪽 e1, 위 e2)에 투영(tan 대응)
+    needRef = false; f0 = f; e1 = norm([f[1], -f[0], 0]); e2 = [e1[1] * f[2] - e1[2] * f[1], e1[2] * f[0] - e1[0] * f[2], e1[0] * f[1] - e1[1] * f[0]];
+    so = to = 0; fX.reset(); fY.reset();
+  }
+  const d = dot(f, f0); if (d <= 0.01) return; // 화면 반대쪽을 가리킴
+  const s = dot(f, e1) / d, t = dot(f, e2) / d;
+  let rx = 0.5 + (s - so) / SW, ry = 0.5 - (t - to) / SH;
+  if (airOn) { // 화면 끝을 넘어 밀면 기준을 같이 밀어 둠: 센서가 조금씩 흐른 만큼을 사용자가 끝에서 밀며 자연스럽게 바로잡음
+    if (rx > 1) { so += (rx - 1) * SW; rx = 1; } else if (rx < 0) { so += rx * SW; rx = 0; }
+    if (ry > 1) { to -= (ry - 1) * SH; ry = 1; } else if (ry < 0) { to -= ry * SH; ry = 0; }
+  }
+  sx = fX.f(rx, e.timeStamp); sy = fY.f(ry, e.timeStamp);
+  if (!airOn) return;
+  pnext = { t: "ptr", s: pfx, x: c01(sx), y: c01(sy) };
   const wait = 40 - (Date.now() - plast);
   if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
 };
-const airStop = () => { if (!airOn) return; airOn = 0; removeEventListener("devicemotion", airMove); clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); };
+const c01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+const track = (/** @type {boolean} */ on) => {
+  if (on === airTrack) return; airTrack = on;
+  if (on) addEventListener("deviceorientation", airMove); else removeEventListener("deviceorientation", airMove);
+};
+// 단계: ask(iOS 권한) → aim(가운데 잡기) → go
+const AIR_LABEL = { ask: "airAsk", aim: "airAim", go: "air", hold: "airHold", off: "airOff" };
+let airStep = "aim";
+const airLabel = (/** @type {keyof typeof AIR_LABEL} */ k) => { const v = AIR_LABEL[k]; $("air").dataset.i18n = v; $("air").textContent = tr(v); };
+const setStep = (/** @type {keyof typeof AIR_LABEL} */ k) => { airStep = k; airLabel(k); $("airr").hidden = k !== "go"; };
+const airStop = () => { if (!airOn) return; airOn = 0; airHold = false; airLabel("go"); clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); };
+const airEnd = () => { airStop(); track(false); if (airStep === "go") setStep("aim"); };
 // iOS는 센서 권한을 탭(click) 안에서만 물을 수 있음. 손가락을 누르는 순간(pointerdown)은 허용 동작이 아니라 거절됨
-const DME = /** @type {any} */ (window.DeviceMotionEvent); // requestPermission은 iOS 전용이라 표준 타입에 없음
-const airLabel = (/** @type {string} */ k) => { $("air").dataset.i18n = k; $("air").textContent = tr(k); };
-let airOk = !DME?.requestPermission;
-if (!airOk) airLabel("airAsk");
+const DOE = /** @type {any} */ (window.DeviceOrientationEvent); // requestPermission은 표준 타입에 없음
+setStep(DOE?.requestPermission ? "ask" : "aim");
 $("air").onclick = async () => {
-  if (airOk) return;
-  let ok = false; try { ok = await DME.requestPermission() === "granted"; } catch {}
-  if (ok) { airOk = true; airLabel("air"); } else { $("air").disabled = true; airLabel("airOff"); }
+  if (airStep === "ask") {
+    let ok = false; try { ok = await DOE.requestPermission() === "granted"; } catch {}
+    if (ok) setStep("aim"); else { $("air").disabled = true; setStep("off"); }
+  }
 };
 $("air").onpointerdown = (e) => {
-  if (!airOk) return; // 첫 탭은 권한 요청용
+  if (airStep !== "go" && airStep !== "aim") return; // 권한·맞추기 단계는 탭(click)으로 처리
   e.preventDefault(); try { $("air").setPointerCapture(e.pointerId); } catch {}
-  airOn = Date.now(); ax = ay = 0; asx = asy = 0.5; alast = performance.now();
-  addEventListener("devicemotion", airMove);
+  if (airStep === "aim") { track(true); needRef = true; setStep("go"); } // 다음 방향 값이 오면 그 방향 = 가운데
+  if (airOn) return; // 홀드 중 다시 누름: 뗄 때 끔
+  airOn = Date.now();
 };
-for (const ev of ["pointerup", "pointercancel"]) $("air").addEventListener(ev, airStop);
+$("air").addEventListener("pointerup", () => {
+  if (airOn && !airHold && Date.now() - airOn < 300) { airHold = true; airLabel("hold"); return; } // 짧은 탭 → 홀드
+  airStop();
+});
+$("air").addEventListener("pointercancel", airStop);
+$("airr").onclick = () => { airStop(); track(false); setStep("aim"); };
+// 다른 앱에 다녀오면 iOS가 센서를 다시 켜며 기준이 바뀔 수 있어 가운데를 다시 잡게 함
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && airStep === "go") { airStop(); track(false); setStep("aim"); } }); // shortcut: 폰을 가로로 들고 가리키는 경우는 따로 처리 안 함(세로 기준 f=y-z). 요청 있으면 screen.orientation으로 축 바꾸기
 $("air").oncontextmenu = (e) => e.preventDefault();
-$("pd").addEventListener("close", () => { airStop(); delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; sendMsg({ t: "ptr" }); });
+$("pd").addEventListener("close", () => { airEnd(); delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; sendMsg({ t: "ptr" }); });
 // 다른 폰에 넘겨주기(#36): 1회용 h를 받아 QR로 보여 줌. 2분 안에 한 번만 쓸 수 있고, 넘기면 이 폰은 잠김
 let hot, hOn = false;
 function showHandoff(m) {

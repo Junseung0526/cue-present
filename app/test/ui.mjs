@@ -393,12 +393,13 @@ try {
   // #69 에어 포인터: #air를 누른 채 자이로 이벤트를 보내면 점이 가운데에서 한쪽으로 움직이고, 떼면 사라짐
   assert.ok(await hm.ev("(() => { const b = document.getElementById('air'), r = b.getBoundingClientRect(); return !b.hidden && r.height >= 56 && r.width > 300 && !!b.getAttribute('aria-label'); })()"));
   await hm.ev("document.getElementById('air').click()"); await sleep(200); // 권한을 묻는 브라우저(iOS·최신 Chrome)는 첫 탭이 권한 요청
-  assert.ok(await hm.ev("!document.getElementById('air').disabled && document.getElementById('air').dataset.i18n === 'air'"), "에어 포인터 권한 탭 뒤 라벨");
+  assert.ok(await hm.ev("!document.getElementById('air').disabled && document.getElementById('air').dataset.i18n === 'airAim'"), "에어 포인터 권한 탭 뒤 라벨");
   await hm.ev("document.getElementById('air').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, bubbles: true }))");
   await sleep(50);
   // 느린 CI에서도 되도록 고정 횟수 대신 오른쪽으로 갈 때까지 자이로 이벤트를 계속 보냄(최대 약 6초)
   const right = "(() => { const c = document.getElementById('c').getBoundingClientRect(), p = document.getElementById('ptr'); if (getComputedStyle(p).display !== 'block') return false; const r = p.getBoundingClientRect(); return r.left + r.width / 2 > c.left + c.width * 0.6; })()";
-  for (let i = 0; i < 200 && !(await pc4.ev(right)); i++) { await hm.ev("(() => { const e = new Event('devicemotion'); Object.defineProperty(e, 'rotationRate', { value: { alpha: -150, beta: 0, gamma: 0 } }); window.dispatchEvent(e); })()"); await sleep(30); }
+  // 폰을 눕혀 든 채 오른쪽으로 돌림 = alpha 감소
+  for (let i = 0; i < 200 && !(await pc4.ev(right)); i++) { await hm.ev(`window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: ${-Math.min(i, 20)}, beta: 0, gamma: 0 }))`); await sleep(30); }
   assert.ok(await pc4.ev(right), "에어 포인터가 오른쪽으로 안 움직임");
   await hm.ev("document.getElementById('air').dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, bubbles: true }))");
   await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'none'");
