@@ -264,10 +264,11 @@ setFx();
 $("pfx").onclick = (e) => { const s = e.target.dataset?.s; if (!s) return; pfx = localStorage.ptrs = s; setFx(); };
 let plast = 0, pnext, ptmr;
 const psend = () => { ptmr = 0; plast = Date.now(); if (pnext) sendMsg(pnext); pnext = null; };
-const ptr = (e) => { // 40ms(초당 25회)로 묶어 보내되, 멈춘 자리는 늦게라도 꼭 보냄
+const PTR_MS = 30; // 초당 약 33회로 묶어 보냄(서버 한도 초당 40). 멈춘 자리는 늦게라도 꼭 보냄
+const ptr = (e) => {
   const r = $("pi").getBoundingClientRect(), c = (v) => Math.min(1, Math.max(0, v));
   pnext = { t: "ptr", s: pfx, x: c((e.clientX - r.left) / r.width), y: c((e.clientY - r.top) / r.height) };
-  const wait = 40 - (Date.now() - plast);
+  const wait = PTR_MS - (Date.now() - plast);
   if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
 };
 $("pw").onpointerdown = (e) => { e.preventDefault(); try { $("pw").setPointerCapture(e.pointerId); } catch {} $("pw").dataset.on = 1; ptr(e); };
@@ -284,7 +285,7 @@ const RAD = Math.PI / 180, SW = 2 * Math.tan(25 * RAD), SH = 2 * Math.tan(15 * R
 const dot = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (/** @type {number[]} */ a) => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return a.map((v) => v / n); };
 // 1€ 필터(Casiez 2012): 천천히 움직일 땐 많이 걸러 손떨림을 없애고, 빠를 땐 적게 걸러 늦지 않게. 값은 출발값이라 실기기로 다듬을 것
-const euro = (minC = 1, beta = 2, dC = 1) => {
+const euro = (minC = 1, beta = 12, dC = 1) => { // beta를 키워 움직일 때 늦게 따라오던 지연을 줄임(좌표가 0~1이라 2는 너무 작았음)
   let x = NaN, dx = 0, t = 0;
   const al = (/** @type {number} */ fc, /** @type {number} */ dt) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
   return { reset() { x = NaN; }, f(/** @type {number} */ v, /** @type {number} */ now) {
@@ -316,7 +317,7 @@ const airMove = (/** @type {DeviceOrientationEvent} */ e) => {
   sx = fX.f(rx, e.timeStamp); sy = fY.f(ry, e.timeStamp);
   if (!airOn) return;
   pnext = { t: "ptr", s: pfx, x: c01(sx), y: c01(sy) };
-  const wait = 40 - (Date.now() - plast);
+  const wait = PTR_MS - (Date.now() - plast);
   if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
 };
 const c01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));

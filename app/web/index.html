@@ -154,11 +154,11 @@
   #links{position:fixed;inset:0;z-index:1;pointer-events:none}
   #links a{pointer-events:auto}
   #ptr{position:fixed;left:0;top:0;display:none;will-change:transform;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#e11d1d;border:2px solid #fff;z-index:1;pointer-events:none} /* 폰 레이저 포인터(#35): canvas 위, black 아래 */
-  @media (prefers-reduced-motion:no-preference){#ptr{transition:transform 60ms linear}}
+  @media (prefers-reduced-motion:no-preference){#ptr{transition:transform 30ms linear}}
   @property --x{syntax:"<length>";inherits:false;initial-value:0px}
   @property --y{syntax:"<length>";inherits:false;initial-value:0px}
   #spot{position:fixed;inset:0;display:none;z-index:1;pointer-events:none;background:radial-gradient(circle 14vmin at var(--x) var(--y),transparent 98%,rgba(0,0,0,.6))} /* 스포트라이트(#68) */
-  @media (prefers-reduced-motion:no-preference){#spot{transition:--x 60ms linear,--y 60ms linear}}
+  @media (prefers-reduced-motion:no-preference){#spot{transition:--x 30ms linear,--y 30ms linear}}
   #trail{position:fixed;left:0;top:0;display:none;z-index:1;pointer-events:none} /* 잔상(#68) */
   #rh{position:fixed;left:var(--sp-4);bottom:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font:var(--fs-sm) var(--mono);display:none}
   #rh.over{color:var(--bad);border-color:var(--bad)}
