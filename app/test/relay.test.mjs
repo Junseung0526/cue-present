@@ -587,11 +587,13 @@ test("t5. 코드 발급(#101): 다른 Origin 403, 같은 IP는 1분 5회(테스�
   assert.deepEqual(st, [200, 200, 200, 200, 200, 429]);
 });
 
-test("t6. 코드 대입이 많아도(#101) 전체를 막지 않음: 여러 IP가 틀려도 새 IP의 맞는 코드는 200", async () => {
+test("t6. 코드 대입(#101): IPv6는 /48로 묶어 셈(다른 /64라도 합쳐 10회), 다른 /48은 그대로", async () => {
   const r = await newRoom();
   const { code } = await (await newCode(r)).json();
-  for (let k = 0; k < 12; k++) { const ip = ipN(); for (let i = 0; i < 10; i++) await claim(wrong(code), ip); }
-  assert.equal((await claim(code, ipN())).status, 200);
+  const p48 = `2001:db8:${(Math.random() * 65535) | 0}:`;
+  for (let i = 0; i < 10; i++) assert.equal((await claim(wrong(code), `${p48}${i + 1}::1`)).status, 404);
+  assert.equal((await claim(code, `${p48}ff::1`)).status, 429);
+  assert.equal((await claim(code, `2001:db9:${(Math.random() * 65535) | 0}::1`)).status, 200);
 });
 
 test("t7. 코드 나누기(#103): 코드 첫 자리는 방마다 정해지고 모두 찾아지며, 첫 자리가 달라도 한 IP의 틀린 시도는 합쳐 10회", async () => {

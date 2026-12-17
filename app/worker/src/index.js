@@ -29,16 +29,16 @@ const safeEq = (a, b) => {
   return d === 0;
 };
 
-// 한도 키용 IP. IPv6는 한 사람이 보통 /64 전체를 받으므로 앞 64비트로 묶는다(#101)
-const ipOf = (req) => {
+// 한도 키용 IP. IPv6는 한 사람이 보통 /64(코드 대입처럼 공격이 중요한 곳은 /48, n=3) 전체를 받을 수 있어 앞부분으로 묶는다(#101)
+const ipOf = (req, n = 4) => {
   const ip = req.headers.get("CF-Connecting-IP") || "local";
   if (!ip.includes(":") || ip.includes(".")) return ip;
   const [a, b] = ip.split("::"), h = a ? a.split(":") : [], t = b ? b.split(":") : [];
   if (b !== undefined) while (h.length + t.length < 8) h.push("0");
-  return [...h, ...t].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(":") + "::/64";
+  return [...h, ...t].slice(0, n).map((x) => parseInt(x, 16).toString(16)).join(":") + "::/" + n * 16;
 };
 // 저장용 IP: SECRET과 섞은 해시(원래 IP를 남기지 않음)
-const ipHash = async (env, req) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.SECRET + ipOf(req)))).slice(0, 32);
+const ipHash = async (env, req, n = 4) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.SECRET + ipOf(req, n)))).slice(0, 32);
 
 // 본문을 max바이트까지만 읽는다. 넘으면 읽기를 끊고 null
 async function readMax(req, max) {
@@ -140,9 +140,10 @@ export default {
       const b = (await req.json().catch(() => null)) || {};
       if (typeof b.code !== "string" || !/^\d{6}$/.test(b.code)) return new Response("bad code", { status: 400 });
       // 틀린 시도 IP 집계는 코드 인스턴스와 따로(어느 첫 자리를 노려도 한 IP는 10회). 막힌 IP는 코드를 보지도 않음
-      const ip = await ipHash(env, req), lim = inst(env, "ipf:" + ip[0]);
+      const ip = await ipHash(env, req, 3), lim = inst(env, "ipf:" + ip[0]);
       if (!(await lim.ipOk(ip))) return new Response("too many attempts", { status: 429 });
-      const r = await inst(env, "codes:" + b.code[0]).claim(b.code, Number(env.CODE_FAILS) || 10);
+      const r = await inst(env, "codes:" + b.code[0]).claim(b.code, Number(env.CODE_FAILS) || 200);
+      if (r.status === 429) return new Response("too many attempts", { status: 429 });
       if (r.status) { await lim.ipFail(ip); return new Response("no such code", { status: 404 }); }
       if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
       return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote") });
@@ -280,19 +281,20 @@ export class Room extends DurableObject {
     return { code, ms: t - now };
   }
 
-  // 맞으면 코드를 바로 지우고 돌려줌. 틀리면 404, 이 인스턴스 실패가 10분에 alert회 넘을 때 경보 로그만(#101: 전체를 막으면 IP 몇 개로 모두의 코드 입력이 멈춤)
-  async claim(code, alert) {
-    const s = this.ctx.storage, now = Date.now();
+  // 맞으면 코드를 바로 지우고 돌려줌. 틀리면 404. 이 첫 자리의 틀린 시도가 10분에 cap회(기본 200, 10자리 합쳐 2000회)에 닿으면 맞는 코드도 429와 경보 로그.
+  // IP를 많이 가진 공격자도 10분 대입이 2000번이라 활성 코드 N개일 때 성공 확률은 약 2000×N/10^6(N=10이면 2%). 낮게 두면 IP 몇 개로 모두의 코드 입력이 멈춰서(#101) 높게 둠
+  async claim(code, cap) {
+    const s = this.ctx.storage, now = Date.now(), g = await win(s, "g", now);
+    if (g.n >= cap) return { status: 429 };
     const c = /** @type {{ room: string, exp: number, until: number } | undefined} */ (await s.get("c:" + code));
     if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); return c; } // 성공은 한도에 안 셈(#92)
-    const g = await win(s, "g", now);
-    if (++g.n === alert) console.warn("code fails high", alert); // 몇 번인지만. 코드·IP는 찍지 않음
+    if (++g.n === cap) console.warn("code fails cap", cap); // 몇 번인지만. 코드·IP는 찍지 않음
     await s.put({ kind: "codes", g });
     if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
     return { status: 404 };
   }
 
-  // 틀린 시도 IP 집계("ipf:<x>" 인스턴스): IP(/64)당 10분 10회 넘으면 맞는 코드도 429
+  // 틀린 시도 IP 집계("ipf:<x>" 인스턴스): IP(IPv6는 /48)당 10분 10회 넘으면 맞는 코드도 429
   async ipOk(ip) { return (await win(this.ctx.storage, "ip:" + ip, Date.now())).n < IP_FAILS; }
   async ipFail(ip) { // shortcut: 확인과 기록이 따로라 동시에 몰리면 몇 번 더 받을 수 있음. 문제 되면 확인·기록을 한 호출로
     const s = this.ctx.storage, now = Date.now(), i = await win(s, "ip:" + ip, now);
