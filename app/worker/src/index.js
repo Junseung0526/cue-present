@@ -91,7 +91,7 @@ export default {
         return Response.json({ scripts });
       } catch (e) {
         track(env, "ai_fail", 0); console.warn("ai fail", e?.name, /^(upstream \d+|too large|no content|no json array|not array|empty|no text)$/.test(e?.message) ? e.message : ""); // 우리가 만든 고정 메시지(상태 코드 등)만. 그 밖의 메시지엔 업스트림 응답이 섞일 수 있음
-        if (e?.message === "no text") return new Response("no text", { status: 422 }); // 모든 장이 그림뿐이고 학과 서버가 그림을 못 읽음(#74)
+        if (e?.message === "no text") return new Response("no text", { status: 422 }); // 모든 장에 글자·노트가 없음(#74)
         return new Response("upstream failed", { status: 502 });
       }
     }
