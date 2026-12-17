@@ -1,7 +1,7 @@
 // @ts-check
 /** @import { AiStatus, FromScreen, ToScreen } from "../types/msg.js" */
 import * as pdfjs from "./vendor/pdf.min.mjs";
-import { groups, isNotePdf, pdfNotes, pptxNotes, thumb } from "./notes.js";
+import { groups, isNotePdf, ocrClean, pdfNotes, pptxNotes, render, thumb } from "./notes.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 /** @type {(id: string) => any} */ // 요소 종류가 제각각이라 any
 const $ = (id) => document.getElementById(id);
@@ -22,7 +22,7 @@ const err = (e, msg) => {
 
 async function open(src, notes) {
   pdf = await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise;
-  pptx = notes || null; aiNotes = null;
+  pptx = notes || null; aiNotes = null; ocrTxt.clear();
   tcache.clear(); grp = null; titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || ""; aiNotes = aiLoad(); aiMiss = [];
   notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
   $("msg").style.display = "none";
@@ -423,8 +423,30 @@ const aiPri = (/** @type {boolean} */ on) => { $("ai").classList.toggle("primary
 fetch("/script").then((r) => ($("ai").hidden = r.status !== 204)).catch(() => {}); // 버튼이 보이는지가 곧 "서버에 AI 설정 있음"
 const aiTell = (/** @type {AiStatus["s"]} */ s, /** @type {number | undefined} */ a = undefined) => ws?.readyState === 1 && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "ais", s, a })));
 const pdfText = async (p) => (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
-// PDF 글자가 부족하면(도형·그림 속 글자) 같은 장의 PPTX 슬라이드 글자를 씀(#95)
-const pageText = async (p) => { const t = await pdfText(p), x = pptx?.slides?.[p.pageNumber - 1]?.replace(/\s+/g, " ").trim() || ""; return meat(t) < MIN_MEAT && meat(x) > meat(t) ? x : t; };
+// PDF 글자가 부족하면(도형·그림 속 글자) 같은 장의 PPTX 슬라이드 글자, 없으면 브라우저 안 OCR로 읽은 글자를 씀(#95)
+const pageText = async (p) => {
+  const t = await pdfText(p), x = (pptx?.slides?.[p.pageNumber - 1] ?? ocrTxt.get(p.pageNumber) ?? "").replace(/\s+/g, " ").trim();
+  return meat(t) < MIN_MEAT && meat(x) > meat(t) ? x : t;
+};
+// 브라우저 안 OCR(#95): PDF만 있고 글자가 부족한 장. 처음 필요할 때만 자체 호스팅한 vendor/tesseract를 받고(약 6MB, 이후 브라우저 캐시) 워커 하나를 재사용.
+// 그림과 읽은 글자는 이 브라우저 밖으로 나가지 않음(읽은 글자는 동의 후 슬라이드 글자로만 보냄)
+// 1280px: 16:9 슬라이드의 18pt 본문이 글자 높이 약 24px로 Tesseract가 잘 읽는 크기(20~30px). 더 키우면 장당 시간만 늘어남
+// shortcut: SIMD 코어 하나만 둠(Safari 16.4 미만 등 SIMD 없는 브라우저는 OCR 없이 빈 장으로), 신고가 오면 tesseract-core-lstm도 추가
+const OCR = new URL("vendor/tesseract/", location.href).href, OCR_W = 1280, ocrTxt = new Map(); // 장 번호 → 읽은 글자(PDF를 열 때 비움)
+let ocrW = null, aiPhase = "";
+async function ocrPages(/** @type {number[]} */ ns, /** @type {(a: number, b: number) => void} */ step) {
+  if (!ocrW) {
+    ocrW = import("./vendor/tesseract/tesseract.esm.min.js").then(({ default: T }) => T.createWorker(["kor", "eng"], 1, { workerPath: OCR + "worker.min.js", corePath: OCR + "tesseract-core-simd-lstm.js", langPath: OCR, workerBlobURL: false }));
+    ocrW.catch(() => (ocrW = null)); // 받기 실패면 다음에 다시
+  }
+  const w = await ocrW, d = pdf;
+  for (let k = 0; k < ns.length; k++) {
+    step(k + 1, ns.length);
+    const { data } = await w.recognize(await render(pdf, ns[k], notePdf, OCR_W));
+    if (d !== pdf) return;
+    ocrTxt.set(ns[k], data.confidence >= 50 ? ocrClean(data.text) : ""); // 평균 확신도가 낮으면 그림을 글자로 잘못 읽은 것
+  }
+}
 const allPages = () => Array.from({ length: pdf.numPages }, (_, i) => i + 1);
 // AI 대본 저장(#82): 이 브라우저 localStorage에만. 같은 PDF(fp)를 다시 열면 복원
 const aiKey = () => "cue-ai-" + fp;
@@ -439,6 +461,12 @@ async function runAi(list) {
   if (list.length > 120 || n > 1000) return ["many"]; // 방당 12회 한도: 전체는 60장씩 2번까지
   if (!room) return ["fail"];
   const a = aiNotes || Array(n).fill(""), noted = new Set(), got = new Set(), blank = new Set(); /** @type {AiStatus["s"] | undefined} */ let bad;
+  if (!pptx) { // PDF만 있을 때: 글자가 부족한 장(흐름 참고 앞 장 포함)은 먼저 브라우저 안에서 그림 속 글자를 읽음(#95)
+    const weak = [];
+    for (const i of new Set([...list, list[0] - 1])) if (i >= 1 && !ocrTxt.has(i)) { const p = await pdf.getPage(i); if (meat((await pageText(p)) + (notePdf ? await pdfNotes(p) : "")) < MIN_MEAT) weak.push(i); }
+    if (weak.length) { try { await ocrPages(weak, (x, y) => ($("ais").textContent = aiPhase = tr("aiOcr", { a: x, b: y }))); } catch {} aiPhase = ""; } // 실패하면 그 장들은 비워 둠
+    if (d !== pdf) return ["fail"];
+  }
   for (let k = 0; k < list.length; k += 60) {
     const part = list.slice(k, k + 60), per = Math.min(2000, Math.floor(15000 / part.length)), slides = []; // 글자+노트 합계 30000자 안으로
     try {
@@ -474,7 +502,7 @@ async function aiGo(list) {
   const btn = $("ai"), st = $("ais"), t0 = Date.now();
   for (const b of $("nd").querySelectorAll("#ndl button, #aire")) b.disabled = true;
   btn.disabled = true; btn.classList.add("busy"); btn.setAttribute("aria-busy", "true"); btn.textContent = tr("aiRun");
-  const tick = () => (st.textContent = tr("aiWait") + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
+  const tick = () => (st.textContent = (aiPhase || tr("aiWait")) + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
   tick(); const iv = setInterval(tick, 1000); // 기다리는 동안 몇 초째인지 보여 멈춘 게 아님을 알림
   const [s, a, miss = [], blank = 0] = await runAi(list);
   if (s === "done") aiMiss = [...aiMiss.filter((i) => !list.includes(i)), ...miss].sort((x, y) => x - y);
