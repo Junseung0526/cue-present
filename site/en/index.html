@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cue — Your phone is the presentation remote</title>
-<meta name="description" content="Open your PDF in the browser, scan one QR code, and your phone becomes the remote, with speaker notes, next-slide preview and a timer. Your file is never uploaded.">
+<meta name="description" content="Open a PDF, a PPTX or web slides in your browser, scan one QR code, and your phone becomes the remote, with speaker notes, next-slide preview, a timer and AI scripts. Your file is never uploaded.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
@@ -37,7 +37,7 @@
   --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
   --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
   --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
-  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
   --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px; --sp-9:104px;
@@ -99,8 +99,12 @@ h1{font-size:var(--fs-2xl);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);
 .btn.ghost:hover{filter:none;border-color:var(--fg-3)}
 pre{font:var(--fs-xs)/1.6 var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);overflow-x:auto;margin:var(--sp-2) 0 0}
 code{font-family:var(--mono);font-size:.9em}
-ol.plain{padding-left:1.2em;margin:var(--sp-5) 0 0;color:var(--fg-2);font-size:var(--fs-sm)}
-ol.plain li+li{margin-top:var(--sp-3)}
+.plain{padding-left:1.2em;margin:var(--sp-5) 0 0;color:var(--fg-2);font-size:var(--fs-sm)}
+.plain li+li{margin-top:var(--sp-3)}
+.codeblk{position:relative}
+.codeblk pre{padding-right:72px}
+.codeblk .copy{position:absolute;top:var(--sp-2);right:var(--sp-2);font:600 var(--fs-xs)/1 var(--font);padding:7px 10px;min-height:32px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--bg);color:var(--fg);cursor:pointer}
+.codeblk .copy:hover{border-color:var(--fg-3)}
 .shot .ph{position:absolute;inset:0;display:grid;place-items:center;font:var(--fs-xs)/1.4 var(--mono);color:var(--fg-3);padding:var(--sp-4);text-align:center}
 .shot img+.ph{z-index:-1}
 .shot{isolation:isolate}
@@ -118,8 +122,9 @@ figcaption,.figcap{font-size:var(--fs-xs);color:var(--fg-3);margin-top:var(--sp-
 
 /* 본문 섹션: 왼쪽 제목, 오른쪽 내용 */
 section.doc{display:grid;grid-template-columns:220px 1fr;gap:var(--sp-6);padding:var(--sp-8) 0;border-top:1px solid var(--line)}
-section.doc>h2{font-size:var(--fs-lg);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);margin:0;position:sticky;top:80px;align-self:start}
+section.doc>h2{font-size:var(--fs-lg);font-weight:800;line-height:var(--lh-h2);letter-spacing:var(--ls-h2);margin:0;position:sticky;top:80px;align-self:start}
 section.doc>h2 small{display:block;font-size:var(--fs-sm);font-weight:400;color:var(--fg-3);margin-top:var(--sp-1)}
+.body,ol.steps>li>div{min-width:0} /* 긴 코드 줄이 칸을 넓히지 않게 */
 .body>p:first-child{margin-top:0}
 .body p{max-width:38em}
 h3{font-size:var(--fs-md);margin:0 0 var(--sp-1)}
@@ -199,7 +204,7 @@ footer a:hover{color:var(--fg)}
   <div class="wrap">
     <a class="brand" href="./"><img decoding="async" src="../assets/logo.svg" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="Page sections">
-      <a href="#story">How it works</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#use">Use cases</a><a href="#how">Setup</a><a href="#env">Requirements</a><a href="#faq">FAQ</a>
+      <a href="#new">What’s new</a><a href="#story">How it works</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#use">Use cases</a><a href="#how">Setup</a><a href="#env">Requirements</a><a href="#faq">FAQ</a>
     </nav>
     <a class="lang" href="../" hreflang="ko" lang="ko">KO</a>
     <a class="btn sm" href="https://cue.cue-present.workers.dev/?lang=en">Start</a>
@@ -216,7 +221,7 @@ footer a:hover{color:var(--fg)}
           <article class="sl" data-note="This page is the presentation. Tap Next, scroll, or use the arrow keys.">
             <p class="sl-k"><span>Cue · The remote you don’t install</span><span>01 / 07</span></p>
             <h1 id="h-hero"><mark class="hl">Tap your phone</mark>, the slide moves.</h1>
-            <p class="sl-p">Open a PDF in your browser, scan one QR code, and your phone is the remote. Free, no sign-up.</p>
+            <p class="sl-p">Open a PDF or PPTX in your browser, scan one QR code, and your phone is the remote. Free, no sign-up.</p>
             <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/?lang=en">Start presenting</a></div>
           </article>
           <article class="sl" data-note="Ask the room for a show of hands here. Most people raise one.">
@@ -279,9 +284,24 @@ footer a:hover{color:var(--fg)}
       <div><dt>Nothing to install</dt><dd>A browser on the PC, a camera on the phone. No admin rights needed.</dd></div>
       <div><dt>Files stay local</dt><dd>PDFs and PPTX files are never uploaded. The server relays slide numbers and small previews only.</dd></div>
       <div><dt>Notes on your phone</dt><dd>Pick the .pptx too, or use a notes-page PDF, and your notes appear on the phone.</dd></div>
-      <div><dt>Keeps going offline</dt><dd>If Wi-Fi drops, keep going with the arrow keys. Cue resyncs when it reconnects.</dd></div>
+      <div><dt>Keeps going offline</dt><dd>If the Wi-Fi drops, it reconnects on its own and syncs the slide. A page refresh picks up where you were.</dd></div>
     </dl>
   </div>
+
+  <section class="news" id="new" aria-labelledby="h-new">
+    <div class="wrap">
+      <p class="news-k">What’s new</p>
+      <h2 id="h-new" class="news-h">No PDF needed.<br>No notes needed.</h2>
+      <ol class="news-list">
+        <li class="rv"><p><a href="#formats">Upload <mark class="hl sv">just a PPTX</mark> and present.</a></p><span>Slides are drawn inside the browser. If there are many charts or SmartArt graphics, save a PDF and pick it too.</span></li>
+        <li class="rv"><p><a href="#web">Web slides open <mark class="hl sv">from a link</mark> alone.</a></p><span>reveal.js, Marp and Slidev are recognized automatically. Any other HTML needs one script line.</span></li>
+        <li class="rv"><p><a href="#ai">Edit AI scripts slide by slide and the phone updates <mark class="hl sv">instantly</mark>.</a></p><span>Rewrite a single slide, copy the script or save it as a text file. Scripts stay in this browser only.</span></li>
+        <li class="rv"><p><a href="#ai">Text inside images is read <mark class="hl sv">inside this browser</mark>.</a></p><span>Even a PDF whose text is only in images can get a script. The images are never sent anywhere.</span></li>
+        <li class="rv"><p><a href="#offline">If the connection drops <mark class="hl sv">it reconnects</mark> on its own.</a></p><span>A refresh picks up where you were, and if you don’t want to wait, tap "Reconnect now" on the phone.</span></li>
+        <li class="rv"><p><a href="#features">The air pointer follows your hand <mark class="hl sv">faster</mark>.</a></p><span>Ending a rehearsal keeps the phone connected, so you can go again right away.</span></li>
+      </ol>
+    </div>
+  </section>
 
   <section class="collage" aria-labelledby="h-collage">
     <div class="wrap">
@@ -409,7 +429,7 @@ footer a:hover{color:var(--fg)}
             <tr><th scope="row">Laser pointer</th><td data-l="Phone remote (Cue)"><i class="mk" aria-hidden="true">✓</i>From your phone: dot, spotlight, trail</td><td data-l="Wireless presenter"><i class="mk" aria-hidden="true">✓</i>Most have one</td></tr>
             <tr><th scope="row">Press without looking</th><td data-l="Phone remote (Cue)"><i class="mk" aria-hidden="true">–</i>You need to look at the screen</td><td data-l="Wireless presenter"><i class="mk" aria-hidden="true">✓</i>Yes, by feel</td></tr>
             <tr><th scope="row">Internet</th><td data-l="Phone remote (Cue)"><i class="mk" aria-hidden="true">–</i>Needed on both PC and phone</td><td data-l="Wireless presenter"><i class="mk" aria-hidden="true">✓</i>Not needed</td></tr>
-            <tr><th scope="row">File type</th><td data-l="Phone remote (Cue)"><i class="mk" aria-hidden="true">–</i>PDF</td><td data-l="Wireless presenter"><i class="mk" aria-hidden="true">✓</i>Any app, as is</td></tr>
+            <tr><th scope="row">File type</th><td data-l="Phone remote (Cue)"><i class="mk" aria-hidden="true">–</i>PDF, PPTX, web slides</td><td data-l="Wireless presenter"><i class="mk" aria-hidden="true">✓</i>Any app, as is</td></tr>
         </tbody>
       </table>
       <p class="cmp-after"><b>Already have a clicker you like? Use both.</b> Advance with the clicker and the phone keeps up. <a href="#clicker">Using a clicker with Cue</a></p>
@@ -456,7 +476,8 @@ footer a:hover{color:var(--fg)}
             <tr><td>Presentation file</td><td>Opened only in the PC’s browser. Never sent to the server.</td></tr>
             <tr><td>Notes and previews</td><td>Relayed to your phone, never stored.</td></tr>
             <tr><td>Access</td><td>An unguessable token per session that expires after 4 hours. One remote per session.</td></tr>
-            <tr><td>AI script</td><td>Only when you press the button and agree, slide text and notes go to the department AI server. Nothing is stored.</td></tr>
+            <tr><td>AI script</td><td>Slide text and notes go to the department AI server only when you press the button and agree. Nothing is stored. Reading text inside images happens only in this browser.</td></tr>
+            <tr><td>Web slides</td><td>Your browser loads the link and the page directly. Cue’s server never receives the link.</td></tr>
             <tr><td>Accounts</td><td>None.</td></tr>
             <tr><td>Access logs</td><td>The operator keeps none. Cloudflare’s standard logs follow Cloudflare’s own policy.</td></tr>
           </tbody>
@@ -507,8 +528,9 @@ footer a:hover{color:var(--fg)}
             <p>Chrome, Edge, Safari or Firefox. Nothing to install.</p>
           </div></li>
           <li><div>
-            <h3>Drop in your PDF</h3>
-            <p>First, save your deck as a PDF.<br>
+            <h3>Open your slides</h3>
+            <p>Drop a PDF or PPTX, or enter a web slides link. <a href="#formats">Supported formats</a></p>
+            <p>PDF is the most accurate.<br>
             PowerPoint: File → Export → Create PDF/XPS Document<br>
             Keynote: File → Export To → PDF<br>
             Google Slides: File → Download → PDF Document (.pdf)<br>
@@ -536,17 +558,39 @@ footer a:hover{color:var(--fg)}
         </ol>
       </div>
     </section>
-    <section class="doc" id="notes" aria-labelledby="h-notes">
-      <h2 id="h-notes">Notes on your phone<small>Pick one of three</small></h2>
-      <div class="body">
+    <section class="doc" id="formats" aria-labelledby="h-formats">
+      <h2 id="h-formats">Supported formats<small>What you can open</small></h2>
+      <div class="body table-scroll">
         <table>
-          <thead><tr><th scope="col">Option</th><th scope="col">How</th></tr></thead>
+          <thead><tr><th scope="col">Format</th><th scope="col">How it opens</th><th scope="col">Notes on the phone</th></tr></thead>
           <tbody>
-            <tr><td>Just the PPTX</td><td>Pick only the .pptx, no PDF needed: the browser draws the slides for presenting and your notes show on the phone. If it has charts, SmartArt, video or animations, saving a PDF and picking it too is more accurate.</td></tr>
-            <tr><td>Add the PPTX</td><td>Select the original .pptx along with the PDF. Notes are read inside the browser only. Hidden slides that change the count trigger a warning.</td></tr>
-            <tr><td>Notes-page PDF</td><td>In PowerPoint for Windows: File → Export → Create PDF/XPS Document → Options → Publish what: "Notes pages". (PowerPoint for Mac can’t export notes to PDF, so pick the .pptx instead.) The slide on top goes to the big screen, the notes below go to your phone.</td></tr>
+            <tr><td>PDF</td><td>Opens exactly as it looks. The most accurate.</td><td>The lower half of a notes-page PDF</td></tr>
+            <tr><td>PPTX alone</td><td>Pick just a .pptx and the slides are drawn inside the browser. If it has charts, SmartArt, video or animations, save a PDF and pick it too.</td><td>Speaker notes from the PPTX</td></tr>
+            <tr><td>PDF + PPTX (for notes)</td><td>Slides come from the PDF; only the notes come from the .pptx. You get a warning if hidden slides make the counts differ.</td><td>Speaker notes from the PPTX</td></tr>
+            <tr><td>Web slides link</td><td>Enter an https:// link and it opens inside Cue. reveal.js, Marp and Slidev are recognized automatically. <a href="#web">Web slides</a></td><td>reveal.js and Marp speaker notes</td></tr>
           </tbody>
         </table>
+        <figure class="shot r-pc" style="margin-top:var(--sp-5)"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-pptx-en.webp" alt="A talk drawn by the browser from a PPTX alone, with no PDF" loading="lazy"></figure>
+        <p class="note">Notes-page PDF: in PowerPoint for Windows, choose File → Export → Create PDF/XPS → Options → Publish what: "Notes pages". PowerPoint for Mac can’t make a PDF with notes, so pick the .pptx too. Every file is read only inside this PC’s browser.</p>
+      </div>
+    </section>
+    <section class="doc" id="web" aria-labelledby="h-web">
+      <h2 id="h-web">Web slides<small>Open by link</small></h2>
+      <div class="body">
+        <p>On the start screen, enter an https:// link under "Open web slides by link" and press Open. Scanning the QR works the same as with a PDF.</p>
+        <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-web-en.webp" alt="Cue start screen with the web slides link field and the one-line script" loading="lazy"></figure>
+        <ol class="steps" style="margin-top:var(--sp-5)">
+          <li><div>
+            <h3>reveal.js, Marp and Slidev just work</h3>
+            <p>Cue recognizes the deck and counts the slides. The deck needs to be hosted where its HTML can be read, such as GitHub Pages.</p>
+          </div></li>
+          <li><div>
+            <h3>Other HTML: one script line</h3>
+            <p>For slides you built yourself, add the line below to the HTML. It only runs when opened inside Cue, and moves slides as if the arrow keys were pressed. Slides are read from <code>&lt;section&gt;</code>, and notes from the <code>&lt;aside class="notes"&gt;</code>inside them.</p>
+            <div class="codeblk"><pre><code id="embed-code">&lt;script src="https://cue.cue-present.workers.dev/embed.js"&gt;&lt;/script&gt;</code></pre><button type="button" class="copy" data-copy="embed-code" data-ok="Copied" data-fail="Copy failed">Copy</button></div>
+          </div></li>
+        </ol>
+        <p class="note">Your browser loads the link and page directly; nothing passes through Cue’s server. Sites that block being shown inside another page won’t open.</p>
       </div>
     </section>
     <section class="doc" id="features" aria-labelledby="h-features">
@@ -562,7 +606,7 @@ footer a:hover{color:var(--fg)}
           <thead><tr><th scope="col">Features</th><th scope="col">How</th></tr></thead>
           <tbody>
             <tr><td>Laser pointer</td><td>Press and hold the slide preview on your phone and a marker shows on the PC screen. Choose Dot, Spotlight or Trail.</td></tr>
-            <tr><td>Air pointer</td><td>In the laser window, hold the button and move your phone to point. Wherever you aim on the first press becomes the screen center, and a short tap keeps it on. If it drifts, tap "Recalibrate". On iPhone, allow the motion sensor once.</td></tr>
+            <tr><td>Air pointer</td><td>Hold the button in the laser window and move the phone to point. Movement is sent more often, so it follows your hand right away. Where you point on the first press becomes the center of the screen, and a short tap keeps it on. If it drifts, tap "Recenter". On iPhone, allow motion sensors once.</td></tr>
             <tr><td>Slides</td><td>Tap a slide thumbnail to jump the PC straight to it.</td></tr>
             <tr><td>Notes view</td><td>Smaller or larger notes text, auto-scroll notes (adjustable speed), show notes only on press.</td></tr>
             <tr><td>Talk length</td><td>Enter the minutes to see the time left and your pace (fast, on track, slow), with alerts at 5 and 1 minute left. "Restart timer from 0" can be undone.</td></tr>
@@ -579,31 +623,41 @@ footer a:hover{color:var(--fg)}
       <div class="body">
         <p>AI drafts what to say for slides that have no notes. Slides that already have notes are left as they are.</p>
         <div class="pair">
-          <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-ai-en.webp" alt="Notes by slide window on the PC with scripts marked [AI draft]" loading="lazy"></figure>
+          <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-ai-en.webp" alt="Check notes window on the PC: an AI script field and a Rewrite button per slide" loading="lazy"></figure>
           <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="../assets/shots/ph-ai-en.webp" alt="Write script with AI window on the phone, with the notice and the Agree and write button" loading="lazy"></figure>
         </div>
         <ol class="steps" style="margin-top:var(--sp-5)">
           <li><div>
-            <h3>Press "Write script with AI"</h3>
-            <p>On the PC it’s in the "Check notes" window; on the phone it’s under More.</p>
+            <h3>Connect your phone first</h3>
+            <p>Scripts go into the phone notes, so you can write them after scanning the QR. The button is in the PC’s "Check notes" window and under More on the phone.</p>
           </div></li>
           <li><div>
             <h3>Read the notice and agree</h3>
             <p>Cue first shows what will be sent. Press "Agree and write"; it takes about a minute.</p>
           </div></li>
           <li><div>
-            <h3>It appears in your phone notes</h3>
-            <p>Each script goes into the notes marked "[AI draft]". Rework it in your own words.</p>
+            <h3>Edit per slide, and the phone updates</h3>
+            <p>Scripts go into the notes marked "[AI draft]". Edit any slide in the "Check notes" window and the phone notes change right away. For a slide you don’t like, press "Rewrite" on just that slide.</p>
           </div></li>
         </ol>
-        <p class="note">Slide text and notes go to the department AI server, which returns the script and stores nothing. Works for up to 120 slides. The button only appears on servers with AI scripts turned on.</p>
+        <table style="margin-top:var(--sp-5)">
+          <thead><tr><th scope="col">Good to know</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Saving</td><td>Scripts are saved only in this browser and come back when you reopen the same file. "Delete AI scripts" removes them.</td></tr>
+            <tr><td>Taking it with you</td><td>"Copy script" or "Save as text file" takes the whole script with you.</td></tr>
+            <tr><td>Text in images</td><td>For a PDF whose text is only in images, the text is read inside this browser (OCR). Progress is shown, and the images are never sent anywhere.</td></tr>
+            <tr><td>Empty slides</td><td>A slide with too little text to go on, like a one-word title, is left blank instead of made up.</td></tr>
+          </tbody>
+        </table>
+        <figure class="shot r-pc" style="margin-top:var(--sp-5)"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-ocr-en.webp" alt="Reading text progress on the PC while writing an AI script for an image-only PDF" loading="lazy"></figure>
+        <p class="note">Only slide text and notes go to the AI server, which returns the script and stores nothing. Works for up to 120 slides. The button only appears on servers with AI scripts turned on.</p>
       </div>
     </section>
     <section class="doc" id="rehearsal" aria-labelledby="h-rehearsal">
       <h2 id="h-rehearsal">Rehearsal<small>Practice alone</small></h2>
       <div class="body">
         <p>Press "Rehearse" on the PC and set a goal time per slide (optional). While you practice, the phone shows time spent on this slide against its goal and alerts you when you go over.</p>
-        <p>When you finish, the time summary per slide shows the difference from each goal and your last rehearsal, and you can download it as CSV. Records stay in this browser only.</p>
+        <p>When you finish, the time summary per slide shows the difference from each goal and your last rehearsal, and you can download it as CSV. Records stay in this browser only. Ending a rehearsal keeps the phone connected, so you can practice again or start the talk right away.</p>
         <figure class="shot r-pc" style="margin-top:var(--sp-4)"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-rehearsal-en.webp" alt="Rehearse window on the PC with a goal time (minutes) per slide" loading="lazy"></figure>
       </div>
     </section>
@@ -648,11 +702,19 @@ footer a:hover{color:var(--fg)}
       <h2 id="h-offline">If the connection drops<small>Your talk doesn’t stop</small></h2>
       <div class="body">
         <p>The bar at the top of the phone shows the connection state, in color and in words.</p>
-        <div class="states" role="list">
-          <div role="listitem"><b class="s-ok">Connected</b><span>Every tap changes the slide right away.</span></div>
-          <div role="listitem"><b class="s-warn">Reconnecting</b><span>Reconnects automatically. Taps made in the meantime are dropped.</span></div>
-          <div role="listitem"><b class="s-bad">Disconnected</b><span>Keep going with the arrow keys on the PC. When it reconnects, the phone jumps to the PC’s current slide.</span></div>
+        <div class="pair">
+          <div class="states" role="list" style="margin-top:0">
+            <div role="listitem"><b class="s-ok">Connected</b><span>Every tap changes the slide right away.</span></div>
+            <div role="listitem"><b class="s-warn">Reconnecting</b><span>Reconnects on its own. If you don’t want to wait, tap "Reconnect now". Taps in the meantime aren’t sent.</span></div>
+            <div role="listitem"><b class="s-bad">Disconnected</b><span>Keep going with the PC’s arrow keys. Once it reconnects, the phone syncs to the PC’s current slide.</span></div>
+          </div>
+          <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="../assets/shots/ph-reconnect-en.webp" alt="Reconnecting band and Reconnect now button at the top of the phone remote" loading="lazy"></figure>
         </div>
+        <ul class="plain">
+          <li>Refreshing the phone keeps the same connection and the elapsed time. On the PC, refresh and reopen the file in the same tab, and the connected phone carries on.</li>
+          <li>A connection expires after 4 hours. Both the phone and the PC tell you when it does; reconnect with "Show QR again" on the PC.</li>
+          <li>When expiry is near, the PC makes a new QR ahead of time and the phone asks you to scan it.</li>
+        </ul>
       </div>
     </section>
     <section class="doc" id="env" aria-labelledby="h-env">
@@ -685,12 +747,12 @@ footer a:hover{color:var(--fg)}
       <h2 id="h-faq">FAQ</h2>
       <div class="body">
         <details><summary>I already have a remote. Do I need this?</summary><p>Use both. Advance and point with the remote, and read notes, the next slide and the time left on your phone. On days you forget the remote, the phone does it all.</p></details>
-        <details><summary>Do animations and videos work?</summary><p>No. Exporting to PDF drops animations and video. To reveal things step by step, export each step as its own slide. If video matters, use the original app.</p></details>
+        <details><summary>Do animations and videos work?</summary><p>Not with PDF or PPTX. Animations and video drop out, so to reveal content step by step, export each step as its own slide. Web slides such as reveal.js keep the deck’s own transitions. If video matters, use the original app.</p></details>
         <details><summary>Does it work on school or office Wi-Fi?</summary><p>Usually, since it uses plain HTTPS like any website. If it’s blocked, switch the phone to mobile data and it still connects. The PC and phone don’t need to share a network.</p></details>
         <details><summary>What if someone else scans the QR code?</summary><p>The remote is bound to the first phone that connects, so nobody else can join with the same code. To switch phones, choose "Show QR again" on the PC, or "Hand off to another phone" under More on your phone.</p></details>
-        <details><summary>What about Keynote, Google Slides or other formats?</summary><p>Export to PDF and you’re set. Notes are read from PPTX files and notes-page PDFs only.</p></details>
-        <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser’s memory. The server sees the slide number, that slide’s note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: only when you press "Write script with AI" and agree, each slide’s text and notes are sent to the department AI server, which returns a script and stores nothing.</p></details>
-        <details><summary>What if my phone screen turns off?</summary><p>Supported browsers keep the screen awake while you present. If it does turn off, Cue reconnects and catches up with the PC.</p></details>
+        <details><summary>What about Keynote, Google Slides or other formats?</summary><p>Export to PDF. Notes are read from a PPTX, a notes-page PDF or web slides.</p></details>
+        <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser’s memory, and reading text inside images (OCR) happens in the browser too. The server only relays the slide number, that slide’s note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: when you press "Write script with AI" and agree, each slide’s text and notes go to the department AI server, which returns a script and stores nothing.</p></details>
+        <details><summary>What if my phone screen turns off?</summary><p>Supported browsers keep the screen on while you present. If it turns off and back on, or you refresh, it reconnects and syncs to the PC’s current slide.</p></details>
         <details><summary>Is it free?</summary><p>Yes, for now. The source is public, so you can also host it yourself.</p></details>
       </div>
     </section>
