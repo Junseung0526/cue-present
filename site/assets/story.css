@@ -385,9 +385,6 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
 .sl .btn{font-size:max(14px,1.35cqw);padding:.85em 1.4em;min-height:44px}
 .sl .link{color:#111}
 .monitor .stand,.deck-cap,.remote{display:none}
-.sl-cap{display:none}
-.deck-on .sl-cap{display:block;position:absolute;right:7cqw;top:9cqw;width:25cqw;margin:0;border:1px solid #d8d8d4;border-radius:.8cqw;overflow:hidden}
-.sl-cap img{display:block;width:100%;height:auto}
 
 .deck-on .deck{height:calc(7 * 80svh + 20svh);padding:0}
 .deck-on .deck-pin{position:sticky;top:56px;height:calc(100svh - 56px);display:flex;align-items:center;justify-content:center;padding:var(--sp-5) var(--sp-7)}
@@ -450,7 +447,6 @@ section.try{border-top:1px solid var(--line);padding:var(--sp-8) 0 var(--sp-6)}
   .deck-on .sl-k{font-size:10px}
   .deck-on .sl h1,.deck-on .sl h2{font-size:7.2cqw;max-width:none}
   .deck-on .sl .sl-p,.deck-on .sl .actions{display:none}
-  .deck-on .sl-cap{display:none}
   .deck-on .deck-cap{display:block;color:var(--fg-2);font-size:var(--fs-md);line-height:var(--lh-body);word-break:keep-all}
   .deck-cap .sl-p{margin:0 0 var(--sp-4);color:var(--fg-2);font-size:var(--fs-md);max-width:none}
   .deck-cap .actions{display:flex;flex-wrap:wrap;gap:var(--sp-3) var(--sp-5);align-items:center}

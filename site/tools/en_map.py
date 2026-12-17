@@ -383,7 +383,6 @@ M = {
 "언어": "Language",
 "첫 화면에서 English로 바꿉니다. 폰도 같은 언어로 열립니다.": "Switch to 한국어 on the start screen. The phone opens in the same language.",
 "리모컨은 처음 연결한 폰 하나에만 묶여서, 다른 사람이 같은 QR을 찍어도 연결되지 않습니다. 폰을 바꾸려면 발표 PC에서 \"QR 다시 보기\"를 누르거나, 폰 더보기의 \"다른 폰에 넘겨주기\"를 쓰세요.": "The remote is bound to the first phone that connects, so nobody else can join with the same code. To switch phones, choose \"Show QR again\" on the PC, or \"Hand off to another phone\" under More on your phone.",
-"실제 Cue 앱: 발표 PC 화면에 QR 코드가 뜬 모습": "The real Cue app: the QR code on the presenting PC screen",
 "발표 PC에 뜬 Cue 화면과 연결용 QR 코드, 6자리 연결 코드": "Cue on the presenting PC with the QR code and 6-digit connection code",
 "발표 PC 화면에 스포트라이트로 비춘 부분": "A spotlight on part of the slide on the presenting PC",
 "폰의 레이저 포인터 창: 점·스포트라이트·잔상, 현재 장 미리보기, 에어 포인터 버튼": "Laser pointer window on the phone: Dot, Spotlight, Trail, current slide preview and the air pointer button",
