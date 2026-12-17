@@ -23,13 +23,28 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 22 }
       - run: npm ci
-      - run: npx wrangler deploy
+      # 배포 안전장치(#104): 지금 버전 기억 → 새 버전 올리기(아직 트래픽 0) → 100% 배포 → 스모크 → 실패하면 기억한 버전으로 자동 롤백
+      # DO는 미리보기 URL이 없어 배포 전 스모크는 못 함. DO 클래스 추가·삭제·이름변경은 versions upload가 거부 → 운영.md "DO 클래스 바꿀 때"대로 수동 배포
+      - name: 새 버전 올리고 배포
+        id: up
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # 배포 뒤 스모크 테스트(#51): 첫 화면 200, 방 만들기가 방 ID와 토큰을 돌려주는지. 자동 롤백은 하지 않음
-      - name: 스모크 테스트
-        env: { URL: "https://cue.cue-present.workers.dev" }
         run: |
-          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "$URL/"
-          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -X POST "$URL/rooms" | grep -Eq '"room":"[0-9a-f]{16}".*"screen":"[0-9a-f]{32}".*"remote":"[0-9a-f]{32}"'
+          prev=$(npx wrangler deployments status --json | node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).versions[0].version_id)')
+          sha=$(git rev-parse --short HEAD)
+          id=$(npx wrangler versions upload --message "$sha" | tee /dev/stderr | grep -oE 'Worker Version ID: [0-9a-f-]{36}' | cut -d' ' -f4)
+          test -n "$id"
+          echo "prev=$prev" >> "$GITHUB_OUTPUT" # 올리기까지 성공했을 때만 롤백 대상으로 남김
+          npx wrangler versions deploy "$id@100%" --message "$sha" -y
+      - name: 스모크 테스트
+        run: node tools/smoke.mjs https://cue.cue-present.workers.dev smoke
+      - name: 스모크 실패 시 자동 롤백
+        if: failure() && steps.up.outputs.prev != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREV: ${{ steps.up.outputs.prev }}
+        run: |
+          npx wrangler rollback "$PREV" --message "스모크 실패 자동 롤백 (#104)" -y
+          node tools/smoke.mjs https://cue.cue-present.workers.dev smoke
