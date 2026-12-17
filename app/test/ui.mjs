@@ -192,7 +192,23 @@ try {
   await pc.ev("document.getElementById('qrbtn').click()");
   await sleep(300);
   assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
-  const p4 = await phone(url);
+  // #100 예전 QR 주소는 거부, 새 QR(1회용 h)은 PC가 허용해야 교체. 거부하면 기존 폰 유지
+  const old = await phone(url);
+  await old.waitFor("!document.getElementById('lk').hidden");
+  assert.ok((await old.ev(txt("lk"))).startsWith("이미 연결된 폰이 있어요"));
+  const newUrl = () => pc.ev("document.getElementById('copy').dataset.url");
+  await pc.waitFor("document.getElementById('copy').dataset.url.includes('&h=')");
+  const p5 = await phone(await newUrl());
+  await p5.waitFor(`${txt("lk")}.startsWith('PC에서 허용을 기다리는 중이에요')`);
+  await pc.waitFor("document.getElementById('ad').open");
+  assert.equal(await pc.ev(txt("adt")), "새 폰이 연결하려 해요");
+  await pc.ev("document.getElementById('adn').click()");
+  await p5.waitFor(`${txt("lk")}.startsWith('PC에서 연결을 허용하지 않았어요')`);
+  assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
+  const p4 = await phone(await newUrl()); // 쓴 h는 바로 새 h로 바뀌어 QR이 다시 그려짐
+  await p4.waitFor(`${txt("lk")}.startsWith('PC에서 허용을 기다리는 중이에요')`);
+  await pc.waitFor("document.getElementById('ad').open");
+  await pc.ev("document.getElementById('ady').click()");
   await p3.waitFor("!document.getElementById('lk').hidden");
   assert.equal(await p3.ev(txt("lk")), "발표자가 새 폰으로 바꿨어요");
   await pc.waitFor("document.getElementById('qr').style.display === 'none' && document.getElementById('toast').textContent.includes('새 폰 연결됨')");
@@ -599,6 +615,8 @@ try {
   await hs.waitFor("!document.getElementById('cf').hidden && document.getElementById('L').offsetParent === null");
   await hs.ev(`document.getElementById('ci').value = '${await pc4.ev("document.getElementById('code').textContent.replace(' ', '')")}'; document.getElementById('cf').requestSubmit()`);
   await hs.waitFor("location.hash.startsWith('#room=') && document.getElementById('cf').hidden");
+  await pc4.waitFor("document.getElementById('ad').open"); // #100 코드로 와도 넘겨받기 창에선 PC 허용을 거침
+  await pc4.ev("document.getElementById('ady').click()");
   await hs.waitFor("document.getElementById('end').textContent.includes('단계 1/2')");
   await hs.ev("document.getElementById('next').click()");
   await hs.waitFor("document.getElementById('end').textContent === '단계 2/2'");
