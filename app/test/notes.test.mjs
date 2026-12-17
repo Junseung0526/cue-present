@@ -1,0 +1,27 @@
+// PPTX 슬라이드 글자 추출 단위 테스트(#95). 브라우저 없이 문자열만
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { slideText } from "../web/notes.js";
+
+const sp = (body, ph = "") => `<p:sp><p:nvSpPr><p:cNvPr id="2" name="x"/><p:cNvSpPr/><p:nvPr>${ph}</p:nvPr></p:nvSpPr><p:txBody>${body}</p:txBody></p:sp>`;
+const p = (...runs) => `<a:p>${runs.map((r) => `<a:r><a:rPr lang="ko-KR"/><a:t>${r}</a:t></a:r>`).join("")}</a:p>`;
+
+test("글상자·도형 글자는 문단마다 줄, 한 문단의 여러 run은 이어 붙임", () => {
+  const x = `<p:sld><p:cSld><p:spTree>${sp(p("재활용률 ", "32%"))}${sp(p("혼합 배출") + "<a:p/>" + p("요일 혼동"))}</p:spTree></p:cSld></p:sld>`;
+  assert.equal(slideText(x), "재활용률 32%\n혼합 배출\n요일 혼동");
+});
+
+test("표 셀 글자도 읽음", () => {
+  const cell = (t) => `<a:tc><a:txBody><a:bodyPr/>${p(t)}</a:txBody></a:tc>`;
+  const x = `<p:graphicFrame><a:graphic><a:graphicData><a:tbl><a:tr>${cell("구분")}${cell("값")}</a:tr><a:tr>${cell("A단지")}${cell("50%")}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+  assert.equal(slideText(x), "구분\n값\nA단지\n50%");
+});
+
+test("쪽 번호·날짜·바닥글 자리는 빼고, 엔티티는 풀어 줌", () => {
+  const x = sp(p("Q&amp;A &lt;끝&gt; &#xAC00;&#44032;")) + sp(p("12"), '<p:ph type="sldNum" sz="quarter" idx="12"/>') + sp(p("2026-12-17"), '<p:ph type="dt"/>') + sp(p("제목"), '<p:ph type="title"/>');
+  assert.equal(slideText(x), "Q&A <끝> 가가\n제목");
+});
+
+test("글자가 없으면 빈 문자열", () => {
+  assert.equal(slideText(`<p:sld><p:cSld><p:spTree/></p:cSld></p:sld>`), "");
+});

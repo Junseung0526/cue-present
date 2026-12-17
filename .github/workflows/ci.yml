@@ -25,7 +25,7 @@ jobs:
           npx wrangler dev --env test --port 8787 --inspector-port 9331 --persist-to .wrangler/state-test > wrangler.log 2>&1 &
           npx wrangler dev --port 8788 --inspector-port 9332 > wrangler-prod.log 2>&1 &
           for p in 8787 8788; do for i in $(seq 30); do curl -sf http://127.0.0.1:$p/ >/dev/null && break; sleep 1; done; done
-          UNTIL_MS=5000 BASE=http://127.0.0.1:8787 node --test test/relay.test.mjs test/script.test.mjs
+          UNTIL_MS=5000 BASE=http://127.0.0.1:8787 node --test test/relay.test.mjs test/script.test.mjs test/notes.test.mjs
           RATE_LIMIT_TEST=1 BASE=http://127.0.0.1:8788 node --test --test-name-pattern='^11\.' test/relay.test.mjs
           # 화면 테스트: ubuntu 러너에 google-chrome 기본 설치
           google-chrome --version
