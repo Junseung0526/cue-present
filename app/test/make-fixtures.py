@@ -64,5 +64,7 @@ def simple_pdf(name, pages, w=800, h=450):
     open(f"{out}/{name}", "wb").write(b)
 
 pdf(); pptx()
-simple_pdf("many.pdf", [(f"Page {i}", None) for i in range(1, 121)]) # #33 120장 썸네일 스크롤
+simple_pdf("many.pdf", [(f"Long deck sample page {i}", None) for i in range(1, 121)]) # #33 120장 썸네일 스크롤. AI 대본 근거가 되게 10자 이상(#95), 접두가 겹쳐 묶이는 건 예전 "Page {i}"와 같음
 simple_pdf("steps.pdf", [("Intro", "https://example.com/video"), ("Step", None), ("Step A", None)]) # #37 링크 1개, 2·3장은 같은 단계
+simple_pdf("ai3.pdf", [("Why recycling matters", None), ("Sorting rules at home", None), ("Next steps for our team", None)]) # AI 대본: 장마다 글자 10자 이상(#95)
+simple_pdf("blank.pdf", [("Recycling plan overview", None), ("", None)]) # #95 2장은 글자 없음: AI에 보내지 않고 비워 둠
