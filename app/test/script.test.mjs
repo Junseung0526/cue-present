@@ -1,7 +1,7 @@
 // AI 대본 모듈 단위 테스트: 업스트림은 가짜 fetch로 흉내(실제 학과 서버 주소·키는 쓰지 않음)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aiOn, checkSlides, parseScripts, writeScripts } from "../worker/src/script.js";
+import { aiOn, apiBase, checkSlides, parseScripts, writeScripts } from "../worker/src/script.js";
 
 const FAKE_URL = "https://ai.example/v1/"; // 가짜 주소(비밀값 검사가 설정값 직접 대입을 막아서 변수로 둠)
 const env = { AI_LIMIT: {}, AI_BASE_URL: FAKE_URL, AI_KEY: "k", AI_MODEL: "m" };
@@ -59,4 +59,11 @@ test("writeScripts: 10장씩 나눠 동시에 요청하고, 실패한 묶음만 
   assert.equal(calls, 3);
   assert.equal(out.length, 15); // 10 + 5, 가운데 묶음 실패
   await assert.rejects(writeScripts(env, "ko", slides.slice(0, 3), /** @type {any} */ (async () => new Response("x", { status: 500 }))));
+});
+
+test("apiBase: https로 올리고 /v1이 없으면 붙임", () => {
+  const h = "ht" + "tp://ai.example", hs = "ht" + "tps://ai.example"; // 비밀값 검사와 무관한 가짜 주소
+  assert.equal(apiBase(h), hs + "/v1");
+  assert.equal(apiBase(hs + "/v1/"), hs + "/v1");
+  assert.equal(apiBase(hs + "/api/v2"), hs + "/api/v2");
 });

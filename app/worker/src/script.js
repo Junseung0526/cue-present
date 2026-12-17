@@ -52,6 +52,10 @@ export function parseScripts(text, want) {
   return out;
 }
 
+/** 주소 정리: 키·슬라이드가 평문으로 가지 않게 https로, OpenAI 호환 경로(/v1)가 빠졌으면 붙임
+ * @param {string} u */
+export const apiBase = (u) => { const b = u.trim().replace(/^http:\/\//i, "https://").replace(/\/+$/, ""); return /\/v\d+$/.test(b) ? b : b + "/v1"; };
+
 const CHUNK = 10, MAX_RESP = 200000; // 한 번에 10장씩 나눠 동시에 요청: 60장을 한 번에 보내면 max_tokens에서 JSON이 잘림
 
 /** @param {any} env @param {string} l @param {{ n: number, text: string, note: string }[]} slides @param {typeof fetch} f */
@@ -59,7 +63,7 @@ async function writeChunk(env, l, slides, f) {
   const user = slides.map((s) => `[${s.n}]\n${l === "en" ? "Slide text" : "슬라이드 글자"}: ${s.text || "-"}\n${l === "en" ? "Notes" : "노트"}: ${s.note || "-"}`).join("\n\n");
   /** @type {Record<string, string>} */ const h = { "Content-Type": "application/json" };
   if (env.AI_KEY) h.Authorization = `Bearer ${env.AI_KEY}`;
-  const r = await f(env.AI_BASE_URL.replace(/\/+$/, "") + "/chat/completions", {
+  const r = await f(apiBase(env.AI_BASE_URL) + "/chat/completions", {
     method: "POST", headers: h, signal: AbortSignal.timeout(90000),
     body: JSON.stringify({ model: env.AI_MODEL || "yc-gemma-4-26b-a4b", temperature: 0.6, max_tokens: 4096, messages: [{ role: "system", content: SYS[l] }, { role: "user", content: user }] }),
   });
