@@ -1,6 +1,8 @@
 // PC↔폰 UI 흐름 (크롬 헤드리스 CDP). wrangler dev 필요: BASE=http://127.0.0.1:8799 node test/ui.mjs
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { deflateSync } from "node:zlib";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import assert from "node:assert/strict";
@@ -75,9 +77,9 @@ try {
   const { root } = await pc.send("DOM.getDocument");
   const { nodeId } = await pc.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#file" });
   // #24 PDF 아닌 파일: 화면 가운데 오류 문구
-  await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "pdf-render.png")] });
+  await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "make-fixtures.py")] });
   await pc.waitFor("document.getElementById('msg').style.display === 'block'");
-  assert.equal(await pc.ev(txt("msg")), "PDF나 PPTX만 열 수 있어요. 다른 형식은 파일 → 내보내기 → PDF로 저장해서 골라 주세요");
+  assert.equal(await pc.ev(txt("msg")), "PDF, PPTX, 이미지(PNG·JPG·WebP)만 열 수 있어요. KEY·ODP·HWP 같은 다른 형식은 PDF로 내보내서 올려 주세요");
   assert.ok(await pc.ev("document.body.innerText.includes('파일 → 내보내기 → PDF') && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/#how')")); // #38
   // #21 PDF를 열면 QR이 바로 뜸(방 만들기 버튼 없음), 300px 이상, 툴바는 폰이 붙기 전 숨지 않음
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "fixtures/notes-page.pdf")] });
@@ -242,7 +244,7 @@ try {
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 3'");
   await pc2.ev("document.getElementById('nc').click()");
   await pc2.waitFor("!document.getElementById('ndw').hidden");
-  assert.ok((await pc2.ev(txt("ndw"))).includes("PPTX는 2장, PDF는 3장"));
+  assert.ok((await pc2.ev(txt("ndw"))).includes("노트는 2장, 발표는 3장"));
   assert.equal(await pc2.ev("document.querySelectorAll('#ndl li').length"), 3);
   await pc2.shot("feat1-pc-notes-warn.png");
   // AI 대본: 테스트 서버는 설정이 없어 버튼이 숨음. POST /script를 흉내 내 노트 없는 3장만 AI 대본으로 채우는지 확인
@@ -517,6 +519,31 @@ try {
   await hx.waitFor("document.querySelectorAll('#grid img').length === 6", 30000);
   await pc5.shot("pptx96-pc.png"); await hx.shot("pptx96-phone.png");
   assert.equal(await pc5.ev("document.getElementById('toast').textContent.includes('PDF로 저장하면 더 정확해요')"), false, "차트 등이 없는 PPTX는 안내 없음");
+
+  // #96 이미지 묶음: 이름 순(자연 정렬)으로 한 장씩, 대본 TXT는 노트로
+  const png = (w, h) => { // 단색 PNG를 직접 만듦
+    const crc = (b) => { let c, r = ~0; for (const x of b) { c = (r ^ x) & 255; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; r = (r >>> 8) ^ c; } return ~r >>> 0; };
+    const ck = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(4), e = Buffer.alloc(4); o.writeUInt32BE(d.length); e.writeUInt32BE(crc(b)); return Buffer.concat([o, b, e]); };
+    const ih = Buffer.alloc(13); ih.writeUInt32BE(w); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
+    const raw = Buffer.alloc((w * 3 + 1) * h, 0x80); for (let y = 0; y < h; y++) raw[y * (w * 3 + 1)] = 0;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ck("IHDR", ih), ck("IDAT", deflateSync(raw)), ck("IEND", Buffer.alloc(0))]);
+  };
+  const td = mkdtempSync(join(tmpdir(), "cue-img-"));
+  writeFileSync(join(td, "s10.png"), png(100, 100)); writeFileSync(join(td, "s2.png"), png(200, 100)); writeFileSync(join(td, "s1.png"), png(300, 100));
+  writeFileSync(join(td, "script.txt"), "하나\n---\n둘\n---\n셋");
+  const pc6Url = await tab(BASE + "/index.html"), pc6 = { ...(await conn(pc6Url)), wsUrl: pc6Url };
+  await pc6.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await pc6.send("Page.enable"); await pc6.send("DOM.enable");
+  await pc6.waitFor("!!document.getElementById('file').onchange");
+  await pc6.send("DOM.setFileInputFiles", { nodeId: (await pc6.send("DOM.querySelector", { nodeId: (await pc6.send("DOM.getDocument")).root.nodeId, selector: "#file" })).nodeId, files: ["s10.png", "s2.png", "s1.png", "script.txt"].map((x) => join(td, x)) });
+  await pc6.waitFor("document.getElementById('info').textContent.trim() === '1 / 3' && document.getElementById('qr').style.display === 'block'", 30000);
+  const ratio = () => pc6.ev("(() => { const c = document.getElementById('c'); return Math.round(c.width / c.height); })()");
+  assert.equal(await ratio(), 3, "s1(300x100)가 첫 장");
+  await pc6.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))");
+  await pc6.waitFor("document.getElementById('info').textContent.trim() === '2 / 3'");
+  assert.equal(await ratio(), 2, "s2(200x100)가 둘째 장(s10보다 먼저)");
+  assert.equal(await pc6.ev("document.getElementById('npm').checked"), false);
+  await closeTab(pc6);
 
   // #33 120장 덱: 목록을 끝까지 내려도 요청 묶음은 15개 이하이고 마지막 칸 썸네일까지 도착
   const pc4Url = await tab(BASE + "/index.html"), pc4 = { ...(await conn(pc4Url)), wsUrl: pc4Url };
