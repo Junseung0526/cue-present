@@ -148,7 +148,7 @@ try {
   const t0 = Date.now(); await closeTab(ph);
   await pc.waitFor("document.getElementById('peers').textContent === '폰 연결 안 됨'", 4000);
   assert.ok(Date.now() - t0 < 4000);
-  assert.ok(await pc.ev("document.getElementById('toast').textContent.includes('리모컨 끊김 - 방향키로 넘기세요')"));
+  assert.ok(await pc.ev("document.getElementById('toast').textContent.includes('리모컨이 끊겼어요. 방향키로 넘기세요')"));
   const ph2 = await withKey();
   await pc.waitFor("document.getElementById('peers').textContent === '폰 연결됨'");
   await ph2.waitFor("document.getElementById('cs').textContent === '연결됨'");
@@ -157,7 +157,7 @@ try {
   const p3 = await withKey();
   await p3.waitFor("document.getElementById('cs').textContent === '연결됨'");
   await ph2.waitFor("!document.getElementById('lk').hidden");
-  assert.equal(await ph2.ev(txt("lk")), "이 폰이 다른 탭에서 다시 연결됨");
+  assert.equal(await ph2.ev(txt("lk")), "이 폰이 다른 탭에서 다시 연결됐어요");
   assert.ok(await pc.ev("document.getElementById('peers').textContent === '폰 연결됨'")); // 대체는 끊김으로 보이지 않음
   // #45 QR 다시 보기를 열어도 지금 폰은 유지, 닫으면 아무 일 없음
   await pc.ev("document.getElementById('qrbtn').click()");
@@ -176,7 +176,7 @@ try {
   assert.equal(await p3.ev("document.getElementById('lk').hidden"), true);
   const p4 = await phone(url);
   await p3.waitFor("!document.getElementById('lk').hidden");
-  assert.equal(await p3.ev(txt("lk")), "발표자가 새 폰으로 바꿨습니다");
+  assert.equal(await p3.ev(txt("lk")), "발표자가 새 폰으로 바꿨어요");
   await pc.waitFor("document.getElementById('qr').style.display === 'none' && document.getElementById('toast').textContent.includes('새 폰 연결됨')");
   // #23 PC 사라짐: 새 폰이 붙은 뒤 PC가 떠나면 잠김, 눌러도 메시지 안 나감
   await p4.waitFor("document.getElementById('cs').textContent === '연결됨'");

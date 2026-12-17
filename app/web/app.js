@@ -27,7 +27,7 @@ async function open(src, notes) {
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
   await show(1); calcGroups();
-  if (pptx && pptx.length !== pdf.numPages) toast(tr("mismatch", { a: pptx.length, b: pdf.numPages }), false, 9000);
+  if (pptx && pptx.length !== pdf.numPages) toast(tr("mismatch", { a: pptx.length, b: pdf.numPages }), false, 9000); $("toast").className = "warn";
   await makeRoom(); // PDF를 열면 방과 QR을 바로 만든다
 }
 // 단계 묶음(#37): 백그라운드로 한 번 계산. 끝나면 현재 장 다시 그려 다음 묶음 썸네일을 반영
@@ -355,7 +355,7 @@ $("csv").onclick = () => {
 $("nc").onclick = async () => {
   const n = pdf.numPages, w = $("ndw"), l = $("ndl");
   l.replaceChildren(); w.hidden = true; $("nds").textContent = tr("reading"); if (!$("nd").open) $("nd").showModal();
-  $("aiw").hidden = true; $("ai").dataset.i18n = "aiBtn"; $("ai").textContent = tr("aiBtn");
+  $("aiw").hidden = true; $("ai").dataset.i18n = "aiBtn"; $("ai").textContent = tr("aiBtn"); aiPri(false);
   let notes = pptx || (notePdf ? [] : null);
   if (notePdf && !pptx) for (let i = 1; i <= n; i++) notes.push(await pdfNotes(await pdf.getPage(i)));
   if (pptx && pptx.length !== n) { w.textContent = tr("mismatchLong", { a: pptx.length, b: n }); w.hidden = false; }
@@ -367,6 +367,8 @@ $("nc").onclick = async () => {
 // AI 발표 대본: 서버에 설정이 있을 때만 버튼을 보임. PC는 처음 누르면 전송 안내를 보이고, 다시 누르면(동의) 보냄.
 // 폰에서 {t:"ai"}가 오면(동의는 폰에서 받음) 바로 만들고, 진행 상태를 {t:"ais"}로 폰에 알림(#73)
 let aiRunning = false;
+// 동의 단계에선 "동의하고 만들기"가 주 버튼, 그 밖엔 "닫기"가 주 버튼
+const aiPri = (/** @type {boolean} */ on) => { $("ai").classList.toggle("primary", on); $("nd").querySelector("[data-close]")?.classList.toggle("primary", !on); };
 fetch("/script").then((r) => ($("ai").hidden = r.status !== 204)).catch(() => {}); // 버튼이 보이는지가 곧 "서버에 AI 설정 있음"
 const aiTell = (/** @type {AiStatus["s"]} */ s, /** @type {number | undefined} */ a = undefined) => ws?.readyState === 1 && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "ais", s, a })));
 /** 장 글자를 뽑아 /script로 보내고 노트 없는 장을 AI 대본으로 채움 @returns {Promise<[AiStatus["s"], number?]>} */
@@ -406,7 +408,7 @@ async function aiGo() {
   const tick = () => (st.textContent = tr("aiWait") + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
   tick(); const iv = setInterval(tick, 1000); // 기다리는 동안 몇 초째인지 보여 멈춘 게 아님을 알림
   const [s, a] = await runAi();
-  clearInterval(iv); aiRunning = false; aiTell(s, a);
+  aiPri(false); clearInterval(iv); aiRunning = false; aiTell(s, a);
   btn.disabled = false; btn.classList.remove("busy"); btn.removeAttribute("aria-busy");
   if (s === "done" && $("nd").open) await $("nc").onclick(); // 목록 새로 고침(발표 중 폰에서 부른 거면 창을 띄우지 않음)
   btn.textContent = tr(btn.dataset.i18n || "aiGo");
@@ -415,7 +417,7 @@ async function aiGo() {
 }
 $("ai").onclick = () => {
   const w = $("aiw");
-  if (w.hidden) { w.hidden = false; $("ais").textContent = ""; $("ai").dataset.i18n = "aiGo"; $("ai").textContent = tr("aiGo"); return; }
+  if (w.hidden) { w.hidden = false; $("ais").textContent = ""; $("ai").dataset.i18n = "aiGo"; $("ai").textContent = tr("aiGo"); aiPri(true); return; }
   aiGo();
 };
 // 언어 전환(첫 화면 버튼): 정적 글자는 i18n.js가 바꾸고, JS가 쓰는 글자만 여기서 다시 쓴다

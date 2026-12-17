@@ -7,13 +7,14 @@
   :root{
     --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
     --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
-    --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
+    --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd; --brand:#1a73e8; --brand-2:#1765cc; --on-brand:#ffffff;
     --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
     --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
     --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
     --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px; --sp-9:104px;
-    --r-sm:4px; --r-md:8px; --r-lg:12px;
+    --r-sm:6px; --r-md:10px; --r-lg:16px;
+    /* 폰(remote.html)과 같은 이름·값: 간격 4배수, 글자 13/15/17/20/28, 모서리 6/10/16, 주 버튼은 --brand 채움 */
   }
   @media (prefers-color-scheme:dark){:root{
     --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#3d3d3a;
@@ -22,13 +23,18 @@
     --ok:#4ade80; --warn:#facc15; --bad:#f87171;
   }}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:var(--fs-md)/1.6 var(--font);word-break:keep-all;overflow:hidden;-webkit-font-smoothing:antialiased}
   body.has-pdf{background:#000}
-  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
-  button{font:600 var(--fs-sm) var(--font);cursor:pointer;border-radius:var(--r-md);padding:10px 18px;border:1px solid var(--line-strong);background:var(--bg);color:var(--fg)}
-  button:disabled{opacity:.5;cursor:default}
-  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-  button.link{border:0;background:none;padding:var(--sp-1) 0;color:var(--fg-2);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;font-weight:600}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  a:focus-visible{border-radius:var(--r-sm)}
+  button{font:600 var(--fs-sm) var(--font);cursor:pointer;border-radius:var(--r-md);min-height:40px;padding:0 var(--sp-4);display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line-strong);background:var(--bg);color:var(--fg)}
+  button:hover{background:var(--surface)}
+  button.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+  button.primary:hover{background:var(--brand-2);border-color:var(--brand-2)}
+  button:disabled,button:disabled:hover{color:var(--fg-3);background:var(--surface);border-color:var(--line);cursor:default}
+  @media (prefers-reduced-motion:no-preference){button,.drop{transition:background-color .12s,border-color .12s}}
+  button.link,button.link:hover{border:0;background:none;min-height:0;padding:var(--sp-1) 0;color:var(--fg-2);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;font-weight:600}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .step{font:600 var(--fs-sm) var(--mono);color:var(--accent)}
 
@@ -39,9 +45,7 @@
   #info{font:var(--fs-sm) var(--mono);color:var(--fg-2)}
   body:not(.has-pdf) #full,body:not(.has-pdf) #bar label,body:not(.has-pdf) #peer,body:not(.has-pdf) #bar .pv{display:none}
   .qrw{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-  .qrw button{padding:4px 14px}
   .qrw[hidden]{display:none}
-  .qrw small{font-size:var(--fs-xs);line-height:1.2;color:var(--fg-3)}
   #peer{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2)}
   #peer .dot{background:var(--fg-3)}
   #peer.on .dot{background:var(--ok)}
@@ -58,27 +62,29 @@
   #file:focus-visible+.drop{outline:2px solid var(--accent);outline-offset:2px}
   .drop b{font-size:var(--fs-xl);letter-spacing:-.025em;line-height:1.3}
   .drop span{color:var(--fg-2);font-size:var(--fs-sm)}
-  .drop .btn{margin-top:var(--sp-3);padding:10px 18px;border-radius:var(--r-md);background:var(--accent);color:var(--accent-fg);font-weight:600;font-size:var(--fs-sm)}
+  .drop .btn{margin-top:var(--sp-3);display:inline-flex;align-items:center;min-height:40px;padding:0 var(--sp-4);border-radius:var(--r-md);background:var(--brand);color:var(--on-brand);font-weight:600;font-size:var(--fs-sm)}
+  .drop:hover .btn{background:var(--brand-2)}
   .lede{margin:0 0 var(--sp-1);color:var(--fg)}
   .steps{margin:0 0 var(--sp-4);color:var(--fg-2);font-size:var(--fs-sm)}
   .priv{color:var(--fg-3);font-size:var(--fs-sm);margin:var(--sp-4) 0 0}
   .priv a{color:var(--fg-2)}
-  #msg{margin:var(--sp-4) 0 0;font-size:var(--fs-md);font-weight:600;color:var(--bad);display:none}
+  #msg{margin:var(--sp-4) 0 0;font-size:var(--fs-sm);font-weight:600;color:var(--bad);display:none}
   #msg.load{color:var(--fg-2)}
 
   canvas{position:absolute;inset:0;margin:auto;max-width:100vw;max-height:100vh}
   body:not(.has-pdf) canvas{display:none}
   #black{position:fixed;inset:0;background:#000;display:none;z-index:2} /* 툴바(z-index 4) 아래 */
   #qr,#rerr{position:fixed;left:50%;top:calc(50% + 28px);transform:translate(-50%,-50%);z-index:3;width:376px;max-width:calc(100vw - 16px);max-height:calc(100vh - 72px);overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-5);display:none}
-  #qr h2,#rerr h2{margin:0 0 var(--sp-1);font-size:var(--fs-lg);font-weight:600}
-  #qr .row,#rerr .row{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-3)}
-  #qr p,#rerr p{margin:0 0 var(--sp-3);font-size:var(--fs-xs);color:var(--fg-3);line-height:1.5}
+  #qr .row,#rerr .row,dialog .row{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-top:var(--sp-4);flex-wrap:wrap} /* 대화상자 공통: 오른쪽 정렬, 보조 → 주 순서(폰도 같은 순서) */
+  #qr h2,#rerr h2,dialog h2{margin:0 0 var(--sp-2);font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.35}
+  #qr p,#rerr p{margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--fg-2);line-height:1.5}
+  #qr .row button.link,#rerr .row button.link,dialog .row button.link{padding:0 var(--sp-2);min-height:40px}
   #qr img{width:min(320px,max(120px,calc(100vh - 340px)));aspect-ratio:1;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto;background:#fff;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md)}
-  #qr .exp{margin:var(--sp-2) 0 0;text-align:center}
+  #qr .exp{margin:var(--sp-2) 0 0;text-align:center;font-size:var(--fs-xs);color:var(--fg-3)}
   #ai.busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:var(--sp-2);vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}} @media (prefers-reduced-motion:reduce){#ai.busy::before{animation:none}}
   #codew{margin-top:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3)} #codew[hidden]{display:none}
-  #qr #codew p{display:block;margin:0 0 var(--sp-2)}
+  #qr #codew p{display:block;margin:0 0 var(--sp-2);font-size:var(--fs-xs);color:var(--fg-3)}
   #codew dl{margin:0}
   #codew dt{font-size:var(--fs-xs);color:var(--fg-3)}
   #codew dd{margin:0 0 var(--sp-2);font-family:var(--mono);font-size:var(--fs-xs);color:var(--fg);overflow-wrap:break-word} #codew dd:last-child{margin:0}
@@ -95,39 +101,35 @@
   }
   .wait{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2);margin-bottom:var(--sp-2)}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
-  #toast{position:fixed;bottom:var(--sp-4);right:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);display:none;align-items:center;gap:var(--sp-2)}
-  #toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
-  #toast.off::before{background:var(--fg-3)}
-  #warn{position:fixed;bottom:var(--sp-4);right:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);display:none;align-items:center;gap:var(--sp-2)}
-  #warn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--bad)}
+  #toast,#warn{position:fixed;bottom:var(--sp-4);right:var(--sp-4);z-index:3;max-width:min(560px,calc(100vw - 32px));background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);display:none;align-items:center;gap:var(--sp-2)}
+  #toast::before,#warn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+  #toast.off::before{background:var(--fg-3)} #toast.warn::before{background:var(--warn)} #warn::before{background:var(--bad)}
   #warn[style*="block"]{display:flex!important}
-  #bar .pv{padding:10px 14px;min-height:44px}
+  #bar button{min-height:40px;padding:0 14px}
   /* #65: 툴바는 한 줄 유지. 좁으면 간격·글자를 줄이고 덜 중요한 것(로고 글자, 전체화면 버튼, 폰 연결 글자)을 숨김 */
   #bar,#bar button,#bar label,#peer{white-space:nowrap}
   @media (max-width:1000px){
     #bar{gap:6px;padding:0 var(--sp-2)}
-    #bar button,.qrw button{font-size:var(--fs-xs);padding:6px 8px}
-    #bar .pv{padding:6px 8px;min-height:36px}
+    #bar button{font-size:var(--fs-xs);padding:0 var(--sp-2);min-height:36px}
     #bar label,#peer{font-size:var(--fs-xs)}
     .brand{font-size:0}
     #full{display:none}
     #peers{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   }
-  dialog{width:min(92vw,560px);max-height:85vh;overflow:auto;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--bg);color:var(--fg);padding:var(--sp-5)}
-  dialog::backdrop{background:rgba(0,0,0,.5)}
-  dialog h2{margin:0 0 var(--sp-2);font-size:var(--fs-lg)}
+  dialog{width:min(92vw,560px);max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);color:var(--fg);padding:var(--sp-5)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  @media (prefers-reduced-motion:no-preference){dialog[open]{animation:in .14s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
   dialog p{margin:0 0 var(--sp-3);color:var(--fg-2);font-size:var(--fs-sm)}
   dialog p.bad{color:var(--bad);font-weight:600}
-  dialog .row{display:flex;gap:var(--sp-2);margin-top:var(--sp-4);flex-wrap:wrap}
-  dialog .row button{min-height:44px}
-  dialog table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
-  dialog th,dialog td{text-align:left;padding:var(--sp-1) var(--sp-2);border-bottom:1px solid var(--line)}
+  dialog table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);margin-bottom:var(--sp-3)}
+  dialog th,dialog td{text-align:left;padding:var(--sp-2);border-bottom:1px solid var(--line)}
+  dialog th{font-size:var(--fs-xs);font-weight:600;color:var(--fg-3)}
   dialog td.num,dialog th.num{text-align:right;font-family:var(--mono)}
   dialog td.over{color:var(--bad);font-weight:600}
   .gl{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-2)}
-  .gl input{width:5em;min-height:44px;font:var(--fs-md) var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r-md);padding:0 var(--sp-2)}
+  .gl input{width:5em;min-height:40px;font:var(--fs-md) var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r-md);padding:0 var(--sp-2)}
   .nl{margin:0 0 var(--sp-3);padding:0;list-style:none}
-  .nl li{padding:var(--sp-2) 0;border-bottom:1px solid var(--line);white-space:pre-wrap}
+  .nl li{padding:var(--sp-2) 0;border-bottom:1px solid var(--line);white-space:pre-wrap;font-size:var(--fs-sm)}
   .nl li.none{color:var(--fg-3)}
   #links a{position:fixed;display:block;cursor:pointer;border:2px solid transparent;border-radius:var(--r-sm)} /* PDF 링크(#37): 투명, canvas 위 */
   #links a:hover,#links a:focus-visible{border-color:var(--accent)}
@@ -182,22 +184,22 @@
   <div id="codew" hidden><p data-i18n="codeL">QR이 안 찍히면 폰 브라우저에서</p><dl><dt data-i18n="codeA">주소 열기</dt><dd id="codeu"></dd><dt data-i18n="codeC">코드 입력</dt><dd id="code"></dd></dl></div>
   <p class="exp" data-i18n="exp">4시간 뒤 자동 만료</p>
   <div class="wait"><span class="dot"></span><span data-i18n="wait">폰 기다리는 중</span></div>
-  <div class="row"><button id="copy" data-i18n="copy" data-i18n-js>주소 복사</button><button class="link" id="qrclose" data-i18n="qrclose" data-i18n-js>리모컨 없이 시작</button></div>
+  <div class="row"><button class="link" id="qrclose" data-i18n="qrclose" data-i18n-js>리모컨 없이 시작</button><button id="copy" data-i18n="copy" data-i18n-js>주소 복사</button></div>
 </div>
 <div id="rerr" role="alert">
   <h2 data-i18n="rerrT">서버에 연결하지 못했어요</h2>
   <p data-i18n="rerrP">회사·학교망이면 폰 핫스팟에 연결하거나, 리모컨 없이 방향키로 발표하세요.</p>
-  <div class="row"><button class="primary" id="rretry" data-i18n="retry">다시 시도</button><button class="link" id="rclose" data-i18n="qrclose">리모컨 없이 시작</button></div>
+  <div class="row"><button class="link" id="rclose" data-i18n="qrclose">리모컨 없이 시작</button><button class="primary" id="rretry" data-i18n="retry">다시 시도</button></div>
 </div>
 <div id="links"></div>
 <div id="ptr"></div><div id="spot"></div><canvas id="trail"></canvas>
 <div id="rh" role="status"></div>
 <dialog id="nd" aria-labelledby="ndt"><h2 id="ndt" data-i18n="ndt">장별 노트 확인</h2><p id="ndw" class="bad" hidden></p><p id="nds"></p><ol class="nl" id="ndl"></ol><div id="aiw" hidden><p data-i18n="aiOk">슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들어요. 저장하지 않아요.</p><p id="ais" role="status"></p></div><div class="row"><button id="ai" hidden data-i18n="aiBtn">AI로 대본 만들기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
-<dialog id="rd" aria-labelledby="rdt"><h2 id="rdt" data-i18n="rdt">리허설</h2><p data-i18n="rdP">혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div><div class="row"><button class="primary" id="rds" data-i18n="rds">리허설 시작</button><button data-close data-i18n="cancel">취소</button></div></dialog>
-<dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><p data-i18n="edP">폰 연결이 닫히고 장별 시간 요약이 떠요.</p><div class="row"><button class="primary" id="edy" data-i18n="edy">끝내기</button><button data-close data-i18n="edn">계속 발표</button></div></dialog>
-<dialog id="sd" aria-labelledby="sdt"><h2 id="sdt" data-i18n="sdt">장별 시간 요약</h2><p id="sds"></p><table id="sdt2"></table><p data-i18n="sdP">시간 기록은 이 PC 화면에만 있고 서버에 저장되지 않아요.</p><div class="row"><button class="primary" id="csv" data-i18n="csv">CSV 내려받기</button><button data-close data-i18n="close">닫기</button></div></dialog>
+<dialog id="rd" aria-labelledby="rdt"><h2 id="rdt" data-i18n="rdt">리허설</h2><p data-i18n="rdP">혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div><div class="row"><button data-close data-i18n="cancel">취소</button><button class="primary" id="rds" data-i18n="rds">리허설 시작</button></div></dialog>
+<dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><p data-i18n="edP">폰 연결이 닫히고 장별 시간 요약이 떠요.</p><div class="row"><button data-close data-i18n="edn">계속 발표하기</button><button class="primary" id="edy" data-i18n="edy">끝내기</button></div></dialog>
+<dialog id="sd" aria-labelledby="sdt"><h2 id="sdt" data-i18n="sdt">장별 시간 요약</h2><p id="sds"></p><table id="sdt2"></table><p data-i18n="sdP">시간 기록은 이 PC 화면에만 있고 서버에 저장되지 않아요.</p><div class="row"><button id="csv" data-i18n="csv">CSV 내려받기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
 <div id="toast" role="status"></div>
-<div id="warn" role="status" data-i18n="warnOff" data-i18n-js>연결 끊김 - 방향키로 넘기세요</div>
+<div id="warn" role="status" data-i18n="warnOff" data-i18n-js>연결이 끊겼어요. 방향키로 넘기세요</div>
 <script src="i18n.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jszip.min.js"></script>
