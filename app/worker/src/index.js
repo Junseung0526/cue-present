@@ -9,6 +9,9 @@ const send = (s, d) => { try { s.send(d); } catch {} }; // 닫히는 중인 소�
 
 /** @param {boolean} on */
 const peer = (on) => JSON.stringify(/** @satisfies {ToRemote & ToScreen} */ ({ t: "peer", on }));
+/** @param {boolean} on */
+const ask = (on) => JSON.stringify(/** @satisfies {ToScreen} */ ({ t: "ask", on }));
+const ASK_MS = 30000; // 새 폰 허용을 기다리는 시간(#100)
 const live = (ctx, role) => ctx.getWebSockets(role).filter((s) => s.readyState === 1);
 // 익명 단계 집계(#26): 단계 이름과 방 생성 뒤 경과 ms만 기록. IP·토큰·방 ID는 넣지 않음. 바인딩이 없으면 건너뜀
 const track = (env, step, ms) => { try { env.STEPS?.writeDataPoint({ blobs: [step], doubles: [ms], indexes: [step] }); } catch (e) { console.error("track failed", e?.name); } };
@@ -147,8 +150,9 @@ export default {
       const r = await inst(env, "codes:" + b.code[0]).claim(b.code, Number(env.CODE_FAILS) || 10, Number(env.CODE_FAILS_MAX) || 50, prev > 0);
       if (r.status !== 404) await lim.ipRefund(ip); // 맞았거나 전체 한도(429)라 이 IP의 실패가 아님
       if (r.status) return new Response(r.status === 429 ? "too many attempts" : "no such code", { status: r.status });
-      if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
-      return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote") });
+      const p = await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair(); // 넘겨받기 창이면 h(문자열). 옛 DO는 true/false
+      if (!p) return new Response("paired", { status: 410 });
+      return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote"), h: typeof p === "string" ? p : undefined });
     }
     const m = url.pathname.match(/^\/rooms\/([0-9a-f]{16})\/ws$/);
     if (!m) return new Response("not found", { status: 404 });
@@ -202,13 +206,25 @@ export class Room extends DurableObject {
     if (role === "remote") {
       if (key && !safeEq(q.get("session_key") || "", key)) { // 이미 다른 폰과 짝지어짐. 넘겨받기 창(repair)이 열려 있을 때만 새 폰이 대체
         // PC의 넘겨받기 창(open)과 폰의 넘겨주기 창(ho, 1회용 h 필요)은 따로 둔다. 한쪽이 다른 쪽을 덮어쓰지 않게
-        const o = /** @type {{ until: number } | undefined} */ (await this.ctx.storage.get("open")), ho = /** @type {{ until: number, h: string } | undefined} */ (await this.ctx.storage.get("ho"));
-        if (o && o.until >= now) why = "repair";
+        const o = /** @type {{ until: number, h?: string } | undefined} */ (await this.ctx.storage.get("open")), ho = /** @type {{ until: number, h: string } | undefined} */ (await this.ctx.storage.get("ho"));
+        if (o && o.until >= now && o.h && safeEq(q.get("h") || "", o.h)) why = "repair"; // 1회용 h가 든 새 QR만(#100). 예전 QR(h 없음)은 4003
         else if (ho && ho.until >= now && safeEq(q.get("h") || "", ho.h)) why = "handoff";
         else return reject(4003, "paired");
         key = null;
       }
     } else for (const o of this.ctx.getWebSockets("screen")) { try { o.close(4009, "replaced"); } catch {} } // screen은 방당 1개
+    if (why === "repair") { // 기존 폰을 두고 PC에 허용을 묻는다(#100). h는 바로 새로 바꿔 1회용으로, 다른 대기 폰은 내보냄
+      const o = /** @type {{ until: number }} */ (await this.ctx.storage.get("open")), h = hex(crypto.getRandomValues(new Uint8Array(16)));
+      await this.ctx.storage.put("open", { until: o.until, h });
+      for (const w of this.ctx.getWebSockets("wait")) { try { w.close(4003, "denied"); } catch {} }
+      this.ctx.acceptWebSocket(server, ["wait"]);
+      server.serializeAttachment({ role: "wait", w: now, n: 0, exp: Number(q.get("exp")) });
+      send(server, JSON.stringify(/** @satisfies {ToRemote} */ ({ t: "wait" })));
+      for (const sc of live(this.ctx, "screen")) { send(sc, JSON.stringify(/** @satisfies {ToScreen} */ ({ t: "repair", h, until: o.until }))); send(sc, ask(true)); }
+      // 대기 중엔 타이머가 DO를 깨어 있게 둠. 배포·퇴거로 DO가 내려가면 소켓도 끊기므로 따로 저장하지 않음
+      setTimeout(() => { if (server.readyState === 1) { try { server.close(4003, "denied"); } catch {} for (const sc of live(this.ctx, "screen")) send(sc, ask(false)); } }, ASK_MS);
+      return new Response(null, { status: 101, webSocket: client });
+    }
     if (role === "remote") for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, why); } catch {} } // 새 리모컨이 이전 연결을 대체
     this.ctx.acceptWebSocket(server, [role]);
     const exp = Number(q.get("exp"));
@@ -234,12 +250,12 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  // 짝짓기 전(키 없음) 또는 PC의 넘겨받기 창(open)이 열린 동안만 코드로 붙을 수 있다
+  // 짝짓기 전(키 없음)이면 true, PC의 넘겨받기 창(open)이 열린 동안이면 그 창의 h(새 폰도 PC 허용을 거침, #100), 아니면 false
   async canPair() {
     if (await this.ctx.storage.get("ended")) return false;
     if (!(await this.ctx.storage.get("key"))) return true;
-    const o = /** @type {{ until: number } | undefined} */ (await this.ctx.storage.get("open"));
-    return !!(o && o.until >= Date.now());
+    const o = /** @type {{ until: number, h?: string } | undefined} */ (await this.ctx.storage.get("open"));
+    return o && o.until >= Date.now() && o.h || false;
   }
 
   // AI 대본(방 인스턴스): 폰과 짝지어진 적 없거나 끝난 방은 409, 방당 perRoom회 넘으면 429, 되면 0. 횟수는 방 저장소와 함께 alarm이 지움
@@ -334,12 +350,14 @@ export class Room extends DurableObject {
   // 종료 알림만 보낸다(여기서 ws.close()를 부르지 않음). 거부된 소켓(attachment 없음)과 새 연결이 대체한 경우는 알리지 않음
   async webSocketClose(ws) {
     const a = ws.deserializeAttachment();
+    if (a?.role === "wait") { if (!live(this.ctx, "wait").length) for (const sc of live(this.ctx, "screen")) send(sc, ask(false)); return; } // 대기 폰이 떠나면 PC 확인창을 닫음
     if (!a || live(this.ctx, a.role).length) return;
     for (const o of live(this.ctx, a.role === "remote" ? "screen" : "remote")) send(o, peer(false));
   }
 
   async webSocketMessage(ws, data) {
     const a = ws.deserializeAttachment();
+    if (a.role === "wait") return; // PC 허용 전인 폰은 아무것도 보낼 수 없음(#100)
     const now = Date.now();
     // 레이저 좌표(#35)는 조작 메시지와 따로 세어 초당 40개까지 허용(부드럽게 따라오도록)
     const isPtr = a.role === "remote" && typeof data === "string" && data.startsWith('{"t":"ptr"');
@@ -370,9 +388,21 @@ export class Room extends DurableObject {
       if (m.t !== "thumbs" && m.t !== "ptr" && !(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
       const out = JSON.stringify(/** @satisfies {ToScreen} */ (m.t === "go" ? { t: "go", page: m.page } : m.t === "black" ? { t: "black", on: m.on } : m.t === "thumbs" ? { t: "thumbs", from: m.from, n: m.n, big: m.big } : m.t === "ptr" ? { t: "ptr", x: m.x === undefined ? undefined : Math.floor(m.x * 1000) / 1000, y: m.y === undefined ? undefined : Math.floor(m.y * 1000) / 1000, s: m.s } : { t: m.t }));
       for (const s of this.ctx.getWebSockets("screen")) send(s, out);
-    } else if (m.t === "repair") { // 넘겨받기 창: 기존 폰은 유지하고, 새 폰이 붙는 순간 교체. off면 창만 닫음. 최대 10분
-      if (m.off === true) await this.ctx.storage.delete("open");
-      else await this.ctx.storage.put("open", { until: Date.now() + 10 * 60 * 1000 });
+    } else if (m.t === "repair") { // 넘겨받기 창: 기존 폰은 유지. 새 폰은 PC가 받은 1회용 h로 붙고 PC가 허용해야 교체(#100). off면 창만 닫음. 최대 10분
+      if (m.off === true) return void (await this.ctx.storage.delete("open"));
+      const h = hex(crypto.getRandomValues(new Uint8Array(16))), until = now + 10 * 60 * 1000;
+      await this.ctx.storage.put("open", { until, h });
+      send(ws, JSON.stringify(/** @satisfies {ToScreen} */ ({ t: "repair", h, until })));
+    } else if (m.t === "ask") { // 대기 폰 허용/거부(#100). 허용하면 새 세션 키를 주고 다시 붙게 함(대기 소켓은 태그를 바꿀 수 없어서)
+      if (typeof m.ok !== "boolean") return drop("ask", m);
+      const w = live(this.ctx, "wait")[0];
+      if (!w) return;
+      if (!m.ok) return w.close(4003, "denied");
+      const key = hex(crypto.getRandomValues(new Uint8Array(16)));
+      await this.ctx.storage.put("key", key); await this.ctx.storage.delete(["open", "ho"]);
+      for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4009, "repair"); } catch {} }
+      send(w, JSON.stringify(/** @satisfies {ToRemote} */ ({ t: "paired", key }))); w.close(4011, "approved"); // 새 폰은 paired를 받으면 바로 다시 붙음(옛 remote.js는 4011을 보고 다시 붙음)
+      for (const sc of live(this.ctx, "screen")) send(sc, '{"t":"paired"}');
     } else if (m.t === "thumbs") { // 요청한 장들의 작은 이미지. 저장 안 함
       const okImg = (x) => x && typeof x === "object" && int(x.page) && typeof x.img === "string" && x.img.startsWith("data:image/jpeg;base64,") && x.img.length <= 60000;
       if (!Array.isArray(m.list) || m.list.length < 1 || m.list.length > 8 || !m.list.every(okImg)) return drop("thumbs", m);

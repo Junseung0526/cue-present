@@ -49,7 +49,8 @@ function connect() {
   ws = new WebSocket(wsUrl());
   ws.onopen = () => { everOpen = true; delay = 1000; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
-    if (e.code === 4003) { halt = true; return lock("l4003"); }
+    if (e.code === 4011) return connect(); // PC가 허용함(#100): 받은 세션 키로 바로 다시 붙음
+    if (e.code === 4003) { halt = true; return lock(e.reason === "denied" ? "lDenied" : "l4003"); }
     // 만료 10분 안쪽에 이 폰이 끝내지 않았는데 닫히면 PC가 새 방(새 QR)으로 옮긴 것(#93). 방은 4시간이라 그 사이 PC에서 끝낸 경우와는 드물게만 겹침
     if (e.code === 4010) { halt = true; return Number(exp) * 1000 - Date.now() <= 660000 && !endSent ? lock("lMoved") : lock("l4010", "ended"); }
     if (e.code === 4009) { halt = true; return lock(e.reason === "repair" ? "lRepair" : e.reason === "handoff" ? "lHand" : "lTab"); }
@@ -65,8 +66,9 @@ function connect() {
     last = Date.now();
     if (e.data === "pong") return;
     const m = /** @type {ToRemote} */ (JSON.parse(e.data));
-    if (m.t === "paired") { localStorage[room] = m.key; if (h.has("h")) { h.delete("h"); history.replaceState(null, "", "#" + h); } return; } // 넘겨받은 1회용 h는 주소에서 지움. 새로고침하면 세션 키로 붙음
+    if (m.t === "paired") { localStorage[room] = m.key; if (h.has("h")) { h.delete("h"); history.replaceState(null, "", "#" + h); } if (waiting) { waiting = false; connect(); } return; } // PC가 허용(#100): 닫힘을 기다리지 않고 새 키로 바로 다시 붙음 // 넘겨받은 1회용 h는 주소에서 지움. 새로고침하면 세션 키로 붙음
     if (m.t === "handoff") return showHandoff(m); // 넘겨주기 QR(#36)
+    if (m.t === "wait") { waiting = true; lock("lWait", "connectingS"); peerLock = true; return render(); } // PC 허용 대기(#100). 허용되면 다시 붙어 peer로 풀림
     if (m.t === "thumbs") { // 요청한 장의 썸네일(#33)
       for (const { page, img } of m.list) { tc.set(page, img); if (page === pg && $("pd").open) $("pi").src = img; const b = $("grid").children[page - 1]; if (b) thumbImg(b, img); }
       return;
@@ -96,7 +98,7 @@ function connect() {
     if ($("pd").open) askBig();
   };
 }
-let anyNotes = false, wt, sg = null, peerT;
+let waiting = false, anyNotes = false, wt, sg = null, peerT;
 $("rc").onclick = () => { delay = 1000; connect(); };
 const endTxt = () => ($("end").textContent = (pg >= tot ? tr("last") : pg === 1 ? tr("first") : "") + (sg ? (pg >= tot || pg === 1 ? " · " : "") + tr("stepN", { a: sg[0], b: sg[1] }) : ""));
 const blackTxt = () => ($("black").textContent = tr(black ? "unblack" : "black"));
@@ -175,7 +177,7 @@ $("cf").onsubmit = async (e) => { // 성공하면 QR 링크와 같은 주소로 
     const r = await fetch("/codes/claim", { method: "POST", body: JSON.stringify({ code: $("ci").value }) });
     if (!r.ok) return ($("ce").textContent = tr(r.status === 429 ? "cfMany" : r.status === 410 ? "cfPaired" : "cfBad"));
     const j = await r.json();
-    location.replace(`#room=${j.room}&t=${j.remote}&exp=${j.exp}`); location.reload();
+    location.replace(`#room=${j.room}&t=${j.remote}&exp=${j.exp}${j.h ? "&h=" + j.h : ""}`); location.reload(); // h: PC의 넘겨받기 창(#100)
   } catch { $("ce").textContent = tr("cfNet"); }
 };
 // 화면 꺼짐 방지(미지원 브라우저면 무시). 탭이 다시 보이면 재요청.
