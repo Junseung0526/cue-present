@@ -506,10 +506,11 @@ test("ai. AI 대본: 테스트 환경은 설정이 없어 GET 404·POST 503, 토
   // fetch는 서버가 먼저 답하고 끊으면 Node 22에서 오류를 던져, 응답만 보는 http 요청으로 확인
   const { request } = await import(BASE.startsWith("https") ? "node:https" : "node:http");
   const st = await new Promise((ok, no) => {
-    const rq = request(`${BASE}/script`, { method: "POST", headers: { "Transfer-Encoding": "chunked" } }, (r) => { ok(r.statusCode); r.resume(); });
-    rq.on("error", no);
-    let i = 0; const pump = () => { while (i++ < 80) if (!rq.write(new Uint8Array(65536))) return rq.once("drain", pump); rq.end(); };
-    pump();
+    let done = false;
+    const rq = request(`${BASE}/script`, { method: "POST", headers: { "Transfer-Encoding": "chunked" } }, (r) => { done = true; ok(r.statusCode); r.resume(); });
+    rq.on("error", (e) => { if (!done) no(e); });
+    // 조금씩 천천히 보내 서버가 받은 걸 다 읽은 뒤 닫게 함(안 읽힌 데이터가 남으면 리눅스가 RST로 응답까지 버림)
+    (async () => { for (let i = 0; i < 80 && !done; i++) { rq.write(new Uint8Array(65536)); await new Promise((t) => setTimeout(t, 15)); } if (!done) rq.end(); })();
   });
   assert.equal(st, 413);
   remote.close();
