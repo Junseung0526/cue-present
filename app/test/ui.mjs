@@ -232,12 +232,64 @@ try {
   // AI 대본: 테스트 서버는 설정이 없어 버튼이 숨음. POST /script를 흉내 내 노트 없는 3장만 AI 대본으로 채우는지 확인
   assert.equal(await pc2.ev("document.getElementById('ai').hidden"), true);
   await pc2.waitFor("document.getElementById('qr').style.display === 'block'");
-  await pc2.ev(`(() => { const f = window.fetch; window.fetch = (u, o) => u === '/script' && o?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ scripts: [1, 2, 3].map((n) => ({ n, script: 'AI 대본 ' + n })) }))) : f(u, o); document.getElementById('ai').hidden = false; document.getElementById('ai').click(); })()`);
+  // 가짜 /script: 요청 본문을 window.aiReq에 쌓고, window.aiOnly(장 번호 목록)가 있으면 그 장만 대본을 돌려줌
+  await pc2.ev(`(() => { const f = window.fetch; window.aiReq = []; window.fetch = (u, o) => { if (u !== '/script' || o?.method !== 'POST') return f(u, o); const b = JSON.parse(o.body); window.aiReq.push(b); return Promise.resolve(new Response(JSON.stringify({ scripts: b.slides.filter((x) => !window.aiOnly || window.aiOnly.includes(x.n)).map((x) => ({ n: x.n, script: 'AI 대본 ' + x.n })) }))); }; document.getElementById('ai').hidden = false; document.getElementById('ai').click(); })()`);
   assert.equal(await pc2.ev("document.getElementById('aiw').hidden"), false, "AI 전송 안내가 먼저 보여야 함");
   await pc2.ev("document.getElementById('ai').click()");
   await pc2.waitFor("document.getElementById('ais').textContent.includes('1장에')");
-  const aiList = await pc2.ev(txt("ndl"));
-  assert.ok(aiList.includes("[AI 초안] AI 대본 3") && !aiList.includes("AI 대본 1"), aiList);
+  assert.deepEqual(await pc2.ev("[window.aiReq.length, window.aiReq[0].total, window.aiReq[0].ctx.length, window.aiReq[0].slides.map((x) => x.n).join()]"), [1, 3, 0, "1,2,3"]);
+  // #82 노트 없는 3장만 고칠 수 있는 칸, 지금 장(1장)은 aria-current
+  assert.equal(await pc2.ev("document.querySelectorAll('#ndl textarea').length"), 1);
+  assert.equal(await pc2.ev("document.getElementById('ain3').value"), "AI 대본 3");
+  assert.ok(!(await pc2.ev(txt("ndl"))).includes("AI 대본 1"));
+  assert.equal(await pc2.ev("document.querySelector('#ndl li[aria-current]') === document.querySelector('#ndl li')"), true);
+  // 고치면 저장되고, 3장으로 가면 폰에 보내는 노트에 고친 대본
+  await pc2.ev("(() => { const t = document.getElementById('ain3'); t.value = '고친 대본 3'; t.dispatchEvent(new Event('input')); })()");
+  assert.ok(await pc2.ev("Object.keys(localStorage).some((k) => k.startsWith('cue-ai-') && localStorage[k].includes('고친 대본 3'))"));
+  await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  await pc2.ev("{ window.notes = []; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.startsWith('{\"t\":\"state\"')) window.notes.push(JSON.parse(d).notes); return o.call(this, d); }; }");
+  await pc2.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }))");
+  await pc2.waitFor("window.notes.at(-1) === '[AI 초안] 고친 대본 3'");
+  await pc2.ev("document.getElementById('nc').click()");
+  await pc2.waitFor("!!document.getElementById('ain3')");
+  await pc2.ev("(() => { const t = document.getElementById('ain3'); t.value = '바로 반영'; t.dispatchEvent(new Event('input')); })()");
+  await pc2.waitFor("window.notes.at(-1) === '[AI 초안] 바로 반영'");
+  await pc2.shot("ai82-pc-edit.png");
+  // 장 하나 다시 만들기: slides 1장 + 앞뒤 2장씩 ctx(덱 안쪽만)
+  await pc2.ev("document.getElementById('aio3').click()");
+  await pc2.waitFor("document.getElementById('ais').textContent === '3장 대본을 다시 만들었어요.'");
+  assert.deepEqual(await pc2.ev("(() => { const b = window.aiReq.at(-1); return [b.total, b.slides.map((x) => x.n).join(), b.ctx.map((x) => x.n).join(), b.ctx.every((x) => typeof x.text === 'string' && x.text.length <= 300)]; })()"), [3, "3", "2,1", true]);
+  assert.equal(await pc2.ev("document.getElementById('ain3').value"), "AI 대본 3");
+  // 내보내기: 장 번호 붙은 대본(노트가 있으면 노트) 복사·텍스트 파일
+  await pc2.ev("navigator.clipboard.writeText = async (t) => { window.clip = t; }; document.getElementById('aicp').click()");
+  await pc2.waitFor("document.getElementById('aicp').textContent === '복사됨'");
+  const clip = await pc2.ev("window.clip");
+  assert.ok(clip.startsWith("1장\n") && clip.includes("\n\n3장\nAI 대본 3") && !clip.includes("[AI 초안]"), clip);
+  await pc2.ev("window.dl = null; window.oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.dl = this.download; }; document.getElementById('aitx').click()");
+  assert.equal(await pc2.ev("HTMLAnchorElement.prototype.click = window.oc; window.dl"), "cue-대본.txt");
+  await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  // 같은 PDF를 다시 열면(노트 없이) 저장된 대본이 돌아옴
+  await pick("sample.pdf");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 3'");
+  await pc2.ev("document.getElementById('nc').click()");
+  await pc2.waitFor("document.querySelectorAll('#ndl textarea').length === 3");
+  assert.equal(await pc2.ev("document.getElementById('ain3').value"), "AI 대본 3");
+  assert.equal(await pc2.ev("document.getElementById('aiq').hidden"), false);
+  // 지우기는 두 번 눌러야
+  await pc2.ev("document.getElementById('aiclr').click()");
+  assert.equal(await pc2.ev(txt("aiclr")), "한 번 더 누르면 지워져요");
+  await pc2.ev("document.getElementById('aiclr').click()");
+  await pc2.waitFor("document.querySelectorAll('#ndl textarea').length === 0 && document.getElementById('aiw').hidden");
+  assert.ok(await pc2.ev("!Object.keys(localStorage).some((k) => k.startsWith('cue-ai-'))"));
+  // 일부만 실패: 'N장은 만들지 못했어요' + 그 장들만 다시 만들기
+  await pc2.ev("window.aiOnly = [1, 2]; document.getElementById('ai').click()");
+  await pc2.ev("document.getElementById('ai').click()");
+  await pc2.waitFor("document.getElementById('ais').textContent === '2장에 AI 대본을 넣었어요. 1장은 만들지 못했어요.'");
+  assert.equal(await pc2.ev("!document.getElementById('aire').hidden && document.getElementById('aire').textContent"), "못 만든 1장 다시 만들기");
+  await pc2.shot("ai82-pc-partial.png");
+  await pc2.ev("window.aiOnly = null; document.getElementById('aire').click()");
+  await pc2.waitFor("document.getElementById('ais').textContent === '3장 대본을 다시 만들었어요.' && document.getElementById('aire').hidden");
+  assert.equal(await pc2.ev("window.aiReq.at(-1).slides.map((x) => x.n).join()"), "3");
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
   await pick("fixtures/notes-page.pdf", "fixtures/notes.pptx"); // 장 수가 같으면 경고 없이 장별 노트 목록
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
@@ -410,6 +462,12 @@ try {
   for (let i = 0; i < 160 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.getElementById('ld'); l.scrollTop += l.clientHeight / 2; })()"); await sleep(250); }
   await hm.waitFor("!!document.querySelector('#grid button:last-child img')", 30000).catch(async (e) => { console.error("thumbs diag", await hm.ev("JSON.stringify({ imgs: document.querySelectorAll('#grid img').length, missing: [...document.querySelectorAll('#grid button')].filter((b) => !b.querySelector('img')).map((b) => +b.dataset.n).slice(0, 40), treq: window.treq, open: document.getElementById('ld').open, top: document.getElementById('ld').scrollTop, sh: document.getElementById('ld').scrollHeight, cs: document.getElementById('cs').textContent })"), "pc", await pc4.ev("JSON.stringify({ ts: window.ts, vis: document.visibilityState, info: document.getElementById('info').textContent, cs: document.getElementById('cs')?.textContent })")); throw e; });
   assert.ok((await hm.ev("window.treq")) <= 15, "썸네일 요청 묶음 수 " + (await hm.ev("window.treq")));
+  // #82 120장은 60장씩 2번: 모두 total 120, 두 번째 묶음은 바로 앞 장(60)을 흐름 참고로
+  await pc4.ev(`(() => { const f = window.fetch; window.aiReq = []; window.fetch = (u, o) => { if (u !== '/script' || o?.method !== 'POST') return f(u, o); const b = JSON.parse(o.body); window.aiReq.push(b); return Promise.resolve(new Response(JSON.stringify({ scripts: b.slides.map((x) => ({ n: x.n, script: 'S' + x.n })) }))); }; document.getElementById('ai').hidden = false; document.getElementById('nc').click(); })()`);
+  await pc4.waitFor("document.getElementById('nd').open"); await pc4.ev("document.getElementById('ai').click(); document.getElementById('ai').click()");
+  await pc4.waitFor("document.getElementById('ais').textContent.includes('120장에')", 60000);
+  assert.deepEqual(await pc4.ev("window.aiReq.map((b) => [b.total, b.slides[0].n, b.slides.length, b.ctx.map((x) => x.n).join()])"), [[120, 1, 60, ""], [120, 61, 60, "60"]]);
+  await pc4.ev("document.querySelector('#nd [data-close]').click()");
   // #35 레이저 포인터: 폰 미리보기 가운데를 누르면 PC 캔버스 가운데에 점, 떼면 사라짐
   await hm.ev("document.getElementById('len').click()"); // 폰 언어 전환: 버튼·상태 문구가 바뀌고 되돌림
   assert.ok(await hm.ev("document.documentElement.lang === 'en' && document.getElementById('next').textContent === 'Next' && document.getElementById('cs').textContent === 'Connected'"));

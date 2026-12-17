@@ -142,6 +142,13 @@
   .nl{margin:0 0 var(--sp-3);padding:0;list-style:none}
   .nl li{padding:var(--sp-2) 0;border-bottom:1px solid var(--line);white-space:pre-wrap;font-size:var(--fs-sm)}
   .nl li.none{color:var(--fg-3)}
+  .nl li.ail{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--sp-1) var(--sp-2);white-space:normal} /* AI 대본 칸(#82): 장 번호·다시 만들기 한 줄, 아래 입력칸 */
+  .nl li.ail label{font-weight:600;color:var(--fg-2)}
+  .nl li.ail button.link{min-height:32px;padding:0 var(--sp-1)}
+  .nl textarea{grid-column:1/-1;width:100%;min-height:72px;resize:vertical;font:var(--fs-sm)/1.5 var(--font);color:var(--fg);background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--r-md);padding:var(--sp-2)}
+  .nl textarea:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+  .nl textarea::placeholder{color:var(--fg-3)}
+  #aiq{justify-content:flex-start;margin-top:0} #aiclr{margin-left:auto}
   #links a{position:fixed;display:block;cursor:pointer;border:2px solid transparent;border-radius:var(--r-sm)} /* PDF 링크(#37): 투명, canvas 위 */
   #links a:hover,#links a:focus-visible{border-color:var(--accent)}
   #links{position:fixed;inset:0;z-index:1;pointer-events:none}
@@ -205,7 +212,7 @@
 <div id="links"></div>
 <div id="ptr"></div><div id="spot"></div><canvas id="trail"></canvas>
 <div id="rh" role="status"></div>
-<dialog id="nd" aria-labelledby="ndt"><h2 id="ndt" data-i18n="ndt">장별 노트 확인</h2><p id="ndw" class="bad" hidden></p><p id="nds"></p><ol class="nl" id="ndl"></ol><div id="aiw" hidden><p data-i18n="aiOk">슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들어요. 저장하지 않아요.</p><p id="ais" role="status"></p></div><div class="row"><button id="ai" hidden data-i18n="aiBtn">AI로 대본 만들기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
+<dialog id="nd" aria-labelledby="ndt"><h2 id="ndt" data-i18n="ndt">장별 노트 확인</h2><p id="ndw" class="bad" hidden></p><p id="nds"></p><p id="aih" data-i18n="aiHint" hidden>AI 대본은 고치면 바로 폰 노트에 반영되고, 이 브라우저에만 저장돼요.</p><ol class="nl" id="ndl"></ol><div id="aiw" hidden><p data-i18n="aiOk">슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들어요. 서버는 저장하지 않아요.</p><p id="ais" role="status"></p><div class="row" id="aiq" hidden><button id="aire" hidden></button><button id="aicp" data-i18n="aiCopy">대본 복사</button><button id="aitx" data-i18n="aiTxt">텍스트 파일로 저장</button><button class="link" id="aiclr" data-i18n="aiClr" data-i18n-js>AI 대본 지우기</button></div></div><div class="row"><button id="ai" hidden data-i18n="aiBtn">AI로 대본 만들기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
 <dialog id="rd" aria-labelledby="rdt"><h2 id="rdt" data-i18n="rdt">리허설</h2><p data-i18n="rdP">혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div><div class="row"><button data-close data-i18n="cancel">취소</button><button class="primary" id="rds" data-i18n="rds">리허설 시작</button></div></dialog>
 <dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><p data-i18n="edP">폰 연결이 닫히고 장별 시간 요약이 떠요.</p><div class="row"><button data-close data-i18n="edn">계속 발표하기</button><button class="primary" id="edy" data-i18n="edy">끝내기</button></div></dialog>
 <dialog id="sd" aria-labelledby="sdt"><h2 id="sdt" data-i18n="sdt">장별 시간 요약</h2><p id="sds"></p><table id="sdt2"></table><p data-i18n="sdP">시간 기록은 이 PC 화면에만 있고 서버에 저장되지 않아요.</p><div class="row"><button id="csv" data-i18n="csv">CSV 내려받기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>

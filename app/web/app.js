@@ -7,7 +7,8 @@ pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 const $ = (id) => document.getElementById(id);
 let pdf, page = 1, target = 1, ws, room, screen, remote, exp, rendering = false, rt, last = 0;
 let grp = null, notePdf = false, pptx = null, black = false, cur = {};
-/** @type {string[] | null} */ let aiNotes = null; // AI 대본(장 순서). PC 메모리에만 두고, 노트가 없는 장에만 씀
+/** @type {string[] | null} */ let aiNotes = null; // AI 대본(장 순서). 이 브라우저 localStorage("cue-ai-"+fp)에만 두고, 노트가 없는 장에만 씀(#82)
+/** @type {number[]} */ let aiMiss = []; // 지난번에 못 만든 장 번호(#82)
 let repairing = false, everPaired = false, swap = false; // repairing: QR 다시 보기 창이 열려 기존 폰을 유지하는 중
 let t0 = 0, at = 0, cp = 1, rec = {}, rh = null, fp = "", csvData = ""; // 장별 시간 기록(PC 메모리만). rh = 리허설 {goals: 장별 목표 초}
 // 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
@@ -22,7 +23,7 @@ const err = (e, msg) => {
 async function open(src, notes) {
   pdf = await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise;
   pptx = notes || null; aiNotes = null;
-  tcache.clear(); grp = null; titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || "";
+  tcache.clear(); grp = null; titles = {}; outline = null; t0 = 0; rec = {}; cp = 1; rh = null; $("rh").style.display = "none"; fp = pdf.fingerprints?.[0] || ""; aiNotes = aiLoad(); aiMiss = [];
   notePdf = $("npm").checked = await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
@@ -97,11 +98,14 @@ async function show(n) {
       try { showLinks(await p.getAnnotations({ intent: "display" }), vp, vp.width, h); } catch { $("links").replaceChildren(); }
       $("info").textContent = `${page} / ${pdf.numPages}`;
       const nt = pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined;
-      cur = { notes: (nt || (aiNotes?.[page - 1] ? tr("aiMark") + aiNotes[page - 1] : nt))?.slice(0, 8000), thumb: await thumb(pdf, nextStart(page), notePdf), title: await chTitle(nextStart(page)) };
+      curNt = nt; cur = { notes: mix(nt, page - 1), thumb: await thumb(pdf, nextStart(page), notePdf), title: await chTitle(nextStart(page)) };
     } while (page !== target);
   } catch (e) { err(e); } finally { rendering = false; }
   sendState();
 }
+// 원래 노트가 없으면 AI 대본을 표시를 붙여 씀
+const mix = (/** @type {string | undefined} */ nt, /** @type {number} */ i) => (nt || (aiNotes?.[i] ? tr("aiMark") + aiNotes[i] : nt))?.slice(0, 8000);
+let curNt; const aiRefresh = () => { cur.notes = mix(curNt, page - 1); sendState(); }; // 대본을 고치면 다시 그리지 않고 노트만 폰에 보냄
 const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, sg: sgf(), nx: nextStart(page) <= pdf.numPages ? nextStart(page) : undefined, ...cur })));
 // 폰이 요청한 장들의 썸네일(#33): 메인 렌더가 끝난 뒤 차례로 만들어 보냄. 합계 65,000자에서 자르고 빠진 장은 폰이 다시 요청
 const tcache = new Map(); let tq = Promise.resolve();
@@ -181,7 +185,10 @@ function connect() {
       if (swap) toast(tr("swapped"));
     }
     else if (m.t === "end") finish(true); // 폰에서 확인을 거쳐 보낸 끝내기(폰 안내대로 연결을 닫음)
-    else if (m.t === "ai") aiGo(); // 폰에서 동의를 받고 보낸 AI 대본 요청(#73)
+    else if (m.t === "ai") { // 폰에서 동의를 받고 보낸 AI 대본 요청(#73). 이미 있으면 PC에서 고친 대본을 덮지 않게 빈 장만 만듦(#82)
+      const l = aiNotes ? allPages().filter((i) => !aiNotes?.[i - 1]) : allPages();
+      if (l.length || aiRunning) aiGo(l); else aiTell("done", aiNotes?.filter(Boolean).length);
+    }
   };
 }
 // 20초마다 ping, 45초 무응답이면 끊고 재연결
@@ -366,23 +373,47 @@ function finish(fromPhone = false) {
   }
   $("sd").showModal();
 }
-$("csv").onclick = () => {
+const download = (data, type, name) => {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csvData], { type: "text/csv" })); a.download = tr("csvName"); a.click();
+  a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
+$("csv").onclick = () => download(csvData, "text/csv", tr("csvName"));
 // 노트 확인: 장별 노트 목록과 PPTX·PDF 장 수 비교
+// AI 대본이 있으면 노트 없는 장은 고칠 수 있는 칸(고치면 바로 폰 노트에 반영)과 장별 다시 만들기 버튼(#82)
+/** @type {string[] | null} */ let ndOrig = null; // 원래 노트(PPTX·노트 PDF). 내보내기에 씀
 $("nc").onclick = async () => {
-  const n = pdf.numPages, w = $("ndw"), l = $("ndl");
-  l.replaceChildren(); w.hidden = true; $("nds").textContent = tr("reading"); if (!$("nd").open) $("nd").showModal();
-  $("aiw").hidden = true; $("ai").dataset.i18n = "aiBtn"; $("ai").textContent = tr("aiBtn"); aiPri(false);
+  const n = pdf.numPages, w = $("ndw"), l = $("ndl"), was = $("nd").open;
+  l.replaceChildren(); w.hidden = true; $("nds").textContent = tr("reading"); if (!was) $("nd").showModal();
+  $("aiw").hidden = !aiNotes; $("aiq").hidden = $("aih").hidden = !aiNotes; aiPri(false); aiClrArm(false); $("aicp").textContent = tr("aiCopy");
+  if (!aiRunning) { $("ai").dataset.i18n = aiNotes ? "aiAll" : "aiBtn"; $("ai").textContent = tr($("ai").dataset.i18n); $("ais").textContent = ""; }
+  $("aire").hidden = !aiMiss.length || aiRunning || $("ai").hidden; $("aire").textContent = tr("aiRe", { b: aiMiss.length });
   let notes = pptx || (notePdf ? [] : null);
   if (notePdf && !pptx) for (let i = 1; i <= n; i++) notes.push(await pdfNotes(await pdf.getPage(i)));
+  ndOrig = notes;
   if (pptx && pptx.length !== n) { w.textContent = tr("mismatchLong", { a: pptx.length, b: n }); w.hidden = false; }
   if (aiNotes) notes = Array.from({ length: n }, (_, i) => notes?.[i] || (aiNotes?.[i] ? tr("aiMark") + aiNotes[i] : ""));
   if (!notes) return ($("nds").textContent = tr("noNotesAll"));
   $("nds").textContent = tr("notesCount", { a: notes.slice(0, n).filter(Boolean).length, b: n });
-  for (let i = 0; i < n; i++) { const li = document.createElement("li"); li.className = notes[i] ? "" : "none"; li.textContent = tr("noteLine", { n: i + 1, x: notes[i] || tr("noNote") }); l.append(li); }
+  for (let i = 0; i < n; i++) {
+    const li = document.createElement("li");
+    if (aiNotes && !ndOrig?.[i]) {
+      const lb = document.createElement("label"), ta = document.createElement("textarea");
+      li.className = "ail"; ta.id = "ain" + (i + 1); lb.htmlFor = ta.id; lb.textContent = tr("aiLine", { n: i + 1 });
+      ta.value = aiNotes[i] || ""; ta.rows = 3; ta.maxLength = 3000; ta.placeholder = tr("aiEmpty");
+      ta.oninput = () => { if (!aiNotes) return; aiNotes[i] = ta.value; aiSave(); clearTimeout(aiT); aiT = setTimeout(aiRefresh, 300); };
+      li.append(lb);
+      if (!$("ai").hidden) {
+        const b = document.createElement("button");
+        b.className = "link"; b.id = "aio" + (i + 1); b.textContent = tr("aiOne"); b.setAttribute("aria-label", tr("aiOneL", { n: i + 1 })); b.disabled = aiRunning;
+        b.onclick = () => aiGo([i + 1]); li.append(b);
+      }
+      li.append(ta);
+    } else { li.className = notes[i] ? "" : "none"; li.textContent = tr("noteLine", { n: i + 1, x: notes[i] || tr("noNote") }); }
+    if (i + 1 === page) li.setAttribute("aria-current", "true");
+    l.append(li);
+  }
+  if (!was) l.children[page - 1]?.scrollIntoView({ block: "nearest" }); // 처음 열 땐 지금 장이 보이게
 };
 // AI 발표 대본: 서버에 설정이 있을 때만 버튼을 보임. PC는 처음 누르면 전송 안내를 보이고, 다시 누르면(동의) 보냄.
 // 폰에서 {t:"ai"}가 오면(동의는 폰에서 받음) 바로 만들고, 진행 상태를 {t:"ais"}로 폰에 알림(#73)
@@ -391,54 +422,83 @@ let aiRunning = false;
 const aiPri = (/** @type {boolean} */ on) => { $("ai").classList.toggle("primary", on); $("nd").querySelector("[data-close]")?.classList.toggle("primary", !on); };
 fetch("/script").then((r) => ($("ai").hidden = r.status !== 204)).catch(() => {}); // 버튼이 보이는지가 곧 "서버에 AI 설정 있음"
 const aiTell = (/** @type {AiStatus["s"]} */ s, /** @type {number | undefined} */ a = undefined) => ws?.readyState === 1 && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "ais", s, a })));
-/** 장 글자를 뽑아 /script로 보내고 노트 없는 장을 AI 대본으로 채움 @returns {Promise<[AiStatus["s"], number?]>} */
-async function runAi() {
+const pageText = async (p) => (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
+const allPages = () => Array.from({ length: pdf.numPages }, (_, i) => i + 1);
+// AI 대본 저장(#82): 이 브라우저 localStorage에만. 같은 PDF(fp)를 다시 열면 복원
+const aiKey = () => "cue-ai-" + fp;
+const aiLoad = () => { try { const a = JSON.parse(localStorage[aiKey()]); return fp && Array.isArray(a) && a.length === pdf.numPages && a.every((x) => typeof x === "string") ? a : null; } catch { return null; } };
+const aiSave = () => { if (!fp) return; try { if (aiNotes) localStorage[aiKey()] = JSON.stringify(aiNotes); else localStorage.removeItem(aiKey()); } catch {} };
+let aiT;
+/** list 장들을 /script로 보내 AI 대본을 채움. 60장씩, 덱 전체 장 수(total)와 흐름 참고 장(ctx)을 함께(#82)
+ * @param {number[]} list 장 번호(오름차순) @returns {Promise<[AiStatus["s"], number?, number[]?]>} [상태, 노트 없는 장 중 채운 수, 못 만든 장] */
+async function runAi(list) {
   if ($("ai").hidden) return ["off"];
-  const n = pdf.numPages;
-  if (n > 120) return ["many"]; // 서버는 한 번에 60장까지: 60장씩 나눠 보냄. 방당 하루 3회라 2묶음까지 허용
+  const n = pdf.numPages, d = pdf;
+  if (list.length > 120 || n > 1000) return ["many"]; // 방당 12회 한도: 전체는 60장씩 2번까지
   if (!room) return ["fail"];
-  try {
-    const a = aiNotes || Array(n).fill(""), filled = [];
-    for (let s0 = 1; s0 <= n; s0 += 60) {
-      const e = Math.min(n, s0 + 59), per = Math.min(2000, Math.floor(15000 / (e - s0 + 1))), slides = []; // 글자+노트 합계 30000자 안으로
-      for (let i = s0; i <= e; i++) {
-        const p = await pdf.getPage(i);
-        const text = (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
+  const a = aiNotes || Array(n).fill(""), noted = new Set(), got = new Set(); /** @type {AiStatus["s"] | undefined} */ let bad;
+  for (let k = 0; k < list.length; k += 60) {
+    const part = list.slice(k, k + 60), per = Math.min(2000, Math.floor(15000 / part.length)), slides = []; // 글자+노트 합계 30000자 안으로
+    try {
+      for (const i of part) {
+        const p = await pdf.getPage(i), text = await pageText(p);
         const note = (pptx ? pptx[i - 1] || "" : notePdf ? await pdfNotes(p) : "") || "";
+        if (note) noted.add(i);
         // 글자가 거의 없는 장(그림으로 된 PDF)은 슬라이드 그림을 함께 보내 AI가 읽게 함(#74). 60000자를 넘으면 thumb가 undefined
         const img = text.length < 20 ? (await thumb(pdf, i, notePdf, 640)) || (await thumb(pdf, i, notePdf, 448)) : undefined;
         slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per), img });
       }
-      const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), slides }) });
-      if (!r.ok) return [r.status === 429 ? "busy" : r.status === 422 ? "notext" : "fail"];
+      // 흐름 참고(대본은 안 씀): 장 하나면 앞뒤 2장씩, 묶음이면 바로 앞 장 하나
+      const near = part.length === 1 ? [part[0] - 1, part[0] + 1, part[0] - 2, part[0] + 2] : [part[0] - 1], ctx = [];
+      for (const c of near) if (c >= 1 && c <= n && !part.includes(c)) ctx.push({ n: c, text: (await pageText(await pdf.getPage(c))).slice(0, 300) });
+      const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), total: n, ctx, slides }) });
+      if (d !== pdf) return ["fail"]; // 그새 다른 PDF를 열었으면 버림
+      if (!r.ok) { bad ??= r.status === 429 ? "busy" : r.status === 422 ? "notext" : "fail"; continue; }
       const { scripts } = await r.json();
-      for (const x of scripts) if (x.n >= s0 && x.n <= e) a[x.n - 1] = x.script;
-      filled.push(...slides.filter((x) => !x.note && a[x.n - 1]));
-      aiNotes = a; show(target); // 묶음마다 바로 반영
-    }
-    return ["done", filled.length];
-  } catch { return ["fail"]; }
+      for (const x of scripts) if (part.includes(x.n) && typeof x.script === "string" && x.script.trim()) { a[x.n - 1] = x.script; got.add(x.n); }
+      aiNotes = a; aiSave(); show(target); // 묶음마다 바로 반영
+    } catch { if (d !== pdf) return ["fail"]; bad ??= "fail"; }
+  }
+  if (!got.size) return [/** @type {AiStatus["s"]} */ (bad || "fail")];
+  return ["done", [...got].filter((i) => !noted.has(i)).length, list.filter((i) => !noted.has(i) && !got.has(i))];
 }
 const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", notext: "aiNoText", run: "aiWait" };
-async function aiGo() {
+async function aiGo(list) {
   if (aiRunning) return aiTell("run"); // 이미 도는 중: 두 번째 요청은 무시
   aiRunning = true; aiTell("run");
   const btn = $("ai"), st = $("ais"), t0 = Date.now();
+  for (const b of $("nd").querySelectorAll("#ndl button, #aire")) b.disabled = true;
   btn.disabled = true; btn.classList.add("busy"); btn.setAttribute("aria-busy", "true"); btn.textContent = tr("aiRun");
   const tick = () => (st.textContent = tr("aiWait") + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
   tick(); const iv = setInterval(tick, 1000); // 기다리는 동안 몇 초째인지 보여 멈춘 게 아님을 알림
-  const [s, a] = await runAi();
+  const [s, a, miss = []] = await runAi(list);
+  if (s === "done") aiMiss = [...aiMiss.filter((i) => !list.includes(i)), ...miss].sort((x, y) => x - y);
   aiPri(false); clearInterval(iv); aiRunning = false; aiTell(s, a);
-  btn.disabled = false; btn.classList.remove("busy"); btn.removeAttribute("aria-busy");
-  if (s === "done" && $("nd").open) await $("nc").onclick(); // 목록 새로 고침(발표 중 폰에서 부른 거면 창을 띄우지 않음)
+  btn.disabled = false; btn.classList.remove("busy"); btn.removeAttribute("aria-busy"); $("aire").disabled = false;
+  if ($("nd").open) { const f = document.activeElement?.id; await $("nc").onclick(); if (f) $(f)?.focus(); } // 목록 새로 고침(발표 중 폰에서 부른 거면 창을 띄우지 않음)
   btn.textContent = tr(btn.dataset.i18n || "aiGo");
   if ($("nd").open) $("aiw").hidden = false;
-  st.textContent = tr(AI_MSG[s], { a });
+  st.textContent = s !== "done" ? tr(AI_MSG[s], { a }) : miss.length ? tr("aiPart", { a, b: miss.length }) : list.length === 1 ? tr("aiOneDone", { n: list[0] }) : tr("aiDone", { a });
 }
 $("ai").onclick = () => {
   const w = $("aiw");
   if (w.hidden) { w.hidden = false; $("ais").textContent = ""; $("ai").dataset.i18n = "aiGo"; $("ai").textContent = tr("aiGo"); aiPri(true); return; }
-  aiGo();
+  aiGo(allPages());
+};
+$("aire").onclick = () => aiGo(aiMiss);
+// 내보내기(#82): 장 번호를 붙인 발표 대본(원래 노트가 있으면 노트, 없으면 AI 대본)
+const aiText = () => allPages().map((i) => tr("slideN", { n: i }) + "\n" + (ndOrig?.[i - 1] || aiNotes?.[i - 1] || tr("noNote"))).join("\n\n") + "\n";
+$("aicp").onclick = async () => {
+  const b = $("aicp");
+  try { await navigator.clipboard.writeText(aiText()); b.textContent = tr("copied"); } catch { b.textContent = tr("copyFail"); }
+  setTimeout(() => (b.textContent = tr("aiCopy")), 2000);
+};
+$("aitx").onclick = () => download("\ufeff" + aiText(), "text/plain;charset=utf-8", tr("txtName"));
+const aiClrArm = (/** @type {boolean} */ on) => { const b = $("aiclr"); b.dataset.arm = on ? "1" : ""; b.textContent = tr(on ? "aiClrY" : "aiClr"); };
+$("aiclr").onclick = async () => { // 실수로 지우지 않게 두 번 눌러야 지움
+  if (!$("aiclr").dataset.arm) return aiClrArm(true);
+  aiNotes = null; aiMiss = []; aiSave(); show(target);
+  await $("nc").onclick(); $("ai").focus();
 };
 // 언어 전환(첫 화면 버튼): 정적 글자는 i18n.js가 바꾸고, JS가 쓰는 글자만 여기서 다시 쓴다
 $("lang").onclick = () => setLang(lang() === "ko" ? "en" : "ko");
