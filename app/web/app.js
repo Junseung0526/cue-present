@@ -422,7 +422,9 @@ let aiRunning = false;
 const aiPri = (/** @type {boolean} */ on) => { $("ai").classList.toggle("primary", on); $("nd").querySelector("[data-close]")?.classList.toggle("primary", !on); };
 fetch("/script").then((r) => ($("ai").hidden = r.status !== 204)).catch(() => {}); // 버튼이 보이는지가 곧 "서버에 AI 설정 있음"
 const aiTell = (/** @type {AiStatus["s"]} */ s, /** @type {number | undefined} */ a = undefined) => ws?.readyState === 1 && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "ais", s, a })));
-const pageText = async (p) => (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
+const pdfText = async (p) => (await p.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " ").trim();
+// PDF 글자가 부족하면(도형·그림 속 글자) 같은 장의 PPTX 슬라이드 글자를 씀(#95)
+const pageText = async (p) => { const t = await pdfText(p), x = pptx?.slides?.[p.pageNumber - 1]?.replace(/\s+/g, " ").trim() || ""; return meat(t) < MIN_MEAT && meat(x) > meat(t) ? x : t; };
 const allPages = () => Array.from({ length: pdf.numPages }, (_, i) => i + 1);
 // AI 대본 저장(#82): 이 브라우저 localStorage에만. 같은 PDF(fp)를 다시 열면 복원
 const aiKey = () => "cue-ai-" + fp;
