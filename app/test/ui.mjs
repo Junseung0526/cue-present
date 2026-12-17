@@ -453,7 +453,7 @@ try {
   await pc4.waitFor("!!document.getElementById('file').onchange");
   await pc4.send("DOM.setFileInputFiles", { nodeId: (await pc4.send("DOM.querySelector", { nodeId: (await pc4.send("DOM.getDocument")).root.nodeId, selector: "#file" })).nodeId, files: [join(dir, "fixtures/many.pdf")] });
   await pc4.waitFor("document.getElementById('info').textContent.trim() === '1 / 120' && document.getElementById('qr').style.display === 'block'");
-  await pc4.ev("window.ts = 0; window.tr = 0; const o4 = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('\"thumbs\"')) window.ts++; return o4.call(this, d); }");
+  await pc4.ev("window.ts = 0; const o4 = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('\"thumbs\"')) window.ts++; return o4.call(this, d); }");
   const hm = await phone(await pc4.ev("document.getElementById('copy').dataset.url"));
   await hm.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 120'");
   await hm.ev("window.treq = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('\"thumbs\"')) window.treq++; return o.call(this, d); }; document.getElementById('list').click()");
