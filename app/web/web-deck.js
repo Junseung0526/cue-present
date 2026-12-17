@@ -53,7 +53,13 @@ export function webDeck(u, frame, onState, onFail) {
 
   const onMsg = (/** @type {MessageEvent} */ e) => {
     if (e.source !== frame.contentWindow || e.origin !== u.origin) return; // 이 덱이 보낸 것만
-    const m = e.data;
+    let m = e.data;
+    if (typeof m === "string" && !mode) { // reveal.js postMessage 콜백: {namespace:"reveal",eventName:"callback",method,result}. HTML을 못 읽어도 알아볼 수 있음
+      try { m = JSON.parse(m); } catch { return; }
+      const r = m?.namespace === "reveal" && m.eventName === "callback" && (m.method === "getHorizontalSlides" ? m.result?.length : 0);
+      if (!int(r)) return; // 요소 배열은 JSON에서 {}로 오지만 길이는 남음(세로 묶음은 한 장). 모양이 다르면 무시
+      mode = "reveal"; clearTimeout(timer); clearInterval(poll); st.total = r; at(start(r)); return;
+    }
     if (m?.cue !== 1 || m.t !== "state" || !int(m.page) || !int(m.total) || m.page > m.total) return;
     mode = "embed"; clearTimeout(timer);
     set({ page: m.page, total: m.total, notes: typeof m.notes === "string" && m.notes ? m.notes.slice(0, 8000) : undefined });
@@ -63,6 +69,8 @@ export function webDeck(u, frame, onState, onFail) {
   const onBlur = () => setTimeout(() => { if (document.activeElement === frame) { frame.blur(); focus(); } });
   addEventListener("blur", onBlur);
   const timer = setTimeout(() => mode || onFail("webFail"), WAIT);
+  // postMessage를 켠 reveal.js 덱이면 답이 옴. 덱이 준비될 때까지 1초마다 물어봄(답이 없으면 그대로 두고 WAIT 뒤 안내)
+  const poll = setInterval(() => mode ? clearInterval(poll) : frame.contentWindow?.postMessage(JSON.stringify({ method: "getHorizontalSlides" }), u.origin), 1000);
   frame.src = u.href;
 
   fetch(u.href, { credentials: "omit" }).then((r) => (r.ok ? r.text() : "")).then(async (h) => {
@@ -87,6 +95,6 @@ export function webDeck(u, frame, onState, onFail) {
       else frame.src = mode === "marp" ? base.href + "#" + n : svUrl(n); // Marp는 hash만 바뀌어 다시 불러오지 않음. Slidev 경로 모드는 장마다 다시 불러옴
       at(n);
     },
-    stop() { clearTimeout(timer); removeEventListener("message", onMsg); removeEventListener("blur", onBlur); frame.src = "about:blank"; },
+    stop() { clearTimeout(timer); clearInterval(poll); removeEventListener("message", onMsg); removeEventListener("blur", onBlur); frame.src = "about:blank"; },
   };
 }
