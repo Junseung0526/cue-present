@@ -125,7 +125,7 @@ test("7. black: boolean on만 허용, 그대로 전달", async () => {
   screen.close(); remote.close();
 });
 
-test("8. 잘못된 state(긴 notes, 잘못된 thumb, black 누락) 무시, 정상 notes·thumb는 전달", async () => {
+test("8. 잘못된 notes·thumb는 그 필드만 빼고 장 번호는 전달(#87), black 누락은 무시, 정상 notes·thumb는 전달", async () => {
   const { room, screen: st, remote: rt } = await newRoom();
   const screen = await open(room, "screen", st);
   const remote = await open(room, "remote", rt);
@@ -134,9 +134,10 @@ test("8. 잘못된 state(긴 notes, 잘못된 thumb, black 누락) 무시, 정�
   for (const bad of [{ ...ok, notes: "x".repeat(8001) }, { ...ok, notes: 5 }, { ...ok, thumb: "data:image/png;base64,AA" },
     { ...ok, thumb: "data:image/jpeg;base64," + "A".repeat(60000) }, { page: 1, total: 2 }]) screen.send(JSON.stringify(bad));
   await sleep(300);
-  assert.equal(remote.queue.filter((m) => m.t === "state").length, 0);
+  assert.deepEqual(remote.queue.filter((m) => m.t === "state"), Array(4).fill(ok));
   screen.send(JSON.stringify({ ...ok, notes: "n", thumb }));
-  assert.deepEqual(await until(() => remote.queue.find((m) => m.t === "state")), { ...ok, notes: "n", thumb });
+  await until(() => remote.queue.filter((m) => m.t === "state").length === 5);
+  assert.deepEqual(remote.queue.filter((m) => m.t === "state")[4], { ...ok, notes: "n", thumb });
   screen.close(); remote.close();
 });
 
@@ -307,8 +308,8 @@ test("k. state goal(리허설 장별 목표 초): 정수 1~86400만 전달, 저�
   const ok = { t: "state", page: 1, total: 2, black: false };
   for (const bad of [0, -1, 1.5, "30", 86401]) screen.send(JSON.stringify({ ...ok, goal: bad }));
   screen.send(JSON.stringify({ ...ok, goal: 30 }));
-  await until(() => remote.queue.find((m) => m.t === "state"));
-  assert.deepEqual(remote.queue.filter((m) => m.t === "state"), [{ ...ok, goal: 30 }]);
+  await until(() => remote.queue.filter((m) => m.t === "state").length === 6);
+  assert.deepEqual(remote.queue.filter((m) => m.t === "state"), [...Array(5).fill(ok), { ...ok, goal: 30 }]);
   const r2 = await open(room, "remote", rt, await key(remote));
   assert.deepEqual(await until(() => r2.queue.find((m) => m.t === "state")), ok);
   screen.close(); remote.close(); r2.close();
@@ -321,8 +322,8 @@ test("l. state title(다음 장 제목): 문자열 80자 이하만 전달, 저�
   const ok = { t: "state", page: 1, total: 2, black: false };
   for (const bad of ["x".repeat(81), 5, {}]) screen.send(JSON.stringify({ ...ok, title: bad }));
   screen.send(JSON.stringify({ ...ok, title: "x".repeat(80) }));
-  await until(() => remote.queue.find((m) => m.t === "state"));
-  assert.deepEqual(remote.queue.filter((m) => m.t === "state"), [{ ...ok, title: "x".repeat(80) }]);
+  await until(() => remote.queue.filter((m) => m.t === "state").length === 4);
+  assert.deepEqual(remote.queue.filter((m) => m.t === "state"), [...Array(3).fill(ok), { ...ok, title: "x".repeat(80) }]);
   screen.close(); remote.close();
 });
 
@@ -433,9 +434,16 @@ test("s. state sg(단계 번호·수): 길이 2 정수 1~1000, 첫째 ≤ 둘째
   const st1 = (sg) => JSON.stringify({ t: "state", page: 1, total: 3, black: false, sg });
   for (const bad of [[3, 2], [1], ["1", 2], [0, 2], [1, 1001], [1, 2, 3], "x", null]) screen.send(st1(bad));
   screen.send(st1([1, 2]));
-  const got = await until(() => remote.queue.find((m) => m.t === "state"));
-  assert.deepEqual(got.sg, [1, 2]);
-  assert.equal(remote.queue.filter((m) => m.t === "state").length, 1);
+  await until(() => remote.queue.filter((m) => m.t === "state").length === 9);
+  const all = remote.queue.filter((m) => m.t === "state");
+  assert.ok(all.slice(0, 8).every((m) => m.sg === undefined && m.page === 1));
+  assert.deepEqual(all[8].sg, [1, 2]);
+  // nx(다음 장 번호, #89): 1~total 정수만
+  for (const nx of [0, 4, 1.5, "2"]) screen.send(JSON.stringify({ t: "state", page: 1, total: 3, black: false, nx }));
+  screen.send(JSON.stringify({ t: "state", page: 1, total: 3, black: false, nx: 3 }));
+  await until(() => remote.queue.filter((m) => m.t === "state").length === 14);
+  const nxs = remote.queue.filter((m) => m.t === "state").slice(9).map((m) => m.nx);
+  assert.deepEqual(nxs, [undefined, undefined, undefined, undefined, 3]);
   const r2 = await open(room, "remote", rt, await key(remote));
   assert.equal((await until(() => r2.queue.find((m) => m.t === "state"))).sg, undefined);
   screen.close(); r2.close();

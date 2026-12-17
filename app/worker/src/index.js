@@ -315,16 +315,18 @@ export class Room extends DurableObject {
       track(this.env, "end", since(a.exp));
       for (const o of this.ctx.getWebSockets("remote")) { try { o.close(4010, "ended"); } catch {} }
     } else if (m.t === "state" && int(m.page) && int(m.total) && typeof m.black === "boolean") {
-      const { notes, thumb } = m;
-      if (notes !== undefined && (typeof notes !== "string" || notes.length > 8000)) return drop("notes", m);
-      if (thumb !== undefined && (typeof thumb !== "string" || !thumb.startsWith("data:image/jpeg;base64,") || thumb.length > 60000)) return drop("thumb", m);
-      if (m.goal !== undefined && !(Number.isInteger(m.goal) && m.goal >= 1 && m.goal <= 86400)) return drop("goal", m); // 리허설 장별 목표(초). 저장 안 함
-      if (m.title !== undefined && (typeof m.title !== "string" || m.title.length > 80)) return drop("title", m);
-      if (m.sg !== undefined && !(Array.isArray(m.sg) && m.sg.length === 2 && int(m.sg[0]) && int(m.sg[1]) && m.sg[1] <= 1000 && m.sg[0] <= m.sg[1])) return drop("sg", m); // 단계 번호·수(저장 안 함)
+      // 선택 필드가 잘못되면 그 필드만 빼고 장 번호는 계속 전달(#87). 모두 저장 안 함
+      const opt = (k, ok) => { if (m[k] === undefined || ok(m[k])) return m[k]; drop(k, m); return undefined; };
+      const notes = opt("notes", (v) => typeof v === "string" && v.length <= 8000);
+      const thumb = opt("thumb", (v) => typeof v === "string" && v.startsWith("data:image/jpeg;base64,") && v.length <= 60000);
+      const goal = opt("goal", (v) => Number.isInteger(v) && v >= 1 && v <= 86400); // 리허설 장별 목표(초)
+      const title = opt("title", (v) => typeof v === "string" && v.length <= 80);
+      const sg = opt("sg", (v) => Array.isArray(v) && v.length === 2 && int(v[0]) && int(v[1]) && v[1] <= 1000 && v[0] <= v[1]); // 단계 번호·수
+      const nx = opt("nx", (v) => int(v) && v <= m.total); // 다음 묶음 첫 장 번호(#89)
       const base = /** @satisfies {ToRemote} */ ({ t: "state", page: m.page, total: m.total, black: m.black });
       const saved = JSON.stringify(base); // notes·thumb·goal·title은 저장 안 함
       if (saved !== (await this.ctx.storage.get("state"))) await this.ctx.storage.put("state", saved);
-      const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ ...base, notes, thumb, goal: m.goal, title: m.title, sg: m.sg }));
+      const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ ...base, notes, thumb, goal, title, sg, nx }));
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else drop("screen", m); // 허용 안 된 종류 또는 잘못된 state
   }
