@@ -305,6 +305,16 @@ try {
   await pc2.waitFor("document.getElementById('ais').textContent.startsWith('슬라이드에 글자가 없어')", 60000);
   assert.equal(await pc2.ev("window.aiReq.length"), nReq, "근거 없는 장만이면 요청하지 않음");
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  // #95 같은 PDF에 PPTX를 함께 고르면 PDF에 없는 2장 글자를 PPTX 슬라이드(도형)에서 가져와 보냄
+  await pc2.ev("document.getElementById('info').textContent = ''"); // 같은 PDF라 다시 그려질 때까지(show가 PPTX를 받은 뒤 씀)
+  await pick("fixtures/blank.pdf", "fixtures/shapes.pptx");
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
+  await pc2.ev("document.getElementById('nc').click()");
+  await pc2.waitFor("document.getElementById('nd').open && !!document.getElementById('aio2')");
+  await pc2.ev("document.getElementById('aio2').click()");
+  await pc2.waitFor("document.getElementById('ais').textContent === '2장 대본을 다시 만들었어요.'", 60000);
+  assert.deepEqual(await pc2.ev("window.aiReq.at(-1).slides"), [{ n: 2, text: "Sorting rules inside a shape", note: "" }]);
+  await pc2.ev("document.querySelector('#nd [data-close]').click()");
   await pick("fixtures/notes-page.pdf", "fixtures/notes.pptx"); // 장 수가 같으면 경고 없이 장별 노트 목록
   await pc2.waitFor("document.getElementById('npm').checked && document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
   await pc2.ev("document.getElementById('nc').click()");
