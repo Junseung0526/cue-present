@@ -191,8 +191,11 @@ function connect() {
     else if (m.t === "peer") onPeer(m.on);
     else if (m.t === "paired") { // 새 폰이 짝을 넘겨받음(QR 다시 보기 또는 폰의 넘겨주기). 첫 짝짓기는 알리지 않음
       if (repairing) { repairing = false; qrMode(false); $("qr").style.display = "none"; }
+      drawQr(); // 쓴 h는 무효라 기본 QR로
       if (swap) toast(tr("swapped"));
     }
+    else if (m.t === "repair") drawQr(m.h); // 서버가 넘겨받기 창의 새 1회용 h를 줌(새 폰이 쓰면 바로 다시 줌)
+    else if (m.t === "ask") onAsk(m.on, m.id); // 새 폰 허용 확인(#100)
     else if (m.t === "end") finish(true); // 폰에서 확인을 거쳐 보낸 끝내기(폰 안내대로 연결을 닫음)
     else if (m.t === "ai") { // 폰에서 동의를 받고 보낸 AI 대본 요청(#73). 이미 있으면 PC에서 고친 대본을 덮지 않게 빈 장만 만듦(#82)
       const l = aiNotes ? allPages().filter((i) => !aiNotes?.[i - 1]) : allPages();
@@ -228,11 +231,15 @@ async function makeRoom() {
     peerOn = everPaired = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
   }
   ({ room, screen, remote, exp } = j);
-  const url = `${location.origin}/remote.html#room=${room}&t=${remote}&exp=${exp}&lang=${lang()}`; // 폰도 PC와 같은 언어로
-  const qr = qrcode(0, "M"); qr.addData(url); qr.make();
-  $("qrimg").src = qr.createDataURL(6); $("copy").dataset.url = url;
+  drawQr();
   if (!peerOn) $("qr").style.display = "block"; // 같은 방에 폰이 붙어 있으면 새 PDF만 보냄
   if (!same) connect(); getCode();
+}
+// h: 넘겨받기 창의 1회용 코드(#100). 있으면 그 QR로만 새 폰이 붙을 수 있음
+function drawQr(h = "") {
+  const url = `${location.origin}/remote.html#room=${room}&t=${remote}&exp=${exp}&lang=${lang()}${h && "&h=" + h}`; // 폰도 PC와 같은 언어로
+  const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+  $("qrimg").src = qr.createDataURL(6); $("copy").dataset.url = url;
 }
 // QR 옆 6자리 코드(#31). 만료되면 QR이 떠 있는 동안 새로 받는다. 실패하면 코드 줄만 숨김
 let codeT;
@@ -271,12 +278,23 @@ $("qrclose").onclick = () => {
   if (repairing) { repairing = false; qrMode(false); if (ws?.readyState === 1) ws.send('{"t":"repair","off":true}'); }
   $("qr").style.display = "none"; document.body.classList.add("started"); startRec(); };
 $("rretry").onclick = makeRoom;
+// 새 폰 허용 확인(#100): 묻는 동안 QR·코드를 숨겨 다른 폰이 끼어들지 않게. 답은 물어본 그 폰(id)에만
+let askId = "";
+function onAsk(on, id) {
+  if (on) { askId = id; $("qr").style.display = "none"; if (!$("ad").open) $("ad").showModal(); }
+  else if (id === askId) answered();
+}
+const answered = () => { askId = ""; $("ad").close(); if (repairing) $("qr").style.display = "block"; };
+const answer = (ok) => { if (ws?.readyState === 1 && askId) ws.send(JSON.stringify({ t: "ask", ok, id: askId })); answered(); };
+$("ady").onclick = () => answer(true); $("adn").onclick = () => answer(false);
+$("ad").oncancel = (e) => { e.preventDefault(); answer(false); }; // Esc는 거부
 $("rclose").onclick = () => { $("rerr").style.display = "none"; document.body.classList.add("started"); startRec(); };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("copy").dataset.url); $("copy").textContent = tr("copied"); setTimeout(() => ($("copy").textContent = tr("copy")), 2000); } catch { $("copy").textContent = tr("copyFail"); } };
 $("qrbtn").onclick = () => { // 짝짓기 해제 후 QR 표시. 방이 없으면(생성 실패) 다시 만든다
   if (!live()) return makeRoom(); // 방이 없거나 만료(임박)면 새로 만든다
   if (ws?.readyState === 1) ws.send('{"t":"repair"}');
   if (everPaired) { repairing = true; qrMode(true); }
+  drawQr(); // 예전 h는 버림. 서버 답(repair)이 오면 새 h로 다시 그림
   $("qr").style.display = "block"; getCode();
 };
 addEventListener("beforeunload", (e) => { if (room) { e.preventDefault(); e.returnValue = ""; } });
