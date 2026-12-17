@@ -112,7 +112,7 @@ export default {
       const rs = await env.ROOM.get(env.ROOM.idFromName(b.room)).aiRoom(12);
       if (rs) return new Response(rs === 409 ? "not paired" : "quota", { status: rs });
       // 학과 서버 비용 상한: 전체 하루 AI_DAILY회(기본 200), 한 사람이 다 못 쓰게 IP(/64)당 하루 AI_IP_DAILY회(기본 50)
-      if (!(await codes(env).aiTake(await ipHash(env, req), Number(env.AI_IP_DAILY) || 50, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
+      if (!(await inst(env, "ai").aiTake(await ipHash(env, req), Number(env.AI_IP_DAILY) || 50, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
       if (!aiOn(env)) return new Response("ai not configured", { status: 503 });
       try {
         const scripts = await writeScripts(env, b.lang, slides, fetch, opts);
@@ -132,15 +132,18 @@ export default {
       const b = (await req.json().catch(() => null)) || {};
       if (typeof b.room !== "string" || !/^[0-9a-f]{16}$/.test(b.room) || !Number.isInteger(b.exp) || b.exp < Date.now() / 1000
         || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
-      return Response.json(await codes(env).issue(b.room, b.exp, (Number(env.CODE_TTL) || 600) * 1000));
+      return Response.json(await inst(env, "codes:" + shard(b.room)).issue(b.room, b.exp, (Number(env.CODE_TTL) || 600) * 1000, shard(b.room)));
     }
     if (req.method === "POST" && url.pathname === "/codes/claim") { // 코드 → remote 링크. 시도 제한은 codes DO가 정확히 셈
       const origin = req.headers.get("Origin"); // 다른 사이트가 방문자 브라우저로 대입하는 것 방지
       if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
       const b = (await req.json().catch(() => null)) || {};
       if (typeof b.code !== "string" || !/^\d{6}$/.test(b.code)) return new Response("bad code", { status: 400 });
-      const r = await codes(env).claim(b.code, await ipHash(env, req), Number(env.CODE_FAILS) || 100);
-      if (r.status) return new Response(r.status === 429 ? "too many attempts" : "no such code", { status: r.status });
+      // 틀린 시도 IP 집계는 코드 인스턴스와 따로(어느 첫 자리를 노려도 한 IP는 10회). 막힌 IP는 코드를 보지도 않음
+      const ip = await ipHash(env, req), lim = inst(env, "ipf:" + ip[0]);
+      if (!(await lim.ipOk(ip))) return new Response("too many attempts", { status: 429 });
+      const r = await inst(env, "codes:" + b.code[0]).claim(b.code, Number(env.CODE_FAILS) || 10);
+      if (r.status) { await lim.ipFail(ip); return new Response("no such code", { status: 404 }); }
       if (!(await env.ROOM.get(env.ROOM.idFromName(r.room)).canPair())) return new Response("paired", { status: 410 });
       return Response.json({ room: r.room, exp: r.exp, remote: await makeToken(env, r.room, r.exp, "remote") });
     }
@@ -159,10 +162,15 @@ export default {
   },
 };
 
-// 코드 → 방 조회는 전역 저장소가 필요해서 Room 클래스의 "codes" 인스턴스 하나를 쓴다(방 이름은 16hex라 겹치지 않음). 새 클래스·마이그레이션 없이
-const codes = (env) => env.ROOM.get(env.ROOM.idFromName("codes"));
+// 코드·한도 저장은 Room 클래스의 이름 붙은 인스턴스를 쓴다(방 이름은 16hex라 겹치지 않음). 새 클래스·마이그레이션 없이.
+// 하나에 몰리지 않게 나눔(#103): 코드는 첫 자리별 "codes:0"~"codes:9"(방마다 첫 자리가 정해져 방 → 코드 매핑도 같은 곳), 틀린 시도 IP 집계는 IP 해시 첫 글자별 "ipf:0"~"ipf:f", AI 한도는 "ai".
+// 예전 "codes" 하나에 있던 값은 옮기지 않는다: 코드는 10분짜리라 배포 순간 떠 있던 코드만 404(PC가 새로 받으면 됨), AI 하루 횟수는 그날만 새로 센다. 예전 인스턴스는 alarm이 만료 뒤 스스로 비운다
+const inst = (env, name) => env.ROOM.get(env.ROOM.idFromName(name));
+const shard = (room) => String(parseInt(room.slice(0, 8), 16) % 10);
 const WIN = 600000, IP_FAILS = 10; // 실패 집계 창 10분, IP당 실패 10회
 const endAt = (v) => v.until ?? v.w + WIN;
+/** 10분 창 집계를 읽음(창이 지났으면 0부터) @returns {Promise<{ w: number, n: number }>} */
+const win = async (s, k, now) => { const v = (await s.get(k)) || { w: now, n: 0 }; if (now - v.w >= WIN) { v.w = now; v.n = 0; } return v; };
 
 const unit = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
 const int = (n) => Number.isInteger(n) && n >= 1 && n <= 100000;
@@ -253,8 +261,8 @@ export class Room extends DurableObject {
     return true;
   }
 
-  // 아래 issue·claim·alarm의 codes 분기는 "codes" 인스턴스에서만 쓴다. 방당 코드 1개, 새로 발급하면 이전 코드는 무효
-  async issue(room, exp, ttl) {
+  // 아래 issue·claim은 "codes:<d>" 인스턴스에서만 쓴다. 코드 첫 자리는 d. 방당 코드 1개, 새로 발급하면 이전 코드는 무효
+  async issue(room, exp, ttl, d) {
     const s = this.ctx.storage, now = Date.now(), old = /** @type {{ code: string } | undefined} */ (await s.get("r:" + room));
     if (old) await s.delete("c:" + old.code);
     let code;
@@ -262,7 +270,7 @@ export class Room extends DurableObject {
       if (i > 20) throw new Error("code space full");
       const n = crypto.getRandomValues(new Uint32Array(1))[0];
       if (n >= 4294000000) continue; // 10^6의 배수 아래만 써서 치우침 없게
-      code = String(n % 1000000).padStart(6, "0");
+      code = d + String(n % 100000).padStart(5, "0");
       const c = /** @type {{ until: number } | undefined} */ (await s.get("c:" + code));
       if (!c || c.until < now) break;
     }
@@ -272,27 +280,39 @@ export class Room extends DurableObject {
     return { code, ms: t - now };
   }
 
-  // 실패만 센다. IP(/64)당 10분 10회 넘으면 맞는 코드도 429. 전체 실패는 막지 않고 10분에 alert회 넘을 때 경보 로그만(#101: 막으면 IP 몇 개로 모두의 코드 입력이 멈춤). 성공하면 코드를 바로 지운다
-  async claim(code, ip, alert) {
+  // 맞으면 코드를 바로 지우고 돌려줌. 틀리면 404, 이 인스턴스 실패가 10분에 alert회 넘을 때 경보 로그만(#101: 전체를 막으면 IP 몇 개로 모두의 코드 입력이 멈춤)
+  async claim(code, alert) {
     const s = this.ctx.storage, now = Date.now();
-    const win = async (/** @type {string} */ k) => { const v = /** @type {{ w: number, n: number }} */ ((await s.get(k)) || { w: now, n: 0 }); if (now - v.w >= WIN) { v.w = now; v.n = 0; } return v; };
-    const g = await win("g"), i = await win("ip:" + ip);
-    if (i.n >= IP_FAILS) return { status: 429 };
     const c = /** @type {{ room: string, exp: number, until: number } | undefined} */ (await s.get("c:" + code));
     if (c && c.until >= now) { await s.delete(["c:" + code, "r:" + c.room]); return c; } // 성공은 한도에 안 셈(#92)
-    i.n++; g.n++;
-    if (g.n === alert) console.warn("code fails high", alert); // 몇 번인지만. 코드·IP는 찍지 않음
-    await s.put({ kind: "codes", g, ["ip:" + ip]: i });
+    const g = await win(s, "g", now);
+    if (++g.n === alert) console.warn("code fails high", alert); // 몇 번인지만. 코드·IP는 찍지 않음
+    await s.put({ kind: "codes", g });
     if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
     return { status: 404 };
   }
 
+  // 틀린 시도 IP 집계("ipf:<x>" 인스턴스): IP(/64)당 10분 10회 넘으면 맞는 코드도 429
+  async ipOk(ip) { return (await win(this.ctx.storage, "ip:" + ip, Date.now())).n < IP_FAILS; }
+  async ipFail(ip) { // shortcut: 확인과 기록이 따로라 동시에 몰리면 몇 번 더 받을 수 있음. 문제 되면 확인·기록을 한 호출로
+    const s = this.ctx.storage, now = Date.now(), i = await win(s, "ip:" + ip, now);
+    i.n++;
+    await s.put({ kind: "codes", ["ip:" + ip]: i });
+    if (!(await s.getAlarm())) await s.setAlarm(now + WIN);
+  }
+
   async alarm() {
-    if ((await this.ctx.storage.get("kind")) === "codes") { // 만료된 코드·집계만 지우고, 남은 게 있으면 10분 뒤 다시
-      const all = await this.ctx.storage.list(), now = Date.now();
-      const old = [...all].filter(([k, v]) => k !== "kind" && endAt(v) < now).map(([k]) => k);
-      for (let i = 0; i < old.length; i += 128) await this.ctx.storage.delete(old.slice(i, i + 128));
-      if (all.size - old.length > 1) await this.ctx.storage.setAlarm(now + WIN); else await this.ctx.storage.deleteAll();
+    const s = this.ctx.storage;
+    if ((await s.get("kind")) === "codes") { // 만료된 코드·집계만 지우고, 남은 게 있으면 10분 뒤 다시. 한꺼번에 읽지 않게 512개씩(#103)
+      const now = Date.now();
+      let after = "", left = 0;
+      for (;;) {
+        const page = await s.list(after ? { limit: 512, startAfter: after } : { limit: 512 }), old = [];
+        for (const [k, v] of page) { after = k; if (k !== "kind") endAt(v) < now ? old.push(k) : left++; }
+        for (let i = 0; i < old.length; i += 128) await s.delete(old.slice(i, i + 128));
+        if (page.size < 512) break;
+      }
+      if (left) await s.setAlarm(now + WIN); else await s.deleteAll();
       return;
     }
     if (this.ctx.getWebSockets().length) await this.ctx.storage.setAlarm(Date.now() + 6 * 3600 * 1000);

@@ -594,6 +594,19 @@ test("t6. 코드 대입이 많아도(#101) 전체를 막지 않음: 여러 IP가
   assert.equal((await claim(code, ipN())).status, 200);
 });
 
+test("t7. 코드 나누기(#103): 코드 첫 자리는 방마다 정해지고 모두 찾아지며, 첫 자리가 달라도 한 IP의 틀린 시도는 합쳐 10회", async () => {
+  for (let k = 0; k < 6; k++) {
+    const r = await newRoom(), { code: c1 } = await (await newCode(r)).json(), { code: c2 } = await (await newCode(r)).json();
+    assert.equal(c1[0], String(parseInt(r.room.slice(0, 8), 16) % 10));
+    assert.equal(c2[0], c1[0]);
+    assert.equal((await claim(c1, ipN())).status, 404); // 다시 발급하면 이전 코드 무효
+    assert.equal((await claim(c2, ipN())).status, 200);
+  }
+  const r = await newRoom(), { code } = await (await newCode(r)).json(), ip = ipN();
+  for (let d = 0; d < 10; d++) assert.equal((await claim(`${d}99999`.replace(code, "000000"), ip)).status, 404);
+  assert.equal((await claim(code, ip)).status, 429);
+});
+
 test("t4. 코드는 짝짓기 전까지만: QR 폰이 붙으면 410, 다시 발급하면 이전 코드 무효, repair 창에선 다시 됨", async () => {
   const r = await newRoom();
   const { code: c1 } = await (await newCode(r)).json();
