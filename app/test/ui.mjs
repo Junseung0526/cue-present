@@ -339,17 +339,13 @@ try {
   assert.equal(await pc2.ev("document.querySelectorAll('#sdt2 tr').length"), 4); // 머리글 + 2장 + 합계
   assert.ok((await pc2.ev(txt("sdt2"))).includes("목표") && (await pc2.ev("document.querySelector('#sdt2 td.over') !== null")));
   await pc2.shot("feat1-pc-summary.png");
-  await hp.waitFor("!document.getElementById('lk').hidden");
-  assert.equal(await hp.ev(txt("lk")), "발표가 끝났어요. 수고하셨어요");
+  await sleep(500); // #91 리허설 끝내기는 기록만 저장하고 방은 유지: 폰은 그대로 연결
+  assert.ok(await hp.ev("document.getElementById('lk').hidden && document.getElementById('cs').textContent === '연결됨'"));
   await pc2.ev("const o = URL.createObjectURL; URL.createObjectURL = (b) => (window.bl = b, o(b)); HTMLAnchorElement.prototype.click = function () { window.dl = this.download; }; document.getElementById('csv').click()"); // CSP가 blob fetch를 막으므로 Blob을 직접 읽음
   assert.equal(await pc2.ev("window.dl"), "cue-장별시간.csv");
   const csv = await pc2.ev("window.bl.text()");
   assert.ok(csv.startsWith("장,시간(초),목표(초)\r\n1,") && csv.includes("합계,")); // text()는 BOM을 떼므로 앞 3바이트를 따로 확인
   assert.equal(await pc2.ev("window.bl.slice(0, 3).arrayBuffer().then((b) => [...new Uint8Array(b)].join())"), "239,187,191");
-  // 방은 닫힘: 같은 폰 링크로 다시 들어가면 종료 안내
-  const hp2 = await phone(url2);
-  await hp2.waitFor("!document.getElementById('lk').hidden");
-  assert.equal(await hp2.ev(txt("lk")), "발표가 끝났어요. 수고하셨어요");
   // #29 두 번째 리허설: 지난 기록과 비교, 목표는 브라우저에 남아 있음(서버 저장 없음)
   await pc2.ev("document.querySelector('#sd [data-close]').click(); document.getElementById('rb').click()");
   await pc2.waitFor("document.querySelector('#rdl input').value === '0.02'");
@@ -360,12 +356,10 @@ try {
   await pc2.ev("document.getElementById('edy').click()");
   await pc2.waitFor(dlg("sd") + " && document.getElementById('sds').textContent.includes('리허설 2번째')");
   assert.ok((await pc2.ev(txt("sdt2"))).includes("지난 리허설"));
-  // #27 폰에서 끝내기: 확인창 -> PC 요약(목표 없는 일반 발표)
+  // #27 폰에서 끝내기: 확인창 -> PC 요약(목표 없는 일반 발표). 리허설 두 번 내내 같은 폰(#91)
   await pc2.ev("document.querySelector('#sd [data-close]').click()");
-  await pick("fixtures/notes-page.pdf");
-  await pc2.waitFor("document.getElementById('qr').style.display === 'block' && document.getElementById('info').textContent.trim() === '1 / 2'");
-  const hp3 = await phone(await pc2.ev("document.getElementById('copy').dataset.url"));
-  await hp3.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 2'");
+  const hp3 = hp;
+  assert.equal(await hp3.ev("document.getElementById('cs').textContent"), "연결됨");
   await hp3.ev("document.getElementById('end2').click()");
   await hp3.waitFor(dlg("ed"));
   assert.ok(await hp3.ev("[...document.querySelectorAll('#ed button')].every((b) => b.getBoundingClientRect().height >= 44)"));
@@ -377,6 +371,19 @@ try {
   await hp3.waitFor("!document.getElementById('lk').hidden");
   assert.equal(await hp3.ev(txt("lk")), "발표가 끝났어요. 수고하셨어요");
   await hp3.shot("feat1-phone-ended.png");
+  // 방은 닫힘: 같은 폰 링크로 다시 들어가면 종료 안내
+  const hp2 = await phone(url2);
+  await hp2.waitFor("!document.getElementById('lk').hidden");
+  assert.equal(await hp2.ev(txt("lk")), "발표가 끝났어요. 수고하셨어요");
+  // #91 시작(폰 연결·QR 닫기·리허설) 전에 훑어본 시간은 기록하지 않음
+  await pc2.ev("document.querySelector('#sd [data-close]').click()");
+  await pick("fixtures/notes-page.pdf");
+  await pc2.waitFor("document.getElementById('qr').style.display === 'block' && document.getElementById('info').textContent.trim() === '1 / 2'");
+  await press("ArrowRight"); await at(2); await sleep(1200); await press("ArrowLeft"); await at(1);
+  await pc2.ev("document.getElementById('eb').click()"); await pc2.waitFor(dlg("ed")); await pc2.ev("document.getElementById('edy').click()");
+  await pc2.waitFor(dlg("sd"));
+  assert.ok((await pc2.ev(txt("sds"))).includes("아직 시간 기록이 없어요"));
+  await pc2.ev("document.querySelector('#sd [data-close]').click()");
   // #28 샘플 체험: ?demo=1로 열면 QR, 폰에 PPTX 노트, 내 PDF로 하기 -> 첫 화면
   assert.ok(await pc2.ev("!!document.getElementById('demo') && document.getElementById('demo').getAttribute('href') === '?demo=1'"));
   const pc3Url = await tab(BASE + "/index.html?demo=1"), pc3 = { ...(await conn(pc3Url)), wsUrl: pc3Url };

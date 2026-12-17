@@ -180,7 +180,7 @@ function connect() {
       if (repairing) { repairing = false; qrMode(false); $("qr").style.display = "none"; }
       if (swap) toast(tr("swapped"));
     }
-    else if (m.t === "end") finish(); // 폰에서 확인을 거쳐 보낸 끝내기
+    else if (m.t === "end") finish(true); // 폰에서 확인을 거쳐 보낸 끝내기(폰 안내대로 연결을 닫음)
     else if (m.t === "ai") aiGo(); // 폰에서 동의를 받고 보낸 AI 대본 요청(#73)
   };
 }
@@ -309,10 +309,10 @@ else if (q && new URL(q, location.href).origin === location.origin) open({ url: 
 
 // 장별 시간 기록: 시작(폰 연결·리허설 시작) 뒤 장이 바뀔 때마다 이전 장에 시간을 더함
 const mmss = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.round(s % 60)).padStart(2, "0");
-function lap(p) { const n = Date.now(); if (t0) rec[cp] = (rec[cp] || 0) + n - at; else t0 = n; at = n; cp = p; }
-const startRec = () => { if (!t0) lap(page); };
+function lap(p) { const n = Date.now(); if (t0) rec[cp] = (rec[cp] || 0) + n - at; at = n; cp = p; } // 시작 전엔 장만 기억(훑어본 시간은 안 잼, #91)
+const startRec = () => { if (!t0) { t0 = at = Date.now(); cp = page; } };
 for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("dialog [data-close]"))) b.onclick = () => b.closest("dialog").close();
-$("eb").onclick = () => $("ed").showModal();
+$("eb").onclick = () => { const p = $("ed").querySelector("p"); p.dataset.i18n = rh ? "edPRh" : "edP"; p.textContent = tr(p.dataset.i18n); $("ed").showModal(); };
 $("edy").onclick = () => { $("ed").close(); finish(); };
 // 리허설 기록(장별 목표·지난 기록)은 이 브라우저 localStorage에만 저장. 파일 내용은 저장 안 함
 const store = () => { try { return JSON.parse(localStorage["cue-rh-" + fp]) || {}; } catch { return {}; } };
@@ -329,8 +329,8 @@ $("rb").onclick = () => {
 $("rds").onclick = () => {
   const goals = [...$("rdl").querySelectorAll("input")].map((x) => Math.round(+x.value * 60) || 0);
   save({ ...store(), goals }); rh = { goals };
-  t0 = 0; rec = {}; cp = 1; startRec(); // 처음부터 다시 잼
-  $("rd").close(); $("qr").style.display = "none"; document.body.classList.add("started"); show(1);
+  t0 = 0; rec = {};
+  $("rd").close(); $("qr").style.display = "none"; document.body.classList.add("started"); show(1); startRec(); // 1장부터 다시 잼
 };
 setInterval(() => {
   if (!rh) return;
@@ -338,8 +338,9 @@ setInterval(() => {
   $("rh").textContent = tr("rhud", { n: page, t: mmss(d) }) + (g ? " / " + mmss(g) : "");
   $("rh").className = g && d > g ? "over" : ""; $("rh").style.display = "block";
 }, 500);
-// 발표 끝내기: 방을 닫고 장별 시간 요약을 보여 줌
-function finish() {
+// 발표 끝내기: 방을 닫고 장별 시간 요약을 보여 줌. PC에서 끝낸 리허설은 기록만 저장하고 방·폰 연결은 유지(#91)
+function finish(fromPhone = false) {
+  const keep = !!rh && !fromPhone;
   lap(page);
   const n = pdf.numPages, secs = Array.from({ length: n }, (_, i) => Math.round((rec[i + 1] || 0) / 1000)), sum = (a) => a.reduce((x, y) => x + (y || 0), 0);
   const st = store(), prev = rh && st.runs?.at(-1), goals = rh?.goals.some(Boolean) ? rh.goals : null;
@@ -356,9 +357,13 @@ function finish() {
   csvData = "\ufeff" + [[tr("cSlide"), tr("cTime"), ...(goals ? [tr("cGoal")] : []), ...(prev ? [tr("cPrev")] : [])],
     ...secs.map((v, i) => [i + 1, v, ...(goals ? [goals[i] || ""] : []), ...(prev ? [prev.secs[i] ?? ""] : [])]),
     [tr("total"), sum(secs), ...(goals ? [sum(goals)] : []), ...(prev ? [sum(prev.secs)] : [])]].map((r) => r.join(",")).join("\r\n");
-  if (ws) { clearTimeout(rt); if (ws.readyState === 1) ws.send('{"t":"end"}'); ws.onclose = null; ws.close(); ws = null; }
-  room = null; delete sessionStorage.room; rh = null; $("rh").style.display = "none"; $("qr").style.display = "none";
-  peerOn = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
+  rh = null; $("rh").style.display = "none"; $("qr").style.display = "none";
+  if (keep) { t0 = 0; rec = {}; startRec(); sendState(); } // 다음 회차·발표를 위해 지금부터 새로 잼. 폰의 장별 목표도 지움
+  else {
+    if (ws) { clearTimeout(rt); if (ws.readyState === 1) ws.send('{"t":"end"}'); ws.onclose = null; ws.close(); ws = null; }
+    room = null; delete sessionStorage.room;
+    peerOn = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
+  }
   $("sd").showModal();
 }
 $("csv").onclick = () => {
