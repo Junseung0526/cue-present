@@ -13,6 +13,24 @@ const open = (room, role, t, s = "", exp = exps[room]) => new Promise((res, rej)
   ws.addEventListener("open", () => res(ws));
   ws.addEventListener("error", () => rej(new Error("ws error")));
 });
+const openH = (room, rt, h) => new Promise((res, rej) => { // 1회용 h를 든 remote(넘겨받기·넘겨주기)
+  const ws = new WebSocket(`${WS}/rooms/${room}/ws?role=remote&token=${rt}&exp=${exps[room]}${h ? "&h=" + h : ""}`);
+  ws.queue = []; ws.addEventListener("message", (e) => ws.queue.push(JSON.parse(e.data)));
+  ws.addEventListener("close", (e) => { ws.code = e.code; ws.reason = e.reason; });
+  ws.addEventListener("open", () => res(ws)); ws.addEventListener("error", () => rej(new Error("ws error")));
+});
+// PC가 넘겨받기 창을 열고 받은 h (#100). n번째 repair 답을 기다림
+const repairH = async (screen) => { const n = screen.queue.filter((m) => m.t === "repair").length; screen.send('{"t":"repair"}'); return (await until(() => screen.queue.filter((m) => m.t === "repair")[n])).h; };
+// h로 붙어 PC 허용을 받은 뒤 받은 세션 키로 다시 붙은 새 폰
+const approved = async (room, rt, screen, h) => {
+  const w = await openH(room, rt, h);
+  assert.ok(await until(() => w.queue.find((m) => m.t === "wait")));
+  const id = (await until(() => screen.queue.findLast((m) => m.t === "ask" && m.on)))?.id;
+  screen.send(JSON.stringify({ t: "ask", ok: true, id }));
+  const k = await key(w);
+  assert.ok(k);
+  return open(room, "remote", rt, k); // 폰처럼 4011 닫힘을 기다리지 않고 받은 키로 다시 붙음
+};
 const key = (ws) => until(() => ws.queue.find((m) => m.t === "paired")?.key);
 const closed = (ws) => new Promise((res) => ws.addEventListener("close", (e) => res(e.code)));
 const until = async (f, ms = Number(process.env.UNTIL_MS) || 2000) => { const s = Date.now(); while (Date.now() - s < ms) { const v = f(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } };
@@ -178,13 +196,12 @@ test("b. 짝짓기: 첫 remote paired 키, 키 없는 두 번째 4003, 맞는 �
   assert.equal(r4.readyState, 1); // 창만 열림: 기존 폰은 유지
   r4.send('{"t":"next"}');
   assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "next")), { t: "next" });
-  const r5 = await open(room, "remote", rt);
-  assert.ok(await key(r5));
-  assert.equal(await until(() => r4.code, 20000), 4009); // 새 폰이 붙는 순간 교체
+  const r5 = await approved(room, rt, screen, await repairH(screen));
+  assert.equal(await until(() => r4.code, 40000), 4009); // PC가 허용하는 순간 교체
   assert.ok(await until(() => screen.queue.find((m) => m.t === "paired")));
   assert.equal(r5.readyState, 1);
   const r6 = await open(room, "remote", rt, k);
-  assert.equal(await until(() => r6.code, 20000), 4003); // 옛 키는 무효
+  assert.equal(await until(() => r6.code, 40000), 4003); // 옛 키는 무효
   screen.close(); r5.close();
 });
 
@@ -193,19 +210,17 @@ test("m. repair 뒤 off를 보내면 키 없는 접속은 4003이고 기존 폰 
   const screen = await open(room, "screen", st);
   const r1 = await open(room, "remote", rt);
   const k = await key(r1);
-  screen.send('{"t":"repair"}');
+  const h0 = await repairH(screen);
   screen.send('{"t":"repair","off":true}');
   await sleep(200);
-  const r2 = await open(room, "remote", rt);
+  const r2 = await openH(room, rt, h0);
   assert.equal(await until(() => r2.code, 20000), 4003);
   assert.equal(r1.readyState, 1);
-  screen.send('{"t":"repair"}');
-  await sleep(200);
+  const h = await repairH(screen);
   const r3 = await open(room, "remote", rt, k); // 옛 폰이 맞는 키로 재접속: 대체만 되고 창은 남음
   assert.equal(await until(() => r1.code, 20000), 4009);
-  const r4 = await open(room, "remote", rt);
-  assert.ok(await key(r4));
-  assert.equal(await until(() => r3.code, 20000), 4009);
+  const r4 = await approved(room, rt, screen, h);
+  assert.equal(await until(() => r3.code, 40000), 4009);
   screen.close(); r4.close();
 });
 
@@ -464,16 +479,61 @@ test("11. 같은 IP가 1분에 방을 30개 넘게 만들면 429", { skip: !proc
   assert.ok(codes.includes(429), `429 없음: ${codes.join(",")}`);
 });
 
-test("r2. 폰의 handoff가 PC의 repair 창을 덮어쓰지 않음: repair 중에도 h 없는 새 폰이 붙음", async () => {
+test("r2. 폰의 handoff가 PC의 repair 창을 덮어쓰지 않음: repair 중에도 PC의 h로 새 폰이 붙음", async () => {
   const { room, screen: st, remote: rt } = await newRoom();
   const screen = await open(room, "screen", st);
   const a = await open(room, "remote", rt);
   await key(a);
-  screen.send('{"t":"repair"}'); await sleep(200);
+  const h = await repairH(screen);
   a.send('{"t":"handoff"}'); await until(() => a.queue.find((m) => m.t === "handoff"));
-  const b = await open(room, "remote", rt);
-  assert.ok(await key(b), "repair 창으로 새 폰이 짝지어져야 함");
+  const b = await approved(room, rt, screen, h);
+  assert.ok(await until(() => b.queue.find((m) => m.t === "peer")), "repair 창으로 새 폰이 짝지어져야 함");
   screen.close(); b.close();
+});
+
+test("u. 넘겨받기(#100): 예전 QR(h 없음)·틀린 h는 4003, h는 1회용, 대기 폰은 조작 못 하고 노트 못 받음, 거부·시간초과면 4003 denied로 기존 폰 유지", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const a = await open(room, "remote", rt);
+  await key(a);
+  const h = await repairH(screen);
+  assert.match(h, /^[0-9a-f]{32}$/);
+  const bad = await Promise.all(["", "0".repeat(32)].map((x) => openH(room, rt, x)));
+  for (const o of bad) assert.equal(await until(() => o.code, 40000), 4003);
+  const w = await openH(room, rt, h);
+  assert.ok(await until(() => w.queue.find((m) => m.t === "wait")));
+  const { id } = await until(() => screen.queue.findLast((m) => m.t === "ask" && m.on));
+  const h2 = (await until(() => screen.queue.filter((m) => m.t === "repair")[1]))?.h; // 쓴 h는 바로 새 h로 바뀜
+  assert.ok(h2 && h2 !== h);
+  const again = await openH(room, rt, h); // 같은 h 재사용
+  const busy = await openH(room, rt, h2); // 맞는 새 h라도 묻는 중이면 거절(한 번에 한 폰)
+  assert.deepEqual(await until(() => busy.queue.find((m) => m.t === "denied")), { t: "denied", busy: true });
+  assert.equal(busy.queue.some((m) => m.t === "wait"), false);
+  screen.send(JSON.stringify({ t: "ask", ok: true, id: "0".repeat(16) })); // 다른 id로는 허용 안 됨
+  screen.send(JSON.stringify({ t: "ask", ok: true })); // id 없는 답(옛 PC)도
+  w.send('{"t":"next"}');
+  screen.send(JSON.stringify({ t: "state", page: 2, total: 5, black: false, notes: "비밀 노트" }));
+  await until(() => a.queue.find((m) => m.t === "state"));
+  await sleep(200);
+  assert.equal(screen.queue.some((m) => m.t === "next"), false);
+  assert.equal(w.queue.some((m) => m.t === "state" && m.notes), false);
+  await sleep(300);
+  assert.equal(w.queue.some((m) => m.t === "paired"), false);
+  screen.send(JSON.stringify({ t: "ask", ok: false, id }));
+  assert.deepEqual(await until(() => w.queue.find((m) => m.t === "denied")), { t: "denied" });
+  assert.equal(a.readyState, 1);
+  a.send('{"t":"next"}'); assert.ok(await until(() => screen.queue.find((m) => m.t === "next")));
+  // 시간초과: 30초 안에 답이 없으면 4003 denied, PC 확인창 닫힘
+  const w2 = await openH(room, rt, h2);
+  assert.ok(await until(() => w2.queue.find((m) => m.t === "wait")));
+  assert.ok(await until(() => w2.queue.find((m) => m.t === "denied"), 40000)); // 30초 뒤
+  // 닫힘 코드는 로컬 wrangler에서 대기 타이머가 끝난 뒤에야 닿아 마지막에 한꺼번에 확인
+  for (const [ws, r] of [[w, "denied"], [w2, "denied"], [busy, "busy"], [again, "paired"]]) { assert.equal(await until(() => ws.code, 40000), 4003); assert.equal(ws.reason, r); }
+  const id2 = screen.queue.findLast((m) => m.t === "ask" && m.on)?.id;
+  assert.ok(id2 && id2 !== id);
+  assert.ok(screen.queue.some((m) => m.t === "ask" && !m.on && m.id === id2));
+  assert.equal(a.readyState, 1);
+  screen.close(); a.close();
 });
 
 test("e. 오류 이름 수집: 목록 밖 이름은 other로 204, 잘못된 화면·모양·긴 본문은 400", async () => {
@@ -634,10 +694,11 @@ test("t4. 코드는 짝짓기 전까지만: QR 폰이 붙으면 410, 다시 발�
   const remote = await open(r.room, "remote", r.remote);
   await key(remote);
   assert.equal((await claim(c2, ipN())).status, 410);
-  screen.send('{"t":"repair"}');
-  await sleep(200);
+  const h = await repairH(screen);
   const { code: c3 } = await (await newCode(r)).json();
-  assert.equal((await claim(c3, ipN())).status, 200);
+  const res = await claim(c3, ipN());
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).h, h); // 코드로 와도 PC 허용을 거치도록 같은 h(#100)
   screen.close(); remote.close();
 });
 
