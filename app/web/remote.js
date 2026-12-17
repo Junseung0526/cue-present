@@ -4,7 +4,7 @@ const h = new URLSearchParams(location.hash.slice(1));
 if (h.has("lang")) { h.delete("lang"); history.replaceState(null, "", "#" + h); } // 언어는 i18n.js가 읽고 저장함. 주소에 남기면 폰에서 바꾼 언어를 새로고침이 덮음
 const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
 const st = document.getElementById("st");
-let ws, info = "", delay = 1000, black = false, halt = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0;
+let ws, info = "", delay = 1000, black = false, halt = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0, endSent = false;
 /** @type {(id: string) => any} */ // 요소 종류가 제각각이라 any
 const $ = (id) => document.getElementById(id);
 // 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
@@ -50,7 +50,8 @@ function connect() {
   ws.onopen = () => { everOpen = true; delay = 1000; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
     if (e.code === 4003) { halt = true; return lock("l4003"); }
-    if (e.code === 4010) { halt = true; return lock("l4010", "ended"); }
+    // 만료 10분 안쪽에 이 폰이 끝내지 않았는데 닫히면 PC가 새 방(새 QR)으로 옮긴 것(#93). 방은 4시간이라 그 사이 PC에서 끝낸 경우와는 드물게만 겹침
+    if (e.code === 4010) { halt = true; return Number(exp) * 1000 - Date.now() <= 660000 && !endSent ? lock("lMoved") : lock("l4010", "ended"); }
     if (e.code === 4009) { halt = true; return lock(e.reason === "repair" ? "lRepair" : e.reason === "handoff" ? "lHand" : "lTab"); }
     if (everOpen) lost(); // 네트워크 문제는 멈추지 않고 최대 10초 간격으로 계속 다시 시도(#85)
     const me = ws;
@@ -252,7 +253,7 @@ $("ldx").onclick = () => $("ld").close();
 // 발표 끝내기: 확인 뒤 PC에 알림
 $("end2").onclick = () => { if (!locked) { $("md").close(); $("ed").showModal(); } };
 $("edn").onclick = () => $("ed").close();
-$("edy").onclick = () => { sendMsg({ t: "end" }); $("ed").close(); };
+$("edy").onclick = () => { endSent = true; sendMsg({ t: "end" }); $("ed").close(); };
 // 레이저 포인터(#35): 현재 장 큰 미리보기를 짚는 동안 좌표(0~1)를 160ms 간격으로 보냄. 떼면 끄기
 const askBig = () => { $("pi").src = tc.get(pg) || ""; sendMsg({ t: "thumbs", from: pg, n: 1, big: true }); };
 $("ptrb").onclick = $("ptrq").onclick = () => { if (locked) return; $("md").close(); $("pd").showModal(); askBig(); };

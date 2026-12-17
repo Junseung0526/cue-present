@@ -498,10 +498,11 @@ try {
   await pc4.waitFor("document.getElementById('qr').style.display === 'none' && document.getElementById('peers').textContent === '폰 연결됨'");
   // #84 만료(임박)된 방: QR 다시 보기가 옛 QR 대신 새 방을 만든다(시계를 5시간 앞당겨 흉내)
   const oldUrl = await pc4.ev("document.getElementById('copy').dataset.url");
+  await hs.ev("{ const n = Date.now; Date.now = () => n() + 4 * 3600e3 - 5 * 60e3; }"); // 폰 시계도 만료 5분 전으로(#93)
   await pc4.ev("(() => { const n = Date.now; Date.now = () => n() + 5 * 3600e3; document.getElementById('qrbtn').click(); Date.now = n; })()");
   await pc4.waitFor(`document.getElementById('qr').style.display === 'block' && document.getElementById('copy').dataset.url !== ${JSON.stringify(oldUrl)}`);
   assert.equal(await pc4.ev(txt("qrt")), "폰으로 찍기");
-  await hs.waitFor("document.getElementById('lk').textContent === '발표가 끝났어요. 수고하셨어요'"); // #86 옛 방은 닫혀 폰이 끊긴 방에 남지 않음
+  await hs.waitFor("document.getElementById('lk').textContent.startsWith('연결 시간이 다 돼 가서 PC가 새 QR')"); // #86 옛 방은 닫혀 폰이 끊긴 방에 남지 않음, #93 '끝났어요' 대신 새 QR 안내
   assert.equal(await pc4.ev("document.getElementById('peers').textContent"), "폰 연결 안 됨");
   // #87 창 크기를 빠르게 바꿔도 state는 몇 번만 보냄(초당 30개 한도로 끊기지 않게)
   await pc4.ev("window.st = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.startsWith('{\"t\":\"state\"')) window.st++; return o.call(this, d); }");
