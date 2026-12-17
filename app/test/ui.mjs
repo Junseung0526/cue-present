@@ -77,7 +77,7 @@ try {
   // #24 PDF 아닌 파일: 화면 가운데 오류 문구
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "pdf-render.png")] });
   await pc.waitFor("document.getElementById('msg').style.display === 'block'");
-  assert.equal(await pc.ev(txt("msg")), "PDF만 열 수 있어요. 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기로 저장해서 골라 주세요");
+  assert.equal(await pc.ev(txt("msg")), "PDF나 PPTX만 열 수 있어요. 다른 형식은 파일 → 내보내기 → PDF로 저장해서 골라 주세요");
   assert.ok(await pc.ev("document.body.innerText.includes('파일 → 내보내기 → PDF') && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/#how')")); // #38
   // #21 PDF를 열면 QR이 바로 뜸(방 만들기 버튼 없음), 300px 이상, 툴바는 폰이 붙기 전 숨지 않음
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "fixtures/notes-page.pdf")] });
@@ -482,6 +482,26 @@ try {
   await hd.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('notes').textContent.length > 0");
   await pc3.ev("document.getElementById('mine').click()");
   await pc3.waitFor("!!document.getElementById('file').onchange && !document.body.classList.contains('has-pdf') && getComputedStyle(document.getElementById('home')).display !== 'none'");
+  // #96 PPTX만 열기: 브라우저 안에서 그린 장, 장 수·넘기기·폰 노트·다음 장 썸네일·장 목록
+  const pc5Url = await tab(BASE + "/index.html"), pc5 = { ...(await conn(pc5Url)), wsUrl: pc5Url };
+  await pc5.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
+  await pc5.send("Page.enable"); await pc5.send("DOM.enable");
+  await pc5.waitFor("!!document.getElementById('file').onchange");
+  await pc5.send("DOM.setFileInputFiles", { nodeId: (await pc5.send("DOM.querySelector", { nodeId: (await pc5.send("DOM.getDocument")).root.nodeId, selector: "#file" })).nodeId, files: [join(dir, "../web/sample/cue-demo.pptx")] });
+  await pc5.waitFor("document.getElementById('info').textContent.trim() === '1 / 6' && document.getElementById('qr').style.display === 'block'", 30000);
+  // 16:9를 지키고 devicePixelRatio(2)만큼 크게, 빈 그림이 아님
+  assert.ok(await pc5.ev("(() => { const c = document.getElementById('c'); if (Math.abs(c.width / c.height - 16 / 9) > 0.01 || c.width !== Math.round(parseFloat(c.style.width) * 2)) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4000) if (d[i] < 200) k++; return k > 20; })()"));
+  const hx = await phone(await pc5.ev("document.getElementById('copy').dataset.url"));
+  await hx.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 6'");
+  await hx.waitFor("document.getElementById('notes').textContent.startsWith('지금 폰에 보이는 이 글이 발표자 노트예요') && !document.getElementById('thumb').hidden && document.getElementById('thumb').src.startsWith('data:image/jpeg')", 30000);
+  await hx.ev("document.getElementById('next').click()");
+  await pc5.waitFor("document.getElementById('info').textContent.trim() === '2 / 6'");
+  await hx.waitFor("document.getElementById('st').textContent === '2 / 6' && document.getElementById('notes').textContent.startsWith('교탁 앞 노트북에서')", 30000);
+  await hx.ev("document.getElementById('list').click()");
+  await hx.waitFor("document.querySelectorAll('#grid img').length === 6", 30000);
+  await pc5.shot("pptx96-pc.png"); await hx.shot("pptx96-phone.png");
+  assert.equal(await pc5.ev("document.getElementById('toast').textContent.includes('PDF로 저장하면 더 정확해요')"), false, "차트 등이 없는 PPTX는 안내 없음");
+
   // #33 120장 덱: 목록을 끝까지 내려도 요청 묶음은 15개 이하이고 마지막 칸 썸네일까지 도착
   const pc4Url = await tab(BASE + "/index.html"), pc4 = { ...(await conn(pc4Url)), wsUrl: pc4Url };
   await pc4.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
