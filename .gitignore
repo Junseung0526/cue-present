@@ -12,3 +12,4 @@ node_modules/
 design/ref/
 app/test/.chrome-profile*/
 __pycache__/
+.claude/worktrees/
