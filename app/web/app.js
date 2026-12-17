@@ -270,7 +270,7 @@ $("mine").onclick = () => { // 샘플 체험 뒤 내 PDF로: 방을 닫고 첫 �
 };
 if (demo) (async () => { // 같은 출처 정적 샘플 PDF와 PPTX 노트를 함께 연다
   try {
-    const [a, b] = await Promise.all(["sample/cue-demo.pdf", "sample/cue-demo.pptx"].map(async (u) => (await fetch(u)).arrayBuffer()));
+    const [a, b] = await Promise.all(["pdf", "pptx"].map((x) => `sample/cue-demo${lang() === "en" ? "-en" : ""}.${x}`).map(async (u) => (await fetch(u)).arrayBuffer()));
     await open({ data: a }, await pptxNotes(b));
   } catch (e) { err(e); }
 })();
