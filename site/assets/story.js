@@ -43,7 +43,7 @@
     "첫 장을 넘기는 순간 타이머가 흐르기 시작합니다. 목표 시간을 정해 두면 남은 시간과 진행 막대를 보며 페이스를 맞출 수 있어요.",
     "축하합니다, 1분 체험을 모두 마쳤습니다. 이제 내 발표 PDF와 원본 PPTX를 끌어다 놓고 똑같이 연결해 보세요."
   ];
-  // 영문판: 데모 덱 이미지 글자는 한국어 그대로 두고, 화면에 쓰는 제목·노트만 영어
+  // 영문판: 영어 데모 덱(cue-demo-en) 장 이미지(slide-N-en)와 그 제목, 줄인 노트
   var T = EN ? ["Learn Cue in one minute", "Advance from your phone", "See your notes", "Black out the screen", "Timer and rehearsal", "Finish and summary"] : T_KO;
   var N = EN ? [
     "The text on your phone right now is your speaker note. This sample deck walks you through Cue in about a minute.",
@@ -100,7 +100,7 @@
       q(".r-next").textContent = last ? L("마지막 장", "Last slide") : L("다음", "Next");
       q(".r-next").classList.toggle("dis", last);
       q(".r-prev").classList.toggle("dis", p === 1);
-      if (!last) { q(".r-th").src = ASSET + "story/slide-" + (p + 1) + ".webp"; q(".r-nl").textContent = L("다음 장 ", "Next ") + (p + 1) + " / 6"; q(".r-nt").textContent = T[p]; }
+      if (!last) { q(".r-th").src = ASSET + "story/slide-" + (p + 1) + (EN ? "-en" : "") + ".webp"; q(".r-nl").textContent = L("다음 장 ", "Next ") + (p + 1) + " / 6"; q(".r-nt").textContent = T[p]; }
       var gap = (p - 1) / 6 - (s.t || 0) / GOAL;
       q(".r-pace").textContent = (gap > 0.1 ? L("진도 빠름", "Ahead") : gap < -0.1 ? L("진도 늦음", "Behind") : L("진도 알맞음", "On pace"));
       q(".r-cs").textContent = s.ph === "end" ? L("종료", "Ended") : L("연결됨", "Connected");

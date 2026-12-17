@@ -24,6 +24,7 @@ if miss: print('\n'.join(dict.fromkeys(miss))); sys.exit(1)
 s=re.sub(r'</mark>\s+([.,])',r'</mark>\1',s)
 s=s.replace('<html lang="ko">','<html lang="en">')
 s=re.sub(r'(src|href|poster)="(assets|legal)/',r'\1="../\2/',s)
+s=re.sub(r'(assets/shots/[\w-]+|assets/media/flow-video(?:-poster)?|assets/screens/0[23]-[a-z]+|assets/story/slide-\d|assets/sample/cue-demo)\.(webp|jpg|png|mp4|webm|pdf)"',r'\1-en.\2"',s)  # 영어 UI·영어 샘플 데크로 찍은 화면·영상
 s=s.replace('<link rel="canonical" href="https://guide.cue-present.workers.dev/">','<link rel="canonical" href="https://guide.cue-present.workers.dev/en/">')
 s=s.replace('<meta property="og:url" content="https://guide.cue-present.workers.dev/">','<meta property="og:url" content="https://guide.cue-present.workers.dev/en/">')
 s=s.replace('<meta property="og:locale" content="ko_KR">\n<meta property="og:locale:alternate" content="en_US">','<meta property="og:locale" content="en_US">\n<meta property="og:locale:alternate" content="ko_KR">')

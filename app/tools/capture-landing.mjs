@@ -1,13 +1,14 @@
 // 안내 사이트(site/index.html) 스크롤 이야기용 실제 앱 캡처. 폰 화면 디자인이 바뀌면 다시 돌린다.
 // cd app && npx wrangler dev --port 8797  (다른 창)
 // BASE=http://127.0.0.1:8797 node tools/capture-landing.mjs  -> site/assets/story/*.webp
+// CUE_LANG=en 이면 영어 UI·영어 샘플 데크(cue-demo-en)로 찍어 shots/*-en.webp, story/slide-N-en.webp 로 저장
 // app/web 안에 쓰면 wrangler가 다시 로드하며 웹소켓이 끊기므로 출력은 site 쪽에 둔다
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const BASE = process.env.BASE || "http://127.0.0.1:8797";
+const BASE = process.env.BASE || "http://127.0.0.1:8797", EN = process.env.CUE_LANG === "en", SFX = EN ? "-en" : "";
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(app, "../site/assets/story"), SITE = join(app, "../site/assets/shots"), REF = join(app, "../design/ref/story-app"), SAMPLE = join(app, "../site/assets/sample");
 const PORT = 9335, profile = join(app, "test/.chrome-profile-landing");
@@ -45,8 +46,8 @@ async function tab(w, h, dpr, mobile, scheme) {
   const shot = async (name, site) => {
     await sleep(300);
     const { data } = await send("Page.captureScreenshot", { format: "webp", quality: 82 });
-    writeFileSync(join(REF, name + ".webp"), Buffer.from(data, "base64")); console.log("saved", name);
-    if (site) writeFileSync(join(SITE, site + ".webp"), Buffer.from(data, "base64"));
+    writeFileSync(join(REF, name + SFX + ".webp"), Buffer.from(data, "base64")); console.log("saved", name);
+    if (site) writeFileSync(join(SITE, site + SFX + ".webp"), Buffer.from(data, "base64"));
   };
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dpr, mobile });
   await send("Emulation.setFocusEmulationEnabled", { enabled: true });
@@ -61,7 +62,7 @@ const tap = async (ph, pc, id) => { await ph.ev(`${$(id)}.click()`); await sleep
 try {
   await sleep(1500);
   const pc = await tab(1440, 900, 1, false, "light");
-  await pc.go(BASE + "/index.html");
+  await pc.go(BASE + "/index.html" + (EN ? "?lang=en" : ""));
   await pc.waitFor(`!!${$("file")}.onchange`);
   // 1. PDF 끌어다 놓기: 파일을 끌고 들어온 순간(.over)
   await pc.ev(`${$("drop")}.classList.add('over')`);
@@ -70,13 +71,13 @@ try {
   // 2. QR이 뜸: PDF와 노트용 PPTX를 함께 고름
   const { root } = await pc.send("DOM.getDocument");
   const { nodeId } = await pc.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#file" });
-  await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(SAMPLE, "cue-demo.pdf"), join(SAMPLE, "cue-demo.pptx")] });
+  await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(SAMPLE, `cue-demo${SFX}.pdf`), join(SAMPLE, `cue-demo${SFX}.pptx`)] });
   await pc.waitFor(`${$("qr")}.style.display === 'block' && !!${$("copy")}.dataset.url`);
   await sleep(800);
   await pc.shot("s2-pc", "pc-qr");
   const url = await pc.ev(`${$("copy")}.dataset.url`);
   // 사이트 무대에 쓰는 재료: 앱이 그린 실제 장 이미지(캔버스)와 실제 앱 주소 QR(앱과 같은 qrcode 라이브러리)
-  const save = async (name, expr) => { writeFileSync(join(OUT, name), Buffer.from((await pc.ev(expr)).split(",")[1], "base64")); console.log("saved", name); };
+  const save = async (name, expr) => { if (EN && !name.startsWith("slide-")) return; name = name.replace(".webp", SFX + ".webp"); writeFileSync(join(OUT, name), Buffer.from((await pc.ev(expr)).split(",")[1], "base64")); console.log("saved", name); };
   const small = "(() => { const c = document.querySelector('canvas'), o = document.createElement('canvas'); o.width = 960; o.height = Math.round(960 * c.height / c.width); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/webp', 0.85); })()";
   const n = +(await pc.ev(`${$("info")}.textContent.split('/')[1]`));
   for (let i = 1; i <= n; i++) {
@@ -92,8 +93,8 @@ try {
   await ph.go(BASE + "/assets/favicon.svg");
   await ph.ev("localStorage.min = '10'");
   await ph.go(url);
-  await ph.waitFor(`${$("cs")}.textContent === '연결됨' && ${$("st")}.textContent.trim().startsWith('1 /')`);
-  await pc.waitFor(`${$("peers")}.textContent === '폰 연결됨'`);
+  await ph.waitFor(`${$("cs")}.textContent === tr('connected') && ${$("st")}.textContent.trim().startsWith('1 /')`);
+  await pc.waitFor(`${$("peers")}.textContent === tr('peerOn')`);
   await sleep(2600); // "다시 연결됐어요" 알림이 사라질 때까지
   await ph.shot("s3-ph");
   await pc.ev("dispatchEvent(new MouseEvent('mousemove'))");
