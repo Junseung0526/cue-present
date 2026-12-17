@@ -1,7 +1,7 @@
 // PPTX 슬라이드 글자 추출 단위 테스트(#95). 브라우저 없이 문자열만
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { slideText } from "../web/notes.js";
+import { ocrClean, slideText } from "../web/notes.js";
 
 const sp = (body, ph = "") => `<p:sp><p:nvSpPr><p:cNvPr id="2" name="x"/><p:cNvSpPr/><p:nvPr>${ph}</p:nvPr></p:nvSpPr><p:txBody>${body}</p:txBody></p:sp>`;
 const p = (...runs) => `<a:p>${runs.map((r) => `<a:r><a:rPr lang="ko-KR"/><a:t>${r}</a:t></a:r>`).join("")}</a:p>`;
@@ -24,4 +24,10 @@ test("쪽 번호·날짜·바닥글 자리는 빼고, 엔티티는 풀어 줌", 
 
 test("글자가 없으면 빈 문자열", () => {
   assert.equal(slideText(`<p:sld><p:cSld><p:spTree/></p:cSld></p:sld>`), "");
+});
+
+test("OCR 정리: 기호·홑자모·영문 한 글자 조각은 버리고 글자는 남김", () => {
+  assert.equal(ocrClean("= c Fed A 해결 방안 1: 색깔별 수거함\n| — ~ =\n새까벼 스거ㅎ ㆍ\n재활용률 32%"), "Fed 해결 방안 1: 색깔별 수거함\n새까벼\n재활용률 32%");
+  assert.equal(ocrClean("|||\n— —\n"), "");
+  assert.equal(ocrClean("Q&A"), "Q&A");
 });
