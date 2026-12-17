@@ -29,7 +29,7 @@ async function open(src, notes) {
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
   await show(1); calcGroups();
-  if (pptx && pptx.length !== pdf.numPages) toast(tr("mismatch", { a: pptx.length, b: pdf.numPages }), false, 9000); $("toast").className = "warn";
+  if (pptx && pptx.length !== pdf.numPages) { toast(tr("mismatch", { a: pptx.length, b: pdf.numPages }), false, 9000); $("toast").className = "warn"; }
   await makeRoom(); // PDF를 열면 방과 QR을 바로 만든다
 }
 // 단계 묶음(#37): 백그라운드로 한 번 계산. 끝나면 현재 장 다시 그려 다음 묶음 썸네일을 반영
@@ -100,10 +100,11 @@ async function show(n) {
       try { showLinks(await p.getAnnotations({ intent: "display" }), vp, vp.width, h); } catch { $("links").replaceChildren(); }
       $("info").textContent = `${page} / ${pdf.numPages}`;
       const nt = pptx ? pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined;
-      curNt = nt; cur = { notes: mix(nt, page - 1), thumb: await thumb(pdf, nextStart(page), notePdf), title: await chTitle(nextStart(page)) };
+      curNt = nt; cur = { notes: mix(nt, page - 1), thumb: await thumbC(nextStart(page)), title: await chTitle(nextStart(page)) };
     } while (page !== target);
   } catch (e) { err(e); } finally { rendering = false; }
   sendState();
+  if (nextStart(page) < pdf.numPages) thumbC(nextStart(nextStart(page))).catch(() => {}); // 다음 넘김에 쓸 미리보기를 미리 만들어 둠(#102)
 }
 // 원래 노트가 없으면 AI 대본을 표시를 붙여 씀
 const mix = (/** @type {string | undefined} */ nt, /** @type {number} */ i) => (nt || (aiNotes?.[i] ? tr("aiMark") + aiNotes[i] : nt))?.slice(0, 8000);
@@ -111,14 +112,20 @@ let curNt; const aiRefresh = () => { cur.notes = mix(curNt, page - 1); sendState
 const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, sg: sgf(), nx: nextStart(page) <= pdf.numPages ? nextStart(page) : undefined, ...cur })));
 // 폰이 요청한 장들의 썸네일(#33): 메인 렌더가 끝난 뒤 차례로 만들어 보냄. 합계 65,000자에서 자르고 빠진 장은 폰이 다시 요청
 const tcache = new Map(); let tq = Promise.resolve();
+// 썸네일은 문서·노트 모드·폭별로 한 번만 그림(#102). 오래된 것부터 버려 메모리 상한
+const thumbC = async (/** @type {number} */ n, w = 320) => {
+  const k = `${+notePdf}:${w}:${n}`;
+  if (tcache.has(k)) return tcache.get(k);
+  const d = pdf, img = await thumb(d, n, notePdf, w);
+  if (d === pdf) { tcache.set(k, img); if (tcache.size > 400) tcache.delete(tcache.keys().next().value); } // 그리는 사이 다른 파일을 열었으면 캐시에 넣지 않음
+  return img;
+};
 const sendThumbs = (m) => (tq = tq.then(async () => {
   while (rendering) await new Promise((r) => setTimeout(r, 50));
   if (!pdf || ws?.readyState !== 1) return;
   const w = m.big ? 320 : 160, list = []; let len = 0;
   for (let n = m.from; n < m.from + m.n && n <= pdf.numPages; n++) {
-    const k = `${+notePdf}:${w}:${n}`;
-    if (!tcache.has(k)) tcache.set(k, await thumb(pdf, n, notePdf, w));
-    const img = tcache.get(k);
+    const img = await thumbC(n, w);
     if (!img) continue;
     if (len + img.length > 65000) break;
     len += img.length; list.push({ page: n, img });
