@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cue — 설치 없이 폰을 발표 리모컨으로</title>
-<meta name="description" content="발표 PC 브라우저에서 PDF를 열고 QR을 찍으면 폰이 리모컨이 됩니다. 노트, 다음 장, 타이머까지. 발표 파일은 서버에 올라가지 않습니다.">
+<meta name="description" content="발표 PC 브라우저에서 PDF·PPTX나 웹 슬라이드를 열고 QR을 찍으면 폰이 리모컨이 됩니다. 노트, 다음 장, 타이머, AI 대본까지. 발표 파일은 서버에 올라가지 않습니다.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
@@ -37,7 +37,7 @@
   --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
   --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
   --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
-  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
   --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px; --sp-9:104px;
@@ -99,8 +99,12 @@ h1{font-size:var(--fs-2xl);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);
 .btn.ghost:hover{filter:none;border-color:var(--fg-3)}
 pre{font:var(--fs-xs)/1.6 var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);overflow-x:auto;margin:var(--sp-2) 0 0}
 code{font-family:var(--mono);font-size:.9em}
-ol.plain{padding-left:1.2em;margin:var(--sp-5) 0 0;color:var(--fg-2);font-size:var(--fs-sm)}
-ol.plain li+li{margin-top:var(--sp-3)}
+.plain{padding-left:1.2em;margin:var(--sp-5) 0 0;color:var(--fg-2);font-size:var(--fs-sm)}
+.plain li+li{margin-top:var(--sp-3)}
+.codeblk{position:relative}
+.codeblk pre{padding-right:72px}
+.codeblk .copy{position:absolute;top:var(--sp-2);right:var(--sp-2);font:600 var(--fs-xs)/1 var(--font);padding:7px 10px;min-height:32px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--bg);color:var(--fg);cursor:pointer}
+.codeblk .copy:hover{border-color:var(--fg-3)}
 .shot .ph{position:absolute;inset:0;display:grid;place-items:center;font:var(--fs-xs)/1.4 var(--mono);color:var(--fg-3);padding:var(--sp-4);text-align:center}
 .shot img+.ph{z-index:-1}
 .shot{isolation:isolate}
@@ -118,8 +122,9 @@ figcaption,.figcap{font-size:var(--fs-xs);color:var(--fg-3);margin-top:var(--sp-
 
 /* 본문 섹션: 왼쪽 제목, 오른쪽 내용 */
 section.doc{display:grid;grid-template-columns:220px 1fr;gap:var(--sp-6);padding:var(--sp-8) 0;border-top:1px solid var(--line)}
-section.doc>h2{font-size:var(--fs-lg);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);margin:0;position:sticky;top:80px;align-self:start}
+section.doc>h2{font-size:var(--fs-lg);font-weight:800;line-height:var(--lh-h2);letter-spacing:var(--ls-h2);margin:0;position:sticky;top:80px;align-self:start}
 section.doc>h2 small{display:block;font-size:var(--fs-sm);font-weight:400;color:var(--fg-3);margin-top:var(--sp-1)}
+.body,ol.steps>li>div{min-width:0} /* 긴 코드 줄이 칸을 넓히지 않게 */
 .body>p:first-child{margin-top:0}
 .body p{max-width:38em}
 h3{font-size:var(--fs-md);margin:0 0 var(--sp-1)}
@@ -199,7 +204,7 @@ footer a:hover{color:var(--fg)}
   <div class="wrap">
     <a class="brand" href="./"><img decoding="async" src="assets/logo.svg" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="페이지 목차">
-      <a href="#story">발표 흐름</a><a href="#features">기능</a><a href="#privacy">보안</a><a href="#use">쓰는 자리</a><a href="#how">사용법</a><a href="#env">지원 환경</a><a href="#faq">FAQ</a>
+      <a href="#new">새 기능</a><a href="#story">발표 흐름</a><a href="#features">기능</a><a href="#privacy">보안</a><a href="#use">쓰는 자리</a><a href="#how">사용법</a><a href="#env">지원 환경</a><a href="#faq">FAQ</a>
     </nav>
     <a class="lang" href="en/" hreflang="en" lang="en">EN</a>
     <a class="btn sm" href="https://cue.cue-present.workers.dev/?lang=ko">발표 시작</a>
@@ -217,7 +222,7 @@ footer a:hover{color:var(--fg)}
           <article class="sl" data-note="지금 이 페이지가 발표 중입니다. 폰의 '다음'을 누르거나, 스크롤하거나, 방향키를 눌러 보세요.">
             <p class="sl-k"><span>Cue · 설치 없는 발표 리모컨</span><span>01 / 07</span></p>
             <h1 id="h-hero"><mark class="hl">폰에서 누르면</mark>, 발표&nbsp;화면이 넘어갑니다.</h1>
-            <p class="sl-p">PC 브라우저에서 PDF를 열고 QR을 한 번 찍으면 폰이 리모컨이 됩니다. 무료이고 가입도 없습니다.</p>
+            <p class="sl-p">PC 브라우저에서 PDF나 PPTX를 열고 QR을 한 번 찍으면 폰이 리모컨이 됩니다. 무료이고 가입도 없습니다.</p>
             <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/?lang=ko">발표 시작하기</a></div>
           </article>
           <article class="sl" data-note="여기서 청중에게 손을 들어 보라고 해 보세요. 대부분 손을 듭니다.">
@@ -280,9 +285,25 @@ footer a:hover{color:var(--fg)}
       <div><dt>설치 없음</dt><dd>PC는 브라우저, 폰은 카메라만. 학교·행사장 PC처럼 설치 권한이 없어도 됩니다.</dd></div>
       <div><dt>파일은 PC 안에</dt><dd>PDF와 PPTX는 업로드하지 않습니다. 서버는 장 번호와 작은 미리보기만 전달합니다.</dd></div>
       <div><dt>노트가 폰에</dt><dd>PPTX를 같이 고르거나, 노트 페이지 PDF를 쓰면 노트가 폰에 뜹니다.</dd></div>
-      <div><dt>끊겨도 계속</dt><dd>와이파이가 끊기면 PC 방향키로 이어서 넘기고, 다시 붙으면 장 번호를 맞춥니다.</dd></div>
+      <div><dt>끊겨도 계속</dt><dd>와이파이가 끊기면 저절로 다시 붙고 장 번호를 맞춥니다. 새로고침해도 이어집니다.</dd></div>
     </dl>
   </div>
+
+  <!-- 새 기능(#98): 큰 문장 목록. 문장마다 핵심 단어 하나만 강조, 스크롤하면 차례로 나타남(.rv, 움직임 줄이기면 그대로 보임) -->
+  <section class="news" id="new" aria-labelledby="h-new">
+    <div class="wrap">
+      <p class="news-k">새로 생긴 것</p>
+      <h2 id="h-new" class="news-h">PDF가 없어도,<br>노트가 비어 있어도.</h2>
+      <ol class="news-list">
+        <li class="rv"><p><a href="#formats">PPTX 파일 <mark class="hl sv">하나만</mark> 올려도 발표합니다.</a></p><span>장은 브라우저 안에서 그립니다. 차트·SmartArt가 많으면 PDF로 저장해 같이 고르세요.</span></li>
+        <li class="rv"><p><a href="#web">웹 슬라이드는 <mark class="hl sv">주소만</mark> 넣으면 열립니다.</a></p><span>reveal.js·Marp·Slidev는 알아서 알아보고, 그 밖의 HTML은 연결 스크립트 한 줄이면 됩니다.</span></li>
+        <li class="rv"><p><a href="#ai">AI 대본은 장마다 <mark class="hl sv">고치는 즉시</mark> 폰에 뜹니다.</a></p><span>장 하나만 다시 만들고, 복사하거나 텍스트 파일로 저장합니다. 대본은 이 브라우저에만 남습니다.</span></li>
+        <li class="rv"><p><a href="#ai">그림 속 글자는 <mark class="hl sv">이 브라우저 안에서</mark> 읽습니다.</a></p><span>글자가 그림으로만 된 PDF도 대본을 만들 수 있습니다. 그림은 어디로도 보내지 않습니다.</span></li>
+        <li class="rv"><p><a href="#offline">연결이 끊기면 <mark class="hl sv">저절로</mark> 다시 붙습니다.</a></p><span>새로고침해도 이어지고, 기다리기 싫으면 폰의 "지금 다시 연결"을 누릅니다.</span></li>
+        <li class="rv"><p><a href="#features">에어 포인터가 손을 <mark class="hl sv">더 빨리</mark> 따라옵니다.</a></p><span>리허설을 끝내도 폰 연결은 그대로라 바로 다시 연습합니다.</span></li>
+      </ol>
+    </div>
+  </section>
 
   <!-- 쓰는 자리: 같은 폰 화면이 상황에 맞춰 바뀐다(실제 앱 캡처, app/tools/capture-landing.mjs) -->
   <section class="collage" aria-labelledby="h-collage">
@@ -412,7 +433,7 @@ footer a:hover{color:var(--fg)}
             <tr><th scope="row">레이저 포인터</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">✓</i>폰으로 점·스포트라이트·잔상</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>대부분 있음</td></tr>
             <tr><th scope="row">보지 않고 누르기</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>화면을 봐야 함</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>손끝으로 됨</td></tr>
             <tr><th scope="row">인터넷</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>PC와 폰 모두 필요</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>필요 없음</td></tr>
-            <tr><th scope="row">파일 형식</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>PDF</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>프로그램 그대로</td></tr>
+            <tr><th scope="row">파일 형식</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>PDF·PPTX·웹 슬라이드</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>프로그램 그대로</td></tr>
         </tbody>
       </table>
       <p class="cmp-after"><b>손에 익은 클리커가 있으면 같이 쓰세요.</b> 클리커로 넘겨도 폰이 같은 장을 따라옵니다. <a href="#clicker">클리커와 함께 쓰기</a></p>
@@ -460,7 +481,8 @@ footer a:hover{color:var(--fg)}
             <tr><td>발표 파일</td><td>PC 브라우저에서만 열립니다. 서버로 보내지 않습니다.</td></tr>
             <tr><td>노트·미리보기</td><td>폰으로 전달만 하고 저장하지 않습니다.</td></tr>
             <tr><td>접속</td><td>방마다 추측할 수 없는 토큰, 4시간 뒤 만료. 리모컨은 방당 1대.</td></tr>
-            <tr><td>AI 대본</td><td>직접 누르고 동의할 때만 슬라이드 글자와 노트를 학과 AI 서버로 보냅니다. 저장하지 않습니다.</td></tr>
+            <tr><td>AI 대본</td><td>직접 누르고 동의할 때만 슬라이드 글자와 노트를 학과 AI 서버로 보냅니다. 저장하지 않습니다. 그림 속 글자 인식은 이 브라우저 안에서만 합니다.</td></tr>
+            <tr><td>웹 슬라이드</td><td>주소와 페이지는 이 브라우저가 직접 불러옵니다. Cue 서버는 주소를 받지 않습니다.</td></tr>
             <tr><td>회원가입</td><td>없습니다.</td></tr>
             <tr><td>접속 기록</td><td>운영자는 따로 남기지 않습니다. Cloudflare 기본 로그는 그 회사 정책을 따릅니다.</td></tr>
           </tbody>
@@ -511,8 +533,9 @@ footer a:hover{color:var(--fg)}
             <p>Chrome, Edge, Safari, Firefox 어느 것이든 됩니다. 설치할 것은 없습니다.</p>
           </div></li>
           <li><div>
-            <h3>PDF를 끌어다 놓습니다</h3>
-            <p>먼저 발표 파일을 PDF로 저장하세요.<br>
+            <h3>발표 파일을 엽니다</h3>
+            <p>PDF나 PPTX를 끌어다 놓거나, 웹 슬라이드 주소를 넣습니다. <a href="#formats">지원 형식</a></p>
+            <p>가장 정확한 것은 PDF입니다.<br>
             파워포인트: 파일 → 내보내기 → PDF/XPS 문서 만들기<br>
             키노트: 파일 → 내보내기 → PDF<br>
             구글 슬라이드: 파일 → 다운로드 → PDF 문서(.pdf)<br>
@@ -540,17 +563,39 @@ footer a:hover{color:var(--fg)}
         </ol>
       </div>
     </section>
-    <section class="doc" id="notes" aria-labelledby="h-notes">
-      <h2 id="h-notes">노트를 폰에서 보기<small>셋 중 하나</small></h2>
-      <div class="body">
+    <section class="doc" id="formats" aria-labelledby="h-formats">
+      <h2 id="h-formats">지원 형식<small>무엇을 열 수 있나</small></h2>
+      <div class="body table-scroll">
         <table>
-          <thead><tr><th scope="col">방법</th><th scope="col">하는 법</th></tr></thead>
+          <thead><tr><th scope="col">형식</th><th scope="col">이렇게 열립니다</th><th scope="col">폰에 뜨는 노트</th></tr></thead>
           <tbody>
-            <tr><td>PPTX만 고르기</td><td>PDF 없이 .pptx만 골라도 브라우저 안에서 장을 그려 발표하고 노트도 폰에 띄웁니다. 차트·SmartArt·동영상·애니메이션이 있으면 PDF로 저장해 같이 고르는 편이 더 정확합니다.</td></tr>
-            <tr><td>PPTX 같이 고르기</td><td>PDF를 고를 때 원본 .pptx도 함께 선택합니다. 노트는 브라우저 안에서만 읽습니다. 숨긴 슬라이드가 있어 장 수가 다르면 경고가 뜹니다.</td></tr>
-            <tr><td>노트 페이지 PDF</td><td>Windows 파워포인트에서 파일 → 내보내기 → PDF/XPS 문서 만들기 → 옵션 → 게시 대상 "슬라이드 노트"로 저장합니다(Mac 파워포인트는 노트를 넣은 PDF를 만들 수 없어 .pptx를 같이 고르세요). 위쪽 슬라이드는 큰 화면에, 아래쪽 노트는 폰에 나옵니다.</td></tr>
+            <tr><td>PDF</td><td>보이는 그대로 열립니다. 가장 정확합니다.</td><td>노트 페이지 PDF면 아래쪽 노트</td></tr>
+            <tr><td>PPTX 단독</td><td>PDF 없이 .pptx만 골라도 브라우저 안에서 장을 그려 발표합니다. 차트·SmartArt·동영상·애니메이션이 있으면 PDF로 저장해 같이 고르세요.</td><td>PPTX의 발표자 노트</td></tr>
+            <tr><td>PDF + PPTX(노트용)</td><td>장은 PDF로 보여 주고, .pptx에서는 노트만 가져옵니다. 숨긴 슬라이드 때문에 장 수가 다르면 경고합니다.</td><td>PPTX의 발표자 노트</td></tr>
+            <tr><td>웹 슬라이드 링크</td><td>https:// 주소를 넣으면 Cue 화면 안에 띄웁니다. reveal.js·Marp·Slidev는 알아서 알아봅니다. <a href="#web">웹 슬라이드</a></td><td>reveal.js·Marp 발표자 노트</td></tr>
           </tbody>
         </table>
+        <figure class="shot r-pc" style="margin-top:var(--sp-5)"><img decoding="async" width="1440" height="900" src="assets/shots/pc-pptx.webp" alt="PDF 없이 PPTX만 열어 브라우저가 그린 발표 화면" loading="lazy"></figure>
+        <p class="note">노트 페이지 PDF: Windows 파워포인트에서 파일 → 내보내기 → PDF/XPS 문서 만들기 → 옵션 → 게시 대상 "슬라이드 노트"로 저장합니다. Mac 파워포인트는 노트를 넣은 PDF를 만들 수 없어 .pptx를 같이 고르세요. 파일은 모두 이 PC 브라우저 안에서만 읽습니다.</p>
+      </div>
+    </section>
+    <section class="doc" id="web" aria-labelledby="h-web">
+      <h2 id="h-web">웹 슬라이드<small>주소로 열기</small></h2>
+      <div class="body">
+        <p>첫 화면의 "웹 슬라이드 주소로 열기"에 https:// 주소를 넣고 열기를 누릅니다. QR을 찍는 다음 단계는 PDF와 같습니다.</p>
+        <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="assets/shots/pc-web.webp" alt="Cue 첫 화면의 웹 슬라이드 주소 입력칸과 연결 스크립트 한 줄" loading="lazy"></figure>
+        <ol class="steps" style="margin-top:var(--sp-5)">
+          <li><div>
+            <h3>reveal.js·Marp·Slidev는 그대로</h3>
+            <p>덱을 알아보고 장 번호를 셉니다. 덱 HTML을 읽을 수 있는 곳(GitHub Pages 등)에 올린 덱이면 됩니다.</p>
+          </div></li>
+          <li><div>
+            <h3>그 밖의 HTML은 연결 스크립트 한 줄</h3>
+            <p>직접 만든 슬라이드라면 HTML에 아래 줄을 넣습니다. Cue 화면 안에서 열렸을 때만 움직이고, 방향키를 누른 것처럼 장을 넘깁니다. 장은 <code>&lt;section&gt;</code>, 노트는 그 안의 <code>&lt;aside class="notes"&gt;</code>로 읽습니다.</p>
+            <div class="codeblk"><pre><code id="embed-code">&lt;script src="https://cue.cue-present.workers.dev/embed.js"&gt;&lt;/script&gt;</code></pre><button type="button" class="copy" data-copy="embed-code" data-ok="복사됨" data-fail="복사 실패">복사</button></div>
+          </div></li>
+        </ol>
+        <p class="note">주소와 페이지는 이 브라우저가 직접 불러오고 Cue 서버는 거치지 않습니다. 다른 화면 안에 띄우는 것을 막아 둔 사이트는 열리지 않습니다.</p>
       </div>
     </section>
     <section class="doc" id="features" aria-labelledby="h-features">
@@ -566,7 +611,7 @@ footer a:hover{color:var(--fg)}
           <thead><tr><th scope="col">기능</th><th scope="col">하는 법</th></tr></thead>
           <tbody>
             <tr><td>레이저 포인터</td><td>폰의 장 미리보기를 누르고 있는 동안 PC 화면에 표시가 뜹니다. 점·스포트라이트·잔상 중 고릅니다.</td></tr>
-            <tr><td>에어 포인터</td><td>레이저 창의 버튼을 누른 채 폰을 움직여 가리킵니다. 처음 누를 때 가리킨 방향이 화면 가운데가 되고, 짧게 탭하면 계속 켜집니다. 어긋나면 "다시 맞추기"를 누릅니다. 아이폰은 처음 한 번 동작 센서를 허용합니다.</td></tr>
+            <tr><td>에어 포인터</td><td>레이저 창의 버튼을 누른 채 폰을 움직여 가리킵니다. 움직임을 더 자주 보내 손을 바로 따라옵니다. 처음 누를 때 가리킨 방향이 화면 가운데가 되고, 짧게 탭하면 계속 켜집니다. 어긋나면 "다시 맞추기"를 누릅니다. 아이폰은 처음 한 번 동작 센서를 허용합니다.</td></tr>
             <tr><td>장 목록</td><td>장 썸네일을 눌러 PC를 그 장으로 바로 보냅니다.</td></tr>
             <tr><td>노트 보기</td><td>노트 글자 작게·크게, 노트 자동으로 내리기(속도 조절), 누를 때만 노트 보기.</td></tr>
             <tr><td>발표 시간</td><td>분을 넣으면 남은 시간과 진도(빠름·알맞음·느림)가 보이고 5분·1분 전에 알려 줍니다. "시간 0부터 다시"는 되돌릴 수 있습니다.</td></tr>
@@ -583,31 +628,41 @@ footer a:hover{color:var(--fg)}
       <div class="body">
         <p>노트가 없는 장에 말할 거리를 AI가 초안으로 써 줍니다. 노트가 있던 장은 그대로 둡니다.</p>
         <div class="pair">
-          <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="assets/shots/pc-ai.webp" alt="PC의 장별 노트 확인 창에 [AI 초안] 표시와 함께 들어간 장별 대본" loading="lazy"></figure>
+          <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="assets/shots/pc-ai.webp" alt="PC의 장별 노트 확인 창: 장마다 AI 대본 편집칸과 다시 만들기 버튼" loading="lazy"></figure>
           <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="assets/shots/ph-ai.webp" alt="폰의 AI로 대본 만들기 창: 전송 안내와 동의하고 만들기 버튼" loading="lazy"></figure>
         </div>
         <ol class="steps" style="margin-top:var(--sp-5)">
           <li><div>
-            <h3>"AI로 대본 만들기"를 누릅니다</h3>
-            <p>PC는 "노트 확인" 창에, 폰은 더보기에 있습니다.</p>
+            <h3>폰을 먼저 연결합니다</h3>
+            <p>대본은 폰 노트로 들어가므로 QR을 찍은 뒤에 만들 수 있습니다. 버튼은 PC의 "노트 확인" 창과 폰의 더보기에 있습니다.</p>
           </div></li>
           <li><div>
             <h3>안내를 읽고 동의합니다</h3>
             <p>무엇이 전송되는지 먼저 보여 줍니다. "동의하고 만들기"를 누르면 1분쯤 걸립니다.</p>
           </div></li>
           <li><div>
-            <h3>폰 노트에 바로 뜹니다</h3>
-            <p>만든 대본은 "[AI 초안]" 표시가 붙어 노트에 들어갑니다. 내 말로 다듬어 쓰세요.</p>
+            <h3>장마다 고치면 폰에 바로 뜹니다</h3>
+            <p>대본은 "[AI 초안]" 표시가 붙어 노트에 들어갑니다. "노트 확인" 창에서 장별로 고치면 폰 노트가 바로 바뀝니다. 마음에 안 드는 장은 그 장만 "다시 만들기"를 누릅니다.</p>
           </div></li>
         </ol>
-        <p class="note">슬라이드 글자와 노트가 학과 AI 서버로 가고, 대본을 돌려준 뒤 저장하지 않습니다. 120장까지 됩니다. 버튼은 AI 대본을 켠 서버에서만 보입니다.</p>
+        <table style="margin-top:var(--sp-5)">
+          <thead><tr><th scope="col">알아 둘 것</th><th scope="col">설명</th></tr></thead>
+          <tbody>
+            <tr><td>저장</td><td>대본은 이 브라우저에만 저장돼 같은 파일을 다시 열면 돌아옵니다. "AI 대본 지우기"로 지웁니다.</td></tr>
+            <tr><td>가져가기</td><td>"대본 복사"나 "텍스트 파일로 저장"으로 전체 대본을 옮깁니다.</td></tr>
+            <tr><td>그림 속 글자</td><td>글자가 그림으로만 된 PDF는 이 브라우저 안에서 글자를 읽어(OCR) 씁니다. 진행률이 보이고, 그림은 어디로도 보내지 않습니다.</td></tr>
+            <tr><td>빈 장</td><td>제목 한두 단어처럼 근거가 될 글자가 없는 장은 지어내지 않고 비워 둡니다.</td></tr>
+          </tbody>
+        </table>
+        <figure class="shot r-pc" style="margin-top:var(--sp-5)"><img decoding="async" width="1440" height="900" src="assets/shots/pc-ocr.webp" alt="그림뿐인 PDF로 AI 대본을 만들 때 PC에 보이는 글자 읽는 중 진행 표시" loading="lazy"></figure>
+        <p class="note">AI 서버로는 슬라이드 글자와 노트만 가고, 대본을 돌려준 뒤 저장하지 않습니다. 120장까지 됩니다. 버튼은 AI 대본을 켠 서버에서만 보입니다.</p>
       </div>
     </section>
     <section class="doc" id="rehearsal" aria-labelledby="h-rehearsal">
       <h2 id="h-rehearsal">리허설<small>혼자 연습하기</small></h2>
       <div class="body">
         <p>PC의 "리허설"을 누르고 장별 목표 시간을 적어 둡니다(적지 않아도 됩니다). 연습하는 동안 폰에 이 장에서 쓴 시간과 목표가 보이고, 넘으면 알려 줍니다.</p>
-        <p>끝내면 장별 시간 요약에 목표와의 차이, 지난 리허설 기록이 함께 나오고 CSV로 받을 수 있습니다. 기록은 이 브라우저에만 남습니다.</p>
+        <p>끝내면 장별 시간 요약에 목표와의 차이, 지난 리허설 기록이 함께 나오고 CSV로 받을 수 있습니다. 기록은 이 브라우저에만 남습니다. 리허설을 끝내도 폰 연결은 그대로라 바로 다시 연습하거나 발표를 시작합니다.</p>
         <figure class="shot r-pc" style="margin-top:var(--sp-4)"><img decoding="async" width="1440" height="900" src="assets/shots/pc-rehearsal.webp" alt="PC의 리허설 창: 장별 목표 시간(분) 입력칸" loading="lazy"></figure>
       </div>
     </section>
@@ -652,11 +707,19 @@ footer a:hover{color:var(--fg)}
       <h2 id="h-offline">연결이 끊기면<small>발표는 멈추지 않습니다</small></h2>
       <div class="body">
         <p>폰 화면 맨 위 띠가 연결 상태를 알려 줍니다. 색과 글자를 함께 씁니다.</p>
-        <div class="states" role="list">
-          <div role="listitem"><b class="s-ok">연결됨</b><span>누를 때마다 장 번호가 바로 바뀝니다.</span></div>
-          <div role="listitem"><b class="s-warn">재연결 중</b><span>자동으로 다시 붙습니다. 그동안 폰에서 누른 것은 버립니다.</span></div>
-          <div role="listitem"><b class="s-bad">끊김</b><span>PC 키보드(방향키)로 계속 넘기세요. 다시 연결되면 PC의 현재 장에 맞춰집니다.</span></div>
+        <div class="pair">
+          <div class="states" role="list" style="margin-top:0">
+            <div role="listitem"><b class="s-ok">연결됨</b><span>누를 때마다 장 번호가 바로 바뀝니다.</span></div>
+            <div role="listitem"><b class="s-warn">재연결 중</b><span>저절로 다시 붙습니다. 기다리기 싫으면 "지금 다시 연결"을 누릅니다. 그동안 폰에서 누른 것은 전달되지 않습니다.</span></div>
+            <div role="listitem"><b class="s-bad">끊김</b><span>PC 키보드(방향키)로 계속 넘기세요. 다시 붙으면 PC의 현재 장에 맞춰집니다.</span></div>
+          </div>
+          <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="assets/shots/ph-reconnect.webp" alt="폰 리모컨 위쪽의 다시 연결하는 중 띠와 지금 다시 연결 버튼" loading="lazy"></figure>
         </div>
+        <ul class="plain">
+          <li>폰은 새로고침해도 같은 연결로 이어지고 경과 시간도 이어서 셉니다. PC는 새로고침한 뒤 같은 탭에서 파일을 다시 열면 연결된 폰이 그대로 이어집니다.</li>
+          <li>연결은 4시간 뒤 만료됩니다. 만료되면 폰과 PC가 그렇게 알려 주고, PC의 "QR 다시 보기"로 새로 연결합니다.</li>
+          <li>만료가 가까우면 PC가 새 QR을 미리 만들고, 폰은 새 QR을 찍으라고 알려 줍니다.</li>
+        </ul>
       </div>
     </section>
     <section class="doc" id="env" aria-labelledby="h-env">
@@ -689,12 +752,12 @@ footer a:hover{color:var(--fg)}
       <h2 id="h-faq">자주 묻는 질문</h2>
       <div class="body">
         <details><summary>리모컨이 있는데 써야 하나요?</summary><p>같이 쓰세요. 넘기기와 레이저는 리모컨으로, 노트와 다음 장과 남은 시간은 폰으로 봅니다. 리모컨을 두고 온 날에는 폰만으로도 넘길 수 있습니다.</p></details>
-        <details><summary>애니메이션이나 영상도 되나요?</summary><p>안 됩니다. PDF로 바꾸면 애니메이션과 영상은 빠집니다. 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요. 영상이 중요한 발표는 원래 프로그램을 쓰는 편이 낫습니다.</p></details>
+        <details><summary>애니메이션이나 영상도 되나요?</summary><p>PDF와 PPTX에서는 안 됩니다. 애니메이션과 영상은 빠지니, 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요. reveal.js 같은 웹 슬라이드는 덱이 가진 전환이 그대로 보입니다. 영상이 중요한 발표는 원래 프로그램을 쓰는 편이 낫습니다.</p></details>
         <details><summary>학교·회사 와이파이에서도 되나요?</summary><p>일반 웹사이트와 같은 HTTPS로 연결하므로 대부분 됩니다. 막히면 폰을 모바일 데이터로 바꿔도 PC와 연결됩니다. PC와 폰이 같은 와이파이일 필요는 없습니다.</p></details>
         <details><summary>다른 사람이 QR을 찍으면요?</summary><p>리모컨은 처음 연결한 폰 하나에만 묶여서, 다른 사람이 같은 QR을 찍어도 연결되지 않습니다. 폰을 바꾸려면 발표 PC에서 "QR 다시 보기"를 누르거나, 폰 더보기의 "다른 폰에 넘겨주기"를 쓰세요.</p></details>
-        <details><summary>한글(HWP)이나 한쇼 파일도 되나요?</summary><p>PDF로 내보내면 됩니다. 노트는 PPTX와 노트 페이지 PDF에서만 읽습니다.</p></details>
-        <details><summary>발표 파일이 정말 서버로 안 가나요?</summary><p>네. PDF와 PPTX는 PC 브라우저 메모리에서만 열립니다. 서버로 가는 것은 장 번호, 그 장의 노트 글자, 다음 장 작은 미리보기뿐이고 저장하지 않습니다. 소스가 공개되어 있어 직접 확인할 수 있습니다. 단, "AI로 대본 만들기"를 직접 누르고 동의할 때만 각 장의 슬라이드 글자와 노트가 학과 AI 서버로 전송되고, 대본을 돌려준 뒤 저장하지 않습니다.</p></details>
-        <details><summary>폰 화면이 꺼지면요?</summary><p>지원하는 브라우저에서는 발표 중 화면 꺼짐을 막습니다. 꺼졌다 켜져도 자동으로 다시 붙고 PC의 현재 장에 맞춰집니다.</p></details>
+        <details><summary>한글(HWP)이나 한쇼 파일도 되나요?</summary><p>PDF로 내보내면 됩니다. 노트는 PPTX, 노트 페이지 PDF, 웹 슬라이드에서 읽습니다.</p></details>
+        <details><summary>발표 파일이 정말 서버로 안 가나요?</summary><p>네. PDF와 PPTX는 PC 브라우저 메모리에서만 열리고, 그림 속 글자 인식(OCR)도 브라우저 안에서 합니다. 서버로 가는 것은 장 번호, 그 장의 노트 글자, 다음 장 작은 미리보기뿐이고 저장하지 않습니다. 소스가 공개되어 있어 직접 확인할 수 있습니다. 단, "AI로 대본 만들기"를 직접 누르고 동의할 때만 각 장의 슬라이드 글자와 노트가 학과 AI 서버로 전송되고, 대본을 돌려준 뒤 저장하지 않습니다.</p></details>
+        <details><summary>폰 화면이 꺼지면요?</summary><p>지원하는 브라우저에서는 발표 중 화면 꺼짐을 막습니다. 꺼졌다 켜지거나 새로고침해도 자동으로 다시 붙고 PC의 현재 장에 맞춰집니다.</p></details>
         <details><summary>무료인가요?</summary><p>지금은 무료입니다. 소스가 공개되어 있어 내 계정에 직접 설치해 쓸 수도 있습니다.</p></details>
       </div>
     </section>
