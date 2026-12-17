@@ -4,6 +4,9 @@ const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
 const st = document.getElementById("st");
 let ws, info = "", delay = 1000, black = false, fails = 0, stop = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0;
 const $ = (id) => document.getElementById(id);
+// 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
+const report = (x) => { const n = typeof x?.name === "string" ? x.name : "other"; if (sessionStorage["err_" + n]) return; sessionStorage["err_" + n] = 1; fetch("/err", { method: "POST", body: JSON.stringify({ n, at: "remote" }), keepalive: true }).catch(() => {}); };
+addEventListener("error", (e) => report(e.error)); addEventListener("unhandledrejection", (e) => report(e.reason));
 const vib = (p) => !localStorage.vo && navigator.vibrate?.(p);
 // 버튼 글자·상태를 한 곳에서 맞춘다(흐림 대신 글자로 표시)
 function setBtn(b, txt, label, dis) {

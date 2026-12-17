@@ -468,3 +468,13 @@ test("r2. 폰의 handoff가 PC의 repair 창을 덮어쓰지 않음: repair 중�
   assert.ok(await key(b), "repair 창으로 새 폰이 짝지어져야 함");
   screen.close(); b.close();
 });
+
+test("e. 오류 이름 수집: 목록 밖 이름은 other로 204, 잘못된 화면·모양·긴 본문은 400", async () => {
+  const post = async (b) => (await fetch(`${BASE}/err`, { method: "POST", body: typeof b === "string" ? b : JSON.stringify(b) })).status;
+  assert.equal(await post({ n: "TypeError", at: "pc" }), 204);
+  assert.equal(await post({ n: "AbortError", at: "remote" }), 204);
+  assert.equal(await post({ n: "john@example.com", at: "pc" }), 204); // other로 셈
+  assert.equal(await post({ n: "toString", at: "pc" }), 204);
+  for (const b of [{ n: "TypeError", at: "x" }, { n: "TypeError" }, { n: 1, at: "pc" }, "not json", JSON.stringify({ n: "TypeError", at: "pc", m: "x".repeat(100) })])
+    assert.equal(await post(b), 400, JSON.stringify(b));
+});

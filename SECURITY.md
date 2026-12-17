@@ -10,6 +10,7 @@
 | 다른 사이트에서 못 붙는다 | WebSocket 접속 시 브라우저 Origin이 서비스 주소와 다르면 403. 보안 헤더(CSP, nosniff, Referrer-Policy, Permissions-Policy, X-Frame-Options)를 모든 페이지에 붙인다. `?pdf=`는 같은 출처만 연다 |
 | 정해진 명령만 받는다 | `next` `prev` `go` `black` `state` `thumbs` `ptr`(효과 `s`는 `dot` `spot` `trail`만) `handoff` 외(state의 선택 필드 `sg`는 정수 쌍만) 메시지는 서버가 버린다. 크기 제한(노트 8,000자, 썸네일 60,000자) |
 | 폭탄 메시지 차단 | 연결당 초당 10개 넘으면 끊는다. 70,000자 넘는 메시지는 파싱 없이 버린다 |
+| 화면 오류는 이름만 센다 | PC·폰의 처리 안 된 오류는 종류 이름과 화면(`pc`·`remote`)만 `POST /err`로 보낸다(메시지·스택·주소 없음, 같은 이름은 탭 세션당 한 번). 서버는 허용 목록 밖 이름을 `other`로 바꿔 세고, 100자 넘는 본문·다른 사이트 Origin을 거부하고, IP당 1분 10회로 제한하며, 익명 단계 집계(`cue_steps`)에만 남긴다 |
 | 비밀값은 저장소에 없다 | 로컬은 `app/.dev.vars`(git 제외), 배포는 `wrangler secret put SECRET`. 비밀값이 64자 hex(`openssl rand -hex 32`)가 아니면 서버가 요청을 거부한다 |
 | 외부 CDN 안 씀 | 라이브러리는 `app/web/vendor/`에 고정 버전으로 둔다 |
 

@@ -44,7 +44,7 @@
     <p class="crumb"><a href="../">법적 문서</a></p>
     <header class="doc-head">
       <h1>개인정보처리방침</h1>
-      <dl class="meta"><div><dt>시행일</dt><dd><mark class="blank" title="원문: [정식 출시일]"><span class="blank-val">정식 출시일</span><span class="blank-tag">미정</span></mark></dd></div><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 9분</dd></div></dl>
+      <dl class="meta"><div><dt>시행일</dt><dd><mark class="blank" title="원문: [정식 출시일]"><span class="blank-val">정식 출시일</span><span class="blank-tag">미정</span></mark></dd></div><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 10분</dd></div></dl>
       <p class="head-links"><a class="ext" href="https://github.com/Junseung0526/cue-present/commits/main/legal/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EB%B0%A9%EC%B9%A8.md" rel="noopener">변경 이력<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><a class="ext" href="https://github.com/Junseung0526/cue-present/blob/main/legal/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EB%B0%A9%EC%B9%A8.md" rel="noopener">GitHub에서 원문 보기<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><button type="button" class="linkbtn" data-print hidden>인쇄 / PDF로 저장</button></p>
     </header>
     <div class="band" role="note"><p><strong>출시 전 전문가 검토 중인 문서입니다.</strong> 「개인정보 보호법」(이하 &quot;법&quot;) 제30조와 같은 법 시행령 제31조를 기준으로 썼다. 운영자 이름·연락처·시행일은 정식 출시 때 확정해 채운다.</p></div>
@@ -118,7 +118,7 @@
 <td>Cloudflare Workers Logs를 켜 서버 오류와 서버가 버린 메시지의 종류를 기록한다(보관 7일). 방 접속 토큰과 폰의 재접속 세션 키(아래 9번) 값은 이름에 token·key가 들어가 Cloudflare가 가려서 저장한다. 메시지 내용·노트·파일은 기록하지 않는다. 그 밖에 별도 접속 기록은 남기지 않는다(아래 익명 집계 숫자만 저장)</td>
 </tr>
 <tr>
-<td>사용 단계 익명 집계: 단계 이름 6가지(<code>room</code> 방 생성, <code>room_sample</code> 샘플 체험으로 방 생성, <code>room_after_sample</code> 샘플 체험 뒤 내 파일로 방 생성, <code>connect</code> 폰 첫 연결, <code>first</code> 첫 넘기기 명령, <code>end</code> 발표 끝내기)와 방 생성 후 경과 시간(밀리초). 방 생성 단계는 0</td>
+<td>사용 단계 익명 집계: 단계 이름 6가지(<code>room</code> 방 생성, <code>room_sample</code> 샘플 체험으로 방 생성, <code>room_after_sample</code> 샘플 체험 뒤 내 파일로 방 생성, <code>connect</code> 폰 첫 연결, <code>first</code> 첫 넘기기 명령, <code>end</code> 발표 끝내기)와 방 생성 후 경과 시간(밀리초). 방 생성 단계는 0. 화면 오류가 나면 오류 종류 이름(<code>TypeError</code> 등 정해진 목록, 목록 밖은 <code>other</code>)과 화면 구분(<code>pc</code>·<code>remote</code>)만 <code>err_&lt;화면&gt;_&lt;이름&gt;</code> 단계로 센다(오류 메시지·스택·주소·파일 정보는 보내지 않음, 같은 오류는 탭 세션당 한 번)</td>
 <td>Cloudflare Workers Analytics Engine</td>
 <td>Cloudflare 정책에 따름(기본 3개월)</td>
 <td>서비스 개선용. IP 주소, 토큰, 방 식별자, 파일 정보는 넣지 않아 개인을 알아볼 수 없다</td>
@@ -282,6 +282,12 @@
 <td>폰 재접속용 세션 키(서버가 첫 연결 때 발급)</td>
 <td>탭을 닫으면</td>
 <td>재접속할 때 접속 주소(<code>session_key=</code>)로 보낸다. 값은 Cloudflare 로그에서 가려진다(2번 표)</td>
+</tr>
+<tr>
+<td>PC·폰 sessionStorage <code>err_&lt;오류 이름&gt;</code></td>
+<td>같은 화면 오류를 이미 보냈다는 표시(<code>1</code>)</td>
+<td>탭을 닫으면</td>
+<td>보내지 않는다. 같은 오류를 두 번 세지 않게만 쓴다</td>
 </tr>
 <tr>
 <td>PC sessionStorage <code>triedSample</code></td>

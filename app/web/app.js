@@ -6,6 +6,9 @@ let pdf, page = 1, target = 1, ws, room, screen, remote, exp, rendering = false,
 let grp = null, notePdf = false, pptx = null, black = false, cur = {};
 let repairing = false, everPaired = false, swap = false; // repairing: QR 다시 보기 창이 열려 기존 폰을 유지하는 중
 let t0 = 0, at = 0, cp = 1, rec = {}, rh = null, fp = "", csvData = ""; // 장별 시간 기록(PC 메모리만). rh = 리허설 {goals: 장별 목표 초}
+// 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
+const report = (x) => { const n = typeof x?.name === "string" ? x.name : "other"; if (sessionStorage["err_" + n]) return; sessionStorage["err_" + n] = 1; fetch("/err", { method: "POST", body: JSON.stringify({ n, at: "pc" }), keepalive: true }).catch(() => {}); };
+addEventListener("error", (e) => report(e.error)); addEventListener("unhandledrejection", (e) => report(e.reason));
 // PDF가 아직 없으면 화면 가운데(첫 화면)에, 이미 열린 뒤엔 툴바에 사람 말로 알림
 const err = (e, msg) => {
   if (pdf) return ($("info").textContent = tr("errPre") + e.message);

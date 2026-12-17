@@ -11,6 +11,11 @@ const live = (ctx, role) => ctx.getWebSockets(role).filter((s) => s.readyState =
 const track = (env, step, ms) => { try { env.STEPS?.writeDataPoint({ blobs: [step], doubles: [ms], indexes: [step] }); } catch (e) { console.error("track failed", e?.name); } };
 // 버린 메시지 기록(#50): 종류 t만 남김. 내용·토큰·키는 찍지 않는다
 const drop = (why, m) => console.warn("drop", why, typeof m?.t === "string" ? m.t.slice(0, 16) : "");
+// 화면 오류 이름(#59): 목록 밖 이름은 other로 센다(직접 만든 오류 이름에 개인정보가 섞일 수 있음). 메시지·스택·URL은 받지 않는다
+const ERRS = new Set(["Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "EvalError", "URIError", "AggregateError",
+  "AbortError", "NotAllowedError", "NotFoundError", "NotSupportedError", "NotReadableError", "InvalidStateError", "SecurityError",
+  "NetworkError", "QuotaExceededError", "DataCloneError", "InvalidCharacterError", "UnknownError", "InvalidPDFException",
+  "MissingPDFException", "UnexpectedResponseException", "PasswordException", "FormatError", "other"]);
 const since = (exp) => Math.max(0, Date.now() - (exp - TTL) * 1000); // 방 생성 시각 = exp - TTL
 
 // 상수 시간 비교(토큰·세션 키 공용)
@@ -46,6 +51,18 @@ export default {
       const src = url.searchParams.get("src"); // 화이트리스트 밖 값은 room으로 집계
       track(env, src === "sample" ? "room_sample" : src === "after_sample" ? "room_after_sample" : "room", 0);
       return Response.json({ room, exp, screen: await makeToken(env, room, exp, "screen"), remote: await makeToken(env, room, exp, "remote") });
+    }
+    if (req.method === "POST" && url.pathname === "/err") {
+      const origin = req.headers.get("Origin");
+      if (origin && origin !== url.origin) return new Response("forbidden origin", { status: 403 });
+      const ip = req.headers.get("CF-Connecting-IP") || "local"; // IP당 1분 10개. 한도 키로만 쓰고 기록하지 않음
+      if (env.ERR_LIMIT && !(await env.ERR_LIMIT.limit({ key: ip })).success) return new Response("too many", { status: 429 });
+      const b = await req.text();
+      let e = null;
+      try { if (b.length <= 100) e = JSON.parse(b); } catch {}
+      if (!e || (e.at !== "pc" && e.at !== "remote") || typeof e.n !== "string") return new Response("bad error", { status: 400 });
+      track(env, `err_${e.at}_${ERRS.has(e.n) ? e.n : "other"}`, 0);
+      return new Response(null, { status: 204 });
     }
     const m = url.pathname.match(/^\/rooms\/([0-9a-f]{16})\/ws$/);
     if (!m) return new Response("not found", { status: 404 });

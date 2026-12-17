@@ -89,6 +89,10 @@
 <td>연결당 초당 10개 넘으면 끊는다. 70,000자 넘는 메시지는 파싱 없이 버린다</td>
 </tr>
 <tr>
+<td>화면 오류는 이름만 센다</td>
+<td>PC·폰의 처리 안 된 오류는 종류 이름과 화면(<code>pc</code>·<code>remote</code>)만 <code>POST /err</code>로 보낸다(메시지·스택·주소 없음, 같은 이름은 탭 세션당 한 번). 서버는 허용 목록 밖 이름을 <code>other</code>로 바꿔 세고, 100자 넘는 본문·다른 사이트 Origin을 거부하고, IP당 1분 10회로 제한하며, 익명 단계 집계(<code>cue_steps</code>)에만 남긴다</td>
+</tr>
+<tr>
 <td>비밀값은 저장소에 없다</td>
 <td>로컬은 <code>app/.dev.vars</code>(git 제외), 배포는 <code>wrangler secret put SECRET</code>. 비밀값이 64자 hex(<code>openssl rand -hex 32</code>)가 아니면 서버가 요청을 거부한다</td>
 </tr>
