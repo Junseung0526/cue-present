@@ -154,13 +154,16 @@ function onPtr(m) {
 }
 const setBlack = (on) => { black = on; $("black").style.display = on ? "block" : "none"; sendState(); };
 
+const warn = (k) => { $("warn").dataset.k = k; $("warn").textContent = tr(k); $("warn").style.display = "block"; };
+const live = () => room && exp * 1000 - Date.now() > 600000; // 10분 넘게 남은 방만 QR로 보여 줌(#84)
 function connect() {
   clearTimeout(rt);
   ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=screen&token=${screen}&exp=${exp}`);
   ws.onopen = () => { last = Date.now(); $("warn").style.display = "none"; sendState(); };
   ws.onclose = (e) => {
-    if (e.code === 4009) return ($("warn").dataset.k = "warnOther", $("warn").textContent = tr("warnOther"), $("warn").style.display = "block"); // 재연결하면 서로 뺏으므로 중단
-    $("warn").dataset.k = "warnOff"; $("warn").textContent = tr("warnOff"); $("warn").style.display = "block"; rt = setTimeout(connect, 2000); };
+    if (e.code === 4009) return warn("warnOther"); // 재연결하면 서로 뺏으므로 중단
+    if (exp * 1000 <= Date.now()) return warn("warnExp"); // 만료된 방은 다시 붙어도 401뿐
+    warn("warnOff"); rt = setTimeout(connect, 2000); };
   ws.onmessage = (e) => {
     last = Date.now();
     if (e.data === "pong") return;
@@ -244,7 +247,7 @@ $("rretry").onclick = makeRoom;
 $("rclose").onclick = () => { $("rerr").style.display = "none"; document.body.classList.add("started"); startRec(); };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("copy").dataset.url); $("copy").textContent = tr("copied"); setTimeout(() => ($("copy").textContent = tr("copy")), 2000); } catch { $("copy").textContent = tr("copyFail"); } };
 $("qrbtn").onclick = () => { // 짝짓기 해제 후 QR 표시. 방이 없으면(생성 실패) 다시 만든다
-  if (!room) return makeRoom();
+  if (!live()) return makeRoom(); // 방이 없거나 만료(임박)면 새로 만든다
   if (ws?.readyState === 1) ws.send('{"t":"repair"}');
   if (everPaired) { repairing = true; qrMode(true); }
   $("qr").style.display = "block"; getCode();

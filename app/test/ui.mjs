@@ -449,6 +449,11 @@ try {
   await hs.ev("document.getElementById('next').click()");
   await hs.waitFor("document.getElementById('end').textContent === '단계 2/2'");
   await pc4.waitFor("document.querySelectorAll('#links a').length === 0"); // 링크는 그 장에서만
+  // #84 만료(임박)된 방: QR 다시 보기가 옛 QR 대신 새 방을 만든다(시계를 5시간 앞당겨 흉내)
+  const oldUrl = await pc4.ev("document.getElementById('copy').dataset.url");
+  await pc4.ev("(() => { const n = Date.now; Date.now = () => n() + 5 * 3600e3; document.getElementById('qrbtn').click(); Date.now = n; })()");
+  await pc4.waitFor(`document.getElementById('qr').style.display === 'block' && document.getElementById('copy').dataset.url !== ${JSON.stringify(oldUrl)}`);
+  assert.equal(await pc4.ev(txt("qrt")), "폰으로 찍기");
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
   console.log("ui OK");
