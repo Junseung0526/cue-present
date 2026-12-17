@@ -536,7 +536,8 @@ main [id]{scroll-margin-top:72px}
 .lm-line path{opacity:.25}
 .lm-flow path{stroke:var(--accent);stroke-dasharray:2 10;opacity:.9}
 .lm-pdf path{stroke:var(--accent)}
-.lm-pdf text,.lm-pkt text{fill:currentColor;font:700 9px/1 var(--font);text-anchor:middle}
+.lm-pdf text,.lm-pkt text{fill:currentColor;stroke:none;font:600 9px/1 var(--font);text-anchor:middle}
+.lm-pdf text{font-weight:500;letter-spacing:.04em}
 .lm-pkt rect{fill:var(--accent);stroke:none}
 .lm-pkt text{fill:#fff;font-size:16px;font-weight:700}
 .lm-btn{stroke:var(--accent)!important;stroke-width:8!important}
