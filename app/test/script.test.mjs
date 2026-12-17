@@ -81,10 +81,18 @@ test("그림(#74): 형식·크기 검사, image_url 파트로 전달, 서버가 
     return new Response(JSON.stringify({ choices: [{ message: { content: '[{"n":1,"script":"a"},{"n":2,"script":"b"}]' } }] }));
   };
   const out = await writeScripts(env, "ko", [{ n: 1, text: "", note: "", img }, { n: 2, text: "본론", note: "" }], /** @type {any} */ (f));
-  assert.equal(out.length, 2);
+  assert.deepEqual(out, [{ n: 2, script: "b" }]); // 그림이 거절되면 글자 없는 1장은 빼고 다시(지어낸 대본 방지)
   const parts = bodies[0].messages[1].content;
-  assert.deepEqual(parts.map((p) => p.type), ["text", "image_url", "text"]);
+  assert.deepEqual(parts.map((p) => p.type), ["text", "image_url", "text", "text"]); // 끝에 형식 지시
   assert.equal(parts[1].image_url.url, img);
   assert.equal(typeof bodies[1].messages[1].content, "string"); // 다시 보낼 땐 그림 없이
   await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: "", note: "", img }], async () => new Response("x", { status: 401 })));
+});
+
+test("글자·노트가 모두 빈 장만 있으면 학과 서버를 부르지 않고 no text(#74)", async () => {
+  let calls = 0;
+  await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: " ", note: "" }], async () => { calls++; return new Response("{}"); }), /no text/);
+  assert.equal(calls, 0);
+  await assert.rejects(writeScripts(env, "ko", [{ n: 1, text: "", note: "", img: "data:image/jpeg;base64,AAAA" }], async () => { calls++; return new Response("x", { status: 400 }); }), /no text/);
+  assert.equal(calls, 1);
 });

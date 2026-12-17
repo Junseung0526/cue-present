@@ -90,7 +90,8 @@ export default {
         track(env, "ai_ok", 0);
         return Response.json({ scripts });
       } catch (e) {
-        track(env, "ai_fail", 0); console.warn("ai fail", e?.name, /^(upstream \d+|too large|no content|no json array|not array|empty)$/.test(e?.message) ? e.message : ""); // 우리가 만든 고정 메시지(상태 코드 등)만. 그 밖의 메시지엔 업스트림 응답이 섞일 수 있음
+        track(env, "ai_fail", 0); console.warn("ai fail", e?.name, /^(upstream \d+|too large|no content|no json array|not array|empty|no text)$/.test(e?.message) ? e.message : ""); // 우리가 만든 고정 메시지(상태 코드 등)만. 그 밖의 메시지엔 업스트림 응답이 섞일 수 있음
+        if (e?.message === "no text") return new Response("no text", { status: 422 }); // 모든 장이 그림뿐이고 학과 서버가 그림을 못 읽음(#74)
         return new Response("upstream failed", { status: 502 });
       }
     }
@@ -306,7 +307,7 @@ export class Room extends DurableObject {
       const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ t: "thumbs", list: m.list.map(({ page, img }) => ({ page, img })) }));
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else if (m.t === "ais") { // AI 대본 진행 상태(#73)를 폰에 알림. 저장 안 함
-      if (!["run", "done", "fail", "busy", "many", "off"].includes(m.s) || (m.a !== undefined && !(Number.isInteger(m.a) && m.a >= 0 && m.a <= 1000))) return drop("ais", m);
+      if (!["run", "done", "fail", "busy", "many", "off", "notext"].includes(m.s) || (m.a !== undefined && !(Number.isInteger(m.a) && m.a >= 0 && m.a <= 1000))) return drop("ais", m);
       const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ t: "ais", s: m.s, a: m.a }));
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else if (m.t === "end") { // 발표 끝내기: 방을 닫고 리모컨을 내보냄. 이후 접속은 4010
