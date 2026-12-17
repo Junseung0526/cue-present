@@ -27,16 +27,25 @@ const xml = (s) => new DOMParser().parseFromString(s, "application/xml");
 const tag = (n, name) => [...n.getElementsByTagNameNS("*", name)];
 const resolve = (target, dir) => new URL(target, "http://x/" + dir).pathname.slice(1);
 
-// 장 순서대로 노트 문자열 배열 (노트 없으면 "")
+// 슬라이드 XML의 글자(글상자·도형·표의 a:t). 문단마다 줄바꿈, 쪽 번호·날짜·바닥글 자리는 뺌(#95)
+// DOMParser 없이 문자열로 처리해 node 단위 테스트(test/notes.test.mjs)에서 바로 검사
+const ENT = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+export const slideText = (s) => s.replace(/<p:sp\b[^>]*>(?:(?!<\/p:sp>)[\s\S])*?<p:ph [^>]*type="(?:sldNum|dt|ftr)"[\s\S]*?<\/p:sp>/g, "")
+  .split(/<\/a:p>/).map((p) => [...p.matchAll(/<a:t(?: [^>]*)?>([^<]*)<\/a:t>/g)].map((m) => m[1]).join(""))
+  .filter((t) => t.trim()).join("\n")
+  .replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (m, h, d, n) => h ? String.fromCodePoint(parseInt(h, 16)) : d ? String.fromCodePoint(+d) : ENT[n] ?? m);
+
+// 장 순서대로 노트 문자열 배열 (노트 없으면 ""). 같은 순서의 슬라이드 글자는 배열의 .slides(#95)
 export async function pptxNotes(buf, JSZip = globalThis.JSZip) {
   const z = await JSZip.loadAsync(buf);
   const text = (p) => z.file(p).async("string");
   const pres = xml(await text("ppt/presentation.xml"));
   const prels = new Map(tag(xml(await text("ppt/_rels/presentation.xml.rels")), "Relationship")
     .map((r) => [r.getAttribute("Id"), r.getAttribute("Target")]));
-  const out = [];
+  const out = [], slides = [];
   for (const s of tag(pres, "sldId")) {
     const slide = resolve(prels.get(s.getAttribute("r:id")), "ppt/");
+    slides.push(z.file(slide) ? slideText(await text(slide)) : "");
     const rp = slide.replace(/([^/]+)$/, "_rels/$1.rels");
     const nrel = z.file(rp) && tag(xml(await text(rp)), "Relationship").find((r) => r.getAttribute("Type").endsWith("/notesSlide"));
     if (!nrel) { out.push(""); continue; }
@@ -44,6 +53,7 @@ export async function pptxNotes(buf, JSZip = globalThis.JSZip) {
     out.push(tag(doc, "sp").filter((sp) => tag(sp, "ph")[0]?.getAttribute("type") === "body")
       .flatMap((sp) => tag(sp, "p").map((p) => tag(p, "t").map((t) => t.textContent).join(""))).join("\n"));
   }
+  out.slides = slides;
   return out;
 }
 
