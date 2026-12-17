@@ -1,4 +1,5 @@
 const h = new URLSearchParams(location.hash.slice(1));
+if (h.has("lang")) { h.delete("lang"); history.replaceState(null, "", "#" + h); } // 언어는 i18n.js가 읽고 저장함. 주소에 남기면 폰에서 바꾼 언어를 새로고침이 덮음
 const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
 const st = document.getElementById("st");
 let ws, info = "", delay = 1000, black = false, fails = 0, stop = false, rt, last = 0, everOpen = false, locked = false, peerLock = false, reco = false, tot = 0, pg = 0;
@@ -278,7 +279,7 @@ $("pd").addEventListener("close", () => { airStop(); delete $("pw").dataset.on; 
 let hot, hOn = false;
 function showHandoff(m) {
   if (!$("hd").open) return;
-  const qr = qrcode(0, "M"); qr.addData(`${location.origin}/remote.html#room=${room}&t=${t}&exp=${exp}&h=${m.h}`); qr.make();
+  const qr = qrcode(0, "M"); qr.addData(`${location.origin}/remote.html#room=${room}&t=${t}&exp=${exp}&lang=${lang()}&h=${m.h}`); qr.make();
   $("hi").src = qr.createDataURL(6); $("hi").hidden = false; $("hn").hidden = true; $("ht").textContent = tr("hText");
   clearTimeout(hot); hot = setTimeout(() => { $("hi").hidden = true; $("hn").hidden = false; $("ht").textContent = tr("hExp"); }, Math.max(0, m.until - Date.now()));
 }

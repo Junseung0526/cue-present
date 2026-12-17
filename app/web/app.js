@@ -190,7 +190,7 @@ async function makeRoom() {
     ({ room, screen, remote, exp } = j);
   } catch (e) { if (g === roomGen) $("rerr").style.display = "block"; return; }
   if (ws) { ws.onclose = null; ws.close(); }
-  const url = `${location.origin}/remote.html#room=${room}&t=${remote}&exp=${exp}`;
+  const url = `${location.origin}/remote.html#room=${room}&t=${remote}&exp=${exp}&lang=${lang()}`; // 폰도 PC와 같은 언어로
   const qr = qrcode(0, "M"); qr.addData(url); qr.make();
   $("qrimg").src = qr.createDataURL(6); $("copy").dataset.url = url;
   $("qr").style.display = "block";

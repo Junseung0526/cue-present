@@ -63,7 +63,7 @@ try {
   // 언어 전환 버튼: 새로고침 없이 html lang과 문구가 바뀌고, 다시 눌러 한국어로 되돌린다
   assert.equal(await pc.ev("document.getElementById('lang').textContent"), "English");
   await pc.ev("document.getElementById('lang').click()");
-  assert.ok(await pc.ev("document.documentElement.lang === 'en' && document.querySelector('h1').textContent === 'Choose a PDF' && localStorage.lang === 'en'"));
+  assert.ok(await pc.ev("document.documentElement.lang === 'en' && document.querySelector('h1').textContent === 'Choose a PDF' && localStorage.lang === 'en' && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/en/#how')")); // 영어면 영문 안내로
   await pc.ev("document.getElementById('lang').click()");
   assert.ok(await pc.ev("document.documentElement.lang === 'ko' && document.querySelector('h1').textContent === 'PDF 고르기'"));
   await pc.shot("app-v2-pc-empty.png");
@@ -81,7 +81,7 @@ try {
   assert.ok((await pc.ev("document.getElementById('qrimg').getBoundingClientRect().width")) >= 300);
   assert.equal(await pc.ev("document.getElementById('msg').style.display"), "none");
   const url = await pc.ev("document.getElementById('copy').dataset.url");
-  assert.match(url, /remote\.html#room=[0-9a-f]{16}&t=[0-9a-f]{32}&exp=\d+$/);
+  assert.match(url, /remote\.html#room=[0-9a-f]{16}&t=[0-9a-f]{32}&exp=\d+&lang=ko$/);
   assert.ok(await pc.ev("document.getElementById('qr').textContent.includes('4시간 뒤 자동 만료')"));
   await sleep(3500);
   assert.equal(await pc.ev("getComputedStyle(document.getElementById('bar')).opacity"), "1");

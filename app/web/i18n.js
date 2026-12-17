@@ -1,8 +1,8 @@
-// 한국어/영어 문구 사전. 언어: ?lang=ko|en → localStorage.lang(전환 버튼) → navigator.language(ko로 시작하면 한국어) → 영어
+// 한국어/영어 문구 사전. 언어: ?lang=ko|en(폰은 #lang=, 고르면 저장) → localStorage.lang(전환 버튼) → navigator.language(ko로 시작하면 한국어) → 영어
 (() => {
   const D = {
     ko: {
-      title: "Cue — 발표", rtitle: "Cue 리모컨", kr: "", otherLang: "English", langRow: "언어 / Language",
+      title: "Cue — 발표", rtitle: "Cue 리모컨", kr: "", guideHow: "https://guide.cue-present.workers.dev/#how", otherLang: "English", langRow: "언어 / Language",
       npm: "노트 페이지 모드", peerOff: "폰 연결 안 됨", peerOn: "폰 연결됨",
       qrAgain: "QR 다시 보기", qrAgainTip: "새 폰이 찍으면 지금 폰은 풀려요", mine: "내 PDF로 하기", nc: "노트 확인", rb: "리허설", eb: "발표 끝내기", full: "전체화면",
       pick: "PDF 고르기", lede: "발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨입니다.", steps: "PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음",
@@ -51,7 +51,7 @@
       hText: "받을 사람 폰 카메라로 찍게 하세요. 2분 동안 한 번만 쓸 수 있어요. 넘기면 이 폰은 잠겨요.", hExp: "만료됐어요", hMaking: "만드는 중…",
     },
     en: {
-      title: "Cue — Present", rtitle: "Cue Remote", kr: " (Korean)", otherLang: "한국어", langRow: "언어 / Language",
+      title: "Cue — Present", rtitle: "Cue Remote", kr: " (Korean)", guideHow: "https://guide.cue-present.workers.dev/en/#how", otherLang: "한국어", langRow: "언어 / Language",
       npm: "Notes page mode", peerOff: "Phone not connected", peerOn: "Phone connected",
       qrAgain: "Show QR again", qrAgainTip: "Scanning with a new phone disconnects the current one", mine: "Use my PDF", nc: "Check notes", rb: "Rehearse", eb: "End talk", full: "Full screen",
       pick: "Choose a PDF", lede: "A remote for your slides: flip them from your phone and read notes and the next slide there.", steps: "Open a PDF → scan the QR with your phone → flip from your phone. No sign-up, no install",
@@ -100,8 +100,9 @@
     },
   };
   const ok = (v) => v === "ko" || v === "en";
-  const q = new URLSearchParams(location.search).get("lang"), saved = (() => { try { return localStorage.lang; } catch {} })();
+  const q = new URLSearchParams(location.search).get("lang") || new URLSearchParams(location.hash.slice(1)).get("lang"), saved = (() => { try { return localStorage.lang; } catch {} })();
   let L = ok(q) ? q : ok(saved) ? saved : navigator.language?.startsWith("ko") ? "ko" : "en";
+  if (ok(q)) try { localStorage.lang = q; } catch {} // 안내 사이트·PC QR에서 정한 언어를 샘플·새로고침에도 유지
   document.documentElement.lang = L;
   window.tr = (k, v) => (D[L][k] ?? D.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v?.[n] ?? "");
   const apply = (first) => {
@@ -111,6 +112,7 @@
     set("data-i18n-title", (e, s) => e.setAttribute("title", s));
     set("data-i18n-ph", (e, s) => e.setAttribute("placeholder", s));
     set("data-i18n-alt", (e, s) => e.setAttribute("alt", s));
+    set("data-i18n-href", (e, s) => e.setAttribute("href", s));
   };
   window.lang = () => L;
   window.setLang = (l) => {

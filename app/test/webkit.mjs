@@ -24,7 +24,7 @@ try {
   await pc.waitForFunction(() => document.getElementById("info").textContent.trim() === "1 / 2");
   await pc.waitForFunction(() => document.getElementById("qr").style.display === "block");
   const url = await pc.evaluate(() => document.getElementById("copy").dataset.url);
-  assert.match(url, /remote\.html#room=[0-9a-f]{16}&t=[0-9a-f]{32}&exp=\d+$/);
+  assert.match(url, /remote\.html#room=[0-9a-f]{16}&t=[0-9a-f]{32}&exp=\d+&lang=(ko|en)$/);
 
   await ph.goto(url);
   await ph.waitForFunction(() => document.getElementById("st").textContent === "1 / 2");
