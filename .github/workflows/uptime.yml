@@ -14,7 +14,7 @@ jobs:
       - name: 첫 화면과 방 만들기 확인
         run: |
           curl -fsS --retry 2 --retry-delay 5 --retry-all-errors -o /dev/null "$URL/"
-          curl -fsS --retry 2 --retry-delay 5 --retry-all-errors -X POST "$URL/rooms" | grep -Eq '"room":"[0-9a-f]{16}".*"screen":"[0-9a-f]{32}".*"remote":"[0-9a-f]{32}"'
+          curl -fsS --retry 2 --retry-delay 5 --retry-all-errors -X POST "$URL/rooms?src=uptime" | grep -Eq '"room":"[0-9a-f]{16}".*"screen":"[0-9a-f]{32}".*"remote":"[0-9a-f]{32}"'
       # 열린 이슈가 이미 있으면 새로 만들지 않음(15분마다 중복 방지)
       - if: failure()
         run: |
