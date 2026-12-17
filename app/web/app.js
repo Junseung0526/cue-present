@@ -446,8 +446,7 @@ async function runAi(list) {
         if (note) noted.add(i);
         // 근거가 부족한 장은 보내지 않고 비워 둠: 제목 한두 단어만 보내면 모델이 "먼저 배경을 말씀드리겠습니다" 같은 빈 문장을 지어냄(#95)
         if (meat(text + note) < MIN_MEAT) { blank.add(i); continue; }
-        const img = text.length < 20 ? (await thumb(pdf, i, notePdf, 640)) || (await thumb(pdf, i, notePdf, 448)) : undefined;
-        slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per), img });
+        slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per) });
       }
       if (!slides.length) continue;
       // 흐름 참고(대본은 안 씀): 장 하나면 앞뒤 2장씩, 묶음이면 바로 앞 장 하나
