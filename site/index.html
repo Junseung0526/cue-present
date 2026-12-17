@@ -194,7 +194,7 @@ footer a:hover{color:var(--fg)}
   <div class="wrap">
     <a class="brand" href="./"><img decoding="async" src="assets/logo.svg" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="페이지 목차">
-      <a href="#story">발표 흐름</a><a href="#privacy">보안</a><a href="#use">쓰는 자리</a><a href="#how">사용법</a><a href="#env">지원 환경</a><a href="#faq">FAQ</a>
+      <a href="#story">발표 흐름</a><a href="#features">기능</a><a href="#privacy">보안</a><a href="#use">쓰는 자리</a><a href="#how">사용법</a><a href="#env">지원 환경</a><a href="#faq">FAQ</a>
     </nav>
     <a class="lang" href="en/" hreflang="en" lang="en">EN</a>
     <a class="btn sm" href="https://cue.cue-present.workers.dev/?lang=ko">발표 시작</a>
@@ -404,13 +404,13 @@ footer a:hover{color:var(--fg)}
             <tr><th scope="row">발표자 노트</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">✓</i>폰 화면에</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">–</i>화면이 없어 볼 수 없음</td></tr>
             <tr><th scope="row">다음 장 미리보기</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">✓</i>폰 화면에</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">–</i>없음</td></tr>
             <tr><th scope="row">경과·남은 시간</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">✓</i>폰 화면에, Android는 진동</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">–</i>일부 고급형만 진동</td></tr>
-            <tr><th scope="row">레이저 포인터</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>없음</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>대부분 있음</td></tr>
+            <tr><th scope="row">레이저 포인터</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">✓</i>폰으로 점·스포트라이트·잔상</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>대부분 있음</td></tr>
             <tr><th scope="row">보지 않고 누르기</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>화면을 봐야 함</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>손끝으로 됨</td></tr>
             <tr><th scope="row">인터넷</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>PC와 폰 모두 필요</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>필요 없음</td></tr>
             <tr><th scope="row">발표 파일</th><td data-l="폰 리모컨 (Cue)"><i class="mk" aria-hidden="true">–</i>PDF</td><td data-l="무선 프레젠터"><i class="mk" aria-hidden="true">✓</i>프로그램 그대로</td></tr>
         </tbody>
       </table>
-      <p class="cmp-after"><b>레이저가 필요하면 클리커를 같이 쓰세요.</b> 클리커로 넘겨도 폰이 같은 장을 따라옵니다. <a href="#clicker">클리커와 함께 쓰기</a></p>
+      <p class="cmp-after"><b>손에 익은 클리커가 있으면 같이 쓰세요.</b> 클리커로 넘겨도 폰이 같은 장을 따라옵니다. <a href="#clicker">클리커와 함께 쓰기</a></p>
     </div>
   </section>
 
@@ -455,6 +455,7 @@ footer a:hover{color:var(--fg)}
             <tr><td>발표 파일</td><td>PC 브라우저에서만 열립니다. 서버로 보내지 않습니다.</td></tr>
             <tr><td>노트·미리보기</td><td>폰으로 전달만 하고 저장하지 않습니다.</td></tr>
             <tr><td>접속</td><td>방마다 추측할 수 없는 토큰, 4시간 뒤 만료. 리모컨은 방당 1대.</td></tr>
+            <tr><td>AI 대본</td><td>직접 누르고 동의할 때만 슬라이드 글자와 노트(글자가 없는 장은 슬라이드 그림)를 학과 AI 서버로 보냅니다. 저장하지 않습니다.</td></tr>
             <tr><td>회원가입</td><td>없습니다.</td></tr>
             <tr><td>접속 기록</td><td>운영자는 따로 남기지 않습니다. Cloudflare 기본 로그는 그 회사 정책을 따릅니다.</td></tr>
           </tbody>
@@ -471,7 +472,7 @@ footer a:hover{color:var(--fg)}
         <p>학회처럼 남의 노트북으로 발표해도 설치 권한이 필요 없습니다. 발표 시간을 넣어 두면 남은 시간과 진도가 폰에 보입니다.</p>
       </div>
       <div class="bleed-dev">
-        <figure class="mon"><img src="assets/shots/pc-qr.webp" alt="발표 PC에 뜬 Cue 화면과 연결용 QR 코드" loading="lazy" decoding="async" width="1440" height="900"></figure>
+        <figure class="mon"><img src="assets/shots/pc-qr.webp" alt="발표 PC에 뜬 Cue 화면과 연결용 QR 코드, 6자리 연결 코드" loading="lazy" decoding="async" width="1440" height="900"></figure>
         <figure class="bleed-ph"><img src="assets/shots/ph-remote.webp" alt="노트와 다음 장 미리보기, 타이머가 보이는 폰 리모컨" loading="lazy" decoding="async" width="780" height="1688"></figure>
       </div>
     </div>
@@ -517,6 +518,7 @@ footer a:hover{color:var(--fg)}
           <li><div>
             <h3>뜨는 QR을 폰으로 찍습니다</h3>
             <p>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 스캐너로 찍습니다. 연결되면 PC의 QR은 바로 사라집니다.</p>
+            <p>QR이 안 찍히면 QR 아래 주소를 폰 브라우저로 열고 6자리 코드를 입력합니다. 코드는 10분 안에 한 번만 쓸 수 있습니다.</p>
             <figure class="shot r-pc" style="margin-top:var(--sp-4)">
               <img decoding="async" width="1280" height="800" src="assets/screens/02-qr.png" alt="PC 화면의 QR 코드를 폰 카메라로 찍는 모습" loading="lazy" onerror="this.remove()">
               <span class="ph" aria-hidden="true">assets/screens/02-qr.png · 16:10</span>
@@ -541,6 +543,80 @@ footer a:hover{color:var(--fg)}
           <tbody>
             <tr><td>PPTX 같이 고르기</td><td>PDF를 고를 때 원본 .pptx도 함께 선택합니다. 노트는 브라우저 안에서만 읽습니다. 숨긴 슬라이드가 있어 장 수가 다르면 경고가 뜹니다.</td></tr>
             <tr><td>노트 페이지 PDF</td><td>Windows 파워포인트에서 파일 → 내보내기 → PDF/XPS 문서 만들기 → 옵션 → 게시 대상 "슬라이드 노트"로 저장합니다(Mac 파워포인트는 노트를 넣은 PDF를 만들 수 없어 .pptx를 같이 고르세요). 위쪽 슬라이드는 큰 화면에, 아래쪽 노트는 폰에 나옵니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="doc" id="features" aria-labelledby="h-features">
+      <h2 id="h-features">폰 리모컨 기능<small>도구 줄과 더보기</small></h2>
+      <div class="body">
+        <div class="pair">
+          <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="assets/shots/pc-laser.webp" alt="발표 PC 화면에 스포트라이트로 비춘 부분" loading="lazy"></figure>
+          <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="assets/shots/ph-laser.webp" alt="폰의 레이저 포인터 창: 점·스포트라이트·잔상, 현재 장 미리보기, 에어 포인터 버튼" loading="lazy"></figure>
+        </div>
+        <figcaption>폰을 움직여 가리키면 PC 화면에 스포트라이트가 따라옵니다.</figcaption>
+        <div class="table-scroll" style="margin-top:var(--sp-5)">
+        <table>
+          <thead><tr><th scope="col">기능</th><th scope="col">하는 법</th></tr></thead>
+          <tbody>
+            <tr><td>레이저 포인터</td><td>폰의 장 미리보기를 누르고 있는 동안 PC 화면에 표시가 뜹니다. 점·스포트라이트·잔상 중 고릅니다.</td></tr>
+            <tr><td>에어 포인터</td><td>레이저 창의 버튼을 누른 채 폰을 움직여 가리킵니다. 처음 누를 때 가리킨 방향이 화면 가운데가 되고, 짧게 탭하면 계속 켜집니다. 어긋나면 "다시 맞추기"를 누릅니다. 아이폰은 처음 한 번 동작 센서를 허용합니다.</td></tr>
+            <tr><td>장 목록</td><td>장 썸네일을 눌러 PC를 그 장으로 바로 보냅니다.</td></tr>
+            <tr><td>노트 보기</td><td>노트 글자 작게·크게, 노트 자동으로 내리기(속도 조절), 누를 때만 노트 보기.</td></tr>
+            <tr><td>발표 시간</td><td>분을 넣으면 남은 시간과 진도(빠름·알맞음·느림)가 보이고 5분·1분 전에 알려 줍니다. "시간 0부터 다시"는 되돌릴 수 있습니다.</td></tr>
+            <tr><td>다른 폰에 넘겨주기</td><td>폰에 뜬 QR을 받을 폰으로 찍으면 리모컨이 넘어갑니다. 2분 안에 한 번만 쓸 수 있고, 넘긴 폰은 잠깁니다.</td></tr>
+            <tr><td>화면과 언어</td><td>밝은 화면, 진동 끄기, 한국어·English 전환.</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">폰의 창은 바깥을 탭하거나 아래로 쓸어내려 닫습니다.</p>
+      </div>
+    </section>
+    <section class="doc" id="ai" aria-labelledby="h-ai">
+      <h2 id="h-ai">AI 발표 대본<small>노트가 빈 장 채우기</small></h2>
+      <div class="body">
+        <p>노트가 없는 장에 말할 거리를 AI가 초안으로 써 줍니다. 노트가 있던 장은 그대로 둡니다.</p>
+        <div class="pair">
+          <figure class="shot r-pc"><img decoding="async" width="1440" height="900" src="assets/shots/pc-ai.webp" alt="PC의 장별 노트 확인 창에 [AI 초안] 표시와 함께 들어간 장별 대본" loading="lazy"></figure>
+          <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="assets/shots/ph-ai.webp" alt="폰의 AI로 대본 만들기 창: 전송 안내와 동의하고 만들기 버튼" loading="lazy"></figure>
+        </div>
+        <ol class="steps" style="margin-top:var(--sp-5)">
+          <li><div>
+            <h3>"AI로 대본 만들기"를 누릅니다</h3>
+            <p>PC는 "노트 확인" 창에, 폰은 더보기에 있습니다.</p>
+          </div></li>
+          <li><div>
+            <h3>안내를 읽고 동의합니다</h3>
+            <p>무엇이 전송되는지 먼저 보여 줍니다. "동의하고 만들기"를 누르면 1분쯤 걸립니다.</p>
+          </div></li>
+          <li><div>
+            <h3>폰 노트에 바로 뜹니다</h3>
+            <p>만든 대본은 "[AI 초안]" 표시가 붙어 노트에 들어갑니다. 내 말로 다듬어 쓰세요.</p>
+          </div></li>
+        </ol>
+        <p class="note">슬라이드 글자와 노트(글자가 없는 장은 슬라이드 그림)가 학과 AI 서버로 가고, 대본을 돌려준 뒤 저장하지 않습니다. 120장까지 됩니다. 버튼은 AI 대본을 켠 서버에서만 보입니다.</p>
+      </div>
+    </section>
+    <section class="doc" id="rehearsal" aria-labelledby="h-rehearsal">
+      <h2 id="h-rehearsal">리허설<small>혼자 연습하기</small></h2>
+      <div class="body">
+        <p>PC의 "리허설"을 누르고 장별 목표 시간을 적어 둡니다(적지 않아도 됩니다). 연습하는 동안 폰에 이 장에서 쓴 시간과 목표가 보이고, 넘으면 알려 줍니다.</p>
+        <p>끝내면 장별 시간 요약에 목표와의 차이, 지난 리허설 기록이 함께 나오고 CSV로 받을 수 있습니다. 기록은 이 브라우저에만 남습니다.</p>
+        <figure class="shot r-pc" style="margin-top:var(--sp-4)"><img decoding="async" width="1440" height="900" src="assets/shots/pc-rehearsal.webp" alt="PC의 리허설 창: 장별 목표 시간(분) 입력칸" loading="lazy"></figure>
+      </div>
+    </section>
+    <section class="doc" id="pc" aria-labelledby="h-pc">
+      <h2 id="h-pc">발표 PC 화면<small>알아 두면 좋은 것</small></h2>
+      <div class="body">
+        <table>
+          <thead><tr><th scope="col">기능</th><th scope="col">설명</th></tr></thead>
+          <tbody>
+            <tr><td>연결 코드</td><td>QR이 안 찍히면 주소를 폰 브라우저로 열고 6자리 코드를 입력합니다. 10분 안에 한 번만 쓸 수 있습니다.</td></tr>
+            <tr><td>QR 다시 보기</td><td>폰을 바꿀 때 누릅니다. 새 폰이 찍으면 이전 폰은 풀립니다.</td></tr>
+            <tr><td>PDF 속 링크</td><td>발표 화면에서 링크를 누르면 새 탭으로 열립니다.</td></tr>
+            <tr><td>단계 묶음</td><td>한 장을 단계별로 나눠 내보낸 장들은 한 묶음으로 봅니다. 폰에는 "단계 2/5"처럼 묶음 순서가 뜨고, 다음 장 미리보기는 다음 묶음을 보여 줍니다.</td></tr>
+            <tr><td>샘플로 해 보기</td><td>PDF가 없어도 샘플 발표로 흐름을 먼저 해 봅니다.</td></tr>
+            <tr><td>언어</td><td>첫 화면에서 English로 바꿉니다. 폰도 같은 언어로 열립니다.</td></tr>
           </tbody>
         </table>
       </div>
@@ -609,7 +685,7 @@ footer a:hover{color:var(--fg)}
         <details><summary>리모컨이 있는데 써야 하나요?</summary><p>같이 쓰세요. 넘기기와 레이저는 리모컨으로, 노트와 다음 장과 남은 시간은 폰으로 봅니다. 리모컨을 두고 온 날에는 폰만으로도 넘길 수 있습니다.</p></details>
         <details><summary>애니메이션이나 영상도 되나요?</summary><p>안 됩니다. PDF로 바꾸면 애니메이션과 영상은 빠집니다. 단계별로 보여 주려면 단계마다 장을 나눠 내보내세요. 영상이 중요한 발표는 원래 프로그램을 쓰는 편이 낫습니다.</p></details>
         <details><summary>학교·회사 와이파이에서도 되나요?</summary><p>일반 웹사이트와 같은 HTTPS로 연결하므로 대부분 됩니다. 막히면 폰을 모바일 데이터로 바꿔도 PC와 연결됩니다. PC와 폰이 같은 와이파이일 필요는 없습니다.</p></details>
-        <details><summary>다른 사람이 QR을 찍으면요?</summary><p>리모컨은 처음 연결한 폰 하나에만 묶여서, 다른 사람이 같은 QR을 찍어도 연결되지 않습니다. 폰을 바꾸려면 발표 PC에서 "QR 다시 보기"를 누르세요.</p></details>
+        <details><summary>다른 사람이 QR을 찍으면요?</summary><p>리모컨은 처음 연결한 폰 하나에만 묶여서, 다른 사람이 같은 QR을 찍어도 연결되지 않습니다. 폰을 바꾸려면 발표 PC에서 "QR 다시 보기"를 누르거나, 폰 더보기의 "다른 폰에 넘겨주기"를 쓰세요.</p></details>
         <details><summary>한글(HWP)이나 한쇼 파일도 되나요?</summary><p>PDF로 내보내면 됩니다. 노트는 PPTX와 노트 페이지 PDF에서만 읽습니다.</p></details>
         <details><summary>발표 파일이 정말 서버로 안 가나요?</summary><p>네. PDF와 PPTX는 PC 브라우저 메모리에서만 열립니다. 서버로 가는 것은 장 번호, 그 장의 노트 글자, 다음 장 작은 미리보기뿐이고 저장하지 않습니다. 소스가 공개되어 있어 직접 확인할 수 있습니다. 단, "AI로 대본 만들기"를 직접 누르고 동의할 때만 각 장의 슬라이드 글자와 노트(글자가 없는 장은 슬라이드 그림)가 학과 AI 서버로 전송되고, 대본을 돌려준 뒤 저장하지 않습니다.</p></details>
         <details><summary>폰 화면이 꺼지면요?</summary><p>지원하는 브라우저에서는 발표 중 화면 꺼짐을 막습니다. 꺼졌다 켜져도 자동으로 다시 붙고 PC의 현재 장에 맞춰집니다.</p></details>
