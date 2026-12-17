@@ -44,7 +44,7 @@
     <p class="crumb"><a href="../">법적 문서</a></p>
     <header class="doc-head">
       <h1>개인정보처리방침</h1>
-      <dl class="meta"><div><dt>시행일</dt><dd><mark class="blank" title="원문: [정식 출시일]"><span class="blank-val">정식 출시일</span><span class="blank-tag">미정</span></mark></dd></div><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 11분</dd></div></dl>
+      <dl class="meta"><div><dt>시행일</dt><dd><mark class="blank" title="원문: [정식 출시일]"><span class="blank-val">정식 출시일</span><span class="blank-tag">미정</span></mark></dd></div><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 12분</dd></div></dl>
       <p class="head-links"><a class="ext" href="https://github.com/Junseung0526/cue-present/commits/main/legal/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EB%B0%A9%EC%B9%A8.md" rel="noopener">변경 이력<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><a class="ext" href="https://github.com/Junseung0526/cue-present/blob/main/legal/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EB%B0%A9%EC%B9%A8.md" rel="noopener">GitHub에서 원문 보기<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><button type="button" class="linkbtn" data-print hidden>인쇄 / PDF로 저장</button></p>
     </header>
     <div class="band" role="note"><p><strong>출시 전 전문가 검토 중인 문서입니다.</strong> 「개인정보 보호법」(이하 &quot;법&quot;) 제30조와 같은 법 시행령 제31조를 기준으로 썼다. 운영자 이름·연락처·시행일은 정식 출시 때 확정해 채운다.</p></div>
@@ -52,6 +52,7 @@
     <aside class="summary" aria-label="한눈에 보기"><p class="summary-title">한눈에 보기</p><ul>
 <li>회원가입이 없고 이름·이메일·전화번호를 받지 않는다.</li>
 <li>발표 파일(PDF·PPTX)은 내 PC 브라우저 안에서만 열리고 서버로 보내지 않는다. PPTX만 열어도 장 그림을 브라우저 안에서 그린다.</li>
+<li>웹 슬라이드 주소로 열면 그 주소와 슬라이드 페이지는 이용자 브라우저가 해당 사이트에서 직접 불러오고 Cue 서버를 거치지 않는다. 장 번호와 (사이트가 주는 경우) 노트 글자만 위와 같이 중계 서버를 지나간다.</li>
 <li>발표 중 장 번호·노트 글자·미리보기 그림이 중계 서버(Cloudflare)를 <strong>지나가지만 저장하지 않는다.</strong> 방 상태(장 번호 등)만 마지막 연결이 끊긴 뒤 6시간 안에 지운다.</li>
 <li>&quot;AI로 대본 만들기&quot;를 직접 누르고 동의할 때만 슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들고, 서버는 저장하지 않는다(2번 표). 글자가 그림 속에만 있는 장은 이용자 브라우저 안에서 글자를 읽어(OCR) 그 글자만 보내고, 슬라이드 그림은 어디로도 보내지 않는다. 돌려받은 대본은 이용자 PC 브라우저(localStorage)에만 저장하고 &quot;AI 대본 지우기&quot; 버튼으로 지울 수 있다(9번 표).</li>
 <li>쿠키와 광고 추적을 쓰지 않는다. 사용 단계(방 생성·첫 연결 등)만 개인을 알 수 없는 익명 숫자로 센다.</li>
@@ -93,6 +94,12 @@
 <td>이용자 PC 브라우저 안</td>
 <td>처리하지 않음</td>
 <td>서버로 보내지 않는다. PPTX만 열면 장 그림·글자·노트를 브라우저 안에서 읽는다</td>
+</tr>
+<tr>
+<td>웹 슬라이드 주소와 그 페이지</td>
+<td>이용자 PC 브라우저가 해당 사이트에서 직접 불러옴</td>
+<td>처리하지 않음</td>
+<td>주소를 Cue 서버로 보내지 않는다. 슬라이드 사이트는 그 사이트의 방침에 따라 이용자의 접속 IP 등을 받을 수 있다. 장 번호·노트 글자는 바로 아래 줄과 같다</td>
 </tr>
 <tr>
 <td>장 번호, 노트 글자, 폰이 요청한 장들의 미리보기 그림</td>
