@@ -13,3 +13,6 @@ design/ref/
 app/test/.chrome-profile*/
 __pycache__/
 .claude/worktrees/
+
+# 비밀값 검사 금지 목록(실제 값이 들어 있음)
+.secrets-deny

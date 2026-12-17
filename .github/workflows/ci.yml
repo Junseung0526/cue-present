@@ -11,6 +11,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 22 }
+      - run: node tools/check-secrets.mjs # 비밀값 하드코딩 검사. 금지 목록은 GitHub secret SECRETS_DENY
+        env: { SECRETS_DENY: "${{ secrets.SECRETS_DENY }}" }
       - run: npm ci
       # CI 전용 일회용 비밀값. 실제 배포 비밀값과 무관
       - run: echo "SECRET=$(openssl rand -hex 32)" > .dev.vars
