@@ -78,7 +78,7 @@ function connect() {
     }
     if (m.t === "ais") return aiStatus(m); // AI 대본 진행 상태(#73)
     if (m.t !== "state") return;
-    if (m.page !== pg) { scr().scrollTop = pos = 0; pt = Date.now(); pw = 0; if (pg && !t0) t0 = pt; } // 장이 바뀌면 대본 맨 위로, 장 시간 다시 잼. 첫 장 변경(폰·PC 키보드 어느 쪽이든)에 타이머 시작(#88)
+    if (m.page !== pg) { scr().scrollTop = pos = 0; pt = Date.now(); pw = 0; if (pg && !t0) setT0(pt); } // 장이 바뀌면 대본 맨 위로, 장 시간 다시 잼. 첫 장 변경(폰·PC 키보드 어느 쪽이든)에 타이머 시작(#88)
     if (m.total !== tot) { tc.clear(); treq.clear(); } // 장 수가 바뀌면 다른 파일: 썸네일 캐시 비움
     gl = m.goal || 0;
     info = `${m.page} / ${m.total}`; st.replaceChildren(String(m.page), Object.assign(document.createElement("span"), { textContent: ` / ${m.total}` })); pg = m.page; tot = m.total;
@@ -89,7 +89,7 @@ function connect() {
     anyNotes ||= m.notes !== undefined; notesTxt();
     $("notes").textContent = m.notes || "";
     $("thumb").hidden = !m.thumb; if (m.thumb) $("thumb").src = m.thumb;
-    $("nx").className = (pg >= tot ? "last" : "") + (m.thumb ? "" : " nt"); $("nxn").textContent = pg + 1 + " / " + tot; $("nxt").textContent = typeof m.title === "string" ? m.title : "";
+    $("nx").className = (pg >= tot ? "last" : "") + (m.thumb ? "" : " nt"); $("nxn").textContent = (m.nx || pg + 1) + " / " + tot; $("nxt").textContent = typeof m.title === "string" ? m.title : "";
     $("pg").hidden = false; $("pg").setAttribute("aria-valuenow", pg); $("pg").setAttribute("aria-valuemax", tot); $("pg").firstChild.style.width = pg / tot * 100 + "%";
     clearTimeout(wt); $("late").hidden = true; render();
     if ($("pd").open) askBig();
@@ -121,7 +121,8 @@ function toast(msg, label, fn, ms = 5000) {
   e.hidden = false; clearTimeout(tt); tt = setTimeout(() => (e.hidden = true), ms);
 }
 // 타이머: 첫 장 변경에 시작
-let t0 = 0, warned = 0, pos = 0, pt = 0, pw = 0, gl = 0;
+let t0 = +sessionStorage["t0:" + room] || 0, warned = 0, pos = 0, pt = 0, pw = 0, gl = 0; // 새로고침해도 경과 시간이 이어지게 탭에 저장(#89)
+const setT0 = (v) => { t0 = v; try { sessionStorage["t0:" + room] = v; } catch {} };
 const goal = () => (+$("min").value || 0) * 60000;
 const pad = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 const mss = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -149,9 +150,9 @@ setInterval(() => {
 $("min").value = localStorage.min || "";
 $("min").onchange = () => { localStorage.min = $("min").value; warned = 0; };
 $("rst").onclick = () => {
-  const o = [t0, warned]; t0 = 0; warned = 0; $("md").close();
+  const o = [t0, warned]; setT0(0); warned = 0; $("md").close();
   for (const k of ["rem", "pace", "gt", "tmsg"]) $(k).textContent = ""; $("el").textContent = "00:00";
-  toast(tr("resetDone"), tr("undo"), () => { [t0, warned] = o; });
+  toast(tr("resetDone"), tr("undo"), () => { setT0(o[0]); warned = o[1]; });
 };
 let fz = +localStorage.fz || 1.25;
 const setFz = (d) => { fz = Math.min(3, Math.max(0.875, fz + d)); localStorage.fz = fz; $("notes").style.fontSize = fz + "rem"; };

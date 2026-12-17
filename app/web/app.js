@@ -102,7 +102,7 @@ async function show(n) {
   } catch (e) { err(e); } finally { rendering = false; }
   sendState();
 }
-const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, sg: sgf(), ...cur })));
+const sendState = () => !rendering && ws?.readyState === 1 && pdf && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "state", page, total: pdf.numPages, black, goal: rh?.goals[page - 1] || undefined, sg: sgf(), nx: nextStart(page) <= pdf.numPages ? nextStart(page) : undefined, ...cur })));
 // 폰이 요청한 장들의 썸네일(#33): 메인 렌더가 끝난 뒤 차례로 만들어 보냄. 합계 65,000자에서 자르고 빠진 장은 폰이 다시 요청
 const tcache = new Map(); let tq = Promise.resolve();
 const sendThumbs = (m) => (tq = tq.then(async () => {

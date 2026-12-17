@@ -20,9 +20,9 @@
 /** @typedef {{ t: "thumbs", list: Thumb[] }} ThumbList */
 
 /**
- * PC → 서버 → 폰. 서버는 page·total·black만 저장
+ * PC → 서버 → 폰. 서버는 page·total·black만 저장. nx = 다음 장 번호(단계 묶음이면 다음 묶음 첫 장, #89)
  * @typedef {{ t: "state", page: number, total: number, black: boolean,
- *   notes?: string, thumb?: string, goal?: number, title?: string, sg?: [number, number] }} State
+ *   notes?: string, thumb?: string, goal?: number, title?: string, sg?: [number, number], nx?: number }} State
  */
 
 /** 폰 → 서버 @typedef {Control | { t: "handoff", off?: true }} FromRemote */
