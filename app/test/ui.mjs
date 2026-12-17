@@ -117,6 +117,11 @@ try {
   await sleep(500);
   assert.equal(await pc.ev("document.getElementById('info').textContent.trim()"), "2 / 2");
   await ph.ev("document.getElementById('md').showModal()"); await ph.ev("(() => { const d = document.getElementById('md'), r = d.getBoundingClientRect(); d.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: r.top - 5 })); })()"); assert.equal(await ph.ev("document.getElementById('md').open"), false); // 바깥 탭으로 닫힘
+  // #73 폰 AI 대본: 테스트 서버엔 AI 설정이 없어 더보기의 버튼이 숨고, 그래도 요청이 가면 PC가 off로 답해 폰에 문구가 뜸
+  assert.equal(await ph.ev("document.getElementById('aib').hidden"), true, "폰 AI 버튼은 설정 없을 때 숨김");
+  await ph.ev("document.getElementById('aid').showModal(); document.getElementById('aiy').click()");
+  await ph.waitFor("document.getElementById('aist').textContent === tr('aiOff') && !document.getElementById('aist').classList.contains('busy')");
+  await ph.ev("document.getElementById('aid').close()");
   // 블랙아웃: PC 검정 + 폰 띠
   await ph.ev("document.getElementById('black').click()");
   await pc.waitFor("document.getElementById('black').style.display === 'block'");

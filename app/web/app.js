@@ -1,5 +1,5 @@
 // @ts-check
-/** @import { FromScreen, ToScreen } from "../types/msg.js" */
+/** @import { AiStatus, FromScreen, ToScreen } from "../types/msg.js" */
 import * as pdfjs from "./vendor/pdf.min.mjs";
 import { groups, isNotePdf, pdfNotes, pptxNotes, thumb } from "./notes.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
@@ -177,6 +177,7 @@ function connect() {
       if (swap) toast(tr("swapped"));
     }
     else if (m.t === "end") finish(); // 폰에서 확인을 거쳐 보낸 끝내기
+    else if (m.t === "ai") aiGo(); // 폰에서 동의를 받고 보낸 AI 대본 요청(#73)
   };
 }
 // 20초마다 ping, 45초 무응답이면 끊고 재연결
@@ -363,18 +364,17 @@ $("nc").onclick = async () => {
   $("nds").textContent = tr("notesCount", { a: notes.slice(0, n).filter(Boolean).length, b: n });
   for (let i = 0; i < n; i++) { const li = document.createElement("li"); li.className = notes[i] ? "" : "none"; li.textContent = tr("noteLine", { n: i + 1, x: notes[i] || tr("noNote") }); l.append(li); }
 };
-// AI 발표 대본: 서버에 설정이 있을 때만 버튼을 보임. 처음 누르면 전송 안내를 보이고, 다시 누르면(동의) 보냄
-fetch("/script").then((r) => ($("ai").hidden = r.status !== 204)).catch(() => {});
-$("ai").onclick = async () => {
-  const w = $("aiw"), st = $("ais");
-  if (w.hidden) { w.hidden = false; st.textContent = ""; $("ai").dataset.i18n = "aiGo"; $("ai").textContent = tr("aiGo"); return; }
+// AI 발표 대본: 서버에 설정이 있을 때만 버튼을 보임. PC는 처음 누르면 전송 안내를 보이고, 다시 누르면(동의) 보냄.
+// 폰에서 {t:"ai"}가 오면(동의는 폰에서 받음) 바로 만들고, 진행 상태를 {t:"ais"}로 폰에 알림(#73)
+let aiRunning = false;
+fetch("/script").then((r) => ($("ai").hidden = r.status !== 204)).catch(() => {}); // 버튼이 보이는지가 곧 "서버에 AI 설정 있음"
+const aiTell = (/** @type {AiStatus["s"]} */ s, /** @type {number | undefined} */ a = undefined) => ws?.readyState === 1 && ws.send(JSON.stringify(/** @satisfies {FromScreen} */ ({ t: "ais", s, a })));
+/** 장 글자를 뽑아 /script로 보내고 노트 없는 장을 AI 대본으로 채움 @returns {Promise<[AiStatus["s"], number?]>} */
+async function runAi() {
+  if ($("ai").hidden) return ["off"];
   const n = pdf.numPages;
-  if (n > 60) return (st.textContent = tr("aiMany"));
-  if (!room) return (st.textContent = tr("aiFail"));
-  const btn = $("ai"), t0 = Date.now();
-  btn.disabled = true; btn.classList.add("busy"); btn.setAttribute("aria-busy", "true"); btn.textContent = tr("aiRun");
-  const tick = () => (st.textContent = tr("aiWait") + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
-  tick(); const iv = setInterval(tick, 1000); // 기다리는 동안 몇 초째인지 보여 멈춘 게 아님을 알림
+  if (n > 60) return ["many"];
+  if (!room) return ["fail"];
   try {
     const per = Math.min(2000, Math.floor(15000 / n)), slides = []; // 글자+노트 합계 30000자 안으로
     for (let i = 1; i <= n; i++) {
@@ -384,14 +384,33 @@ $("ai").onclick = async () => {
       slides.push({ n: i, text: text.slice(0, per), note: note.slice(0, per) });
     }
     const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room, exp, token: screen, lang: lang(), slides }) });
-    if (!r.ok) throw new Error(r.status === 429 ? "aiBusy" : "aiFail");
+    if (!r.ok) return [r.status === 429 ? "busy" : "fail"];
     const { scripts } = await r.json(), a = aiNotes || Array(n).fill("");
     for (const x of scripts) if (x.n >= 1 && x.n <= n) a[x.n - 1] = x.script;
     aiNotes = a; show(target);
-    const filled = slides.filter((x) => !x.note && a[x.n - 1]).length;
-    clearInterval(iv); await $("nc").onclick(); $("aiw").hidden = false; $("ais").textContent = tr("aiDone", { a: filled });
-  } catch (e) { clearInterval(iv); st.textContent = tr(e.message === "aiBusy" ? "aiBusy" : "aiFail"); }
-  finally { clearInterval(iv); btn.disabled = false; btn.classList.remove("busy"); btn.removeAttribute("aria-busy"); btn.textContent = tr(btn.dataset.i18n || "aiGo"); }
+    return ["done", slides.filter((x) => !x.note && a[x.n - 1]).length];
+  } catch { return ["fail"]; }
+}
+const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", run: "aiWait" };
+async function aiGo() {
+  if (aiRunning) return aiTell("run"); // 이미 도는 중: 두 번째 요청은 무시
+  aiRunning = true; aiTell("run");
+  const btn = $("ai"), st = $("ais"), t0 = Date.now();
+  btn.disabled = true; btn.classList.add("busy"); btn.setAttribute("aria-busy", "true"); btn.textContent = tr("aiRun");
+  const tick = () => (st.textContent = tr("aiWait") + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
+  tick(); const iv = setInterval(tick, 1000); // 기다리는 동안 몇 초째인지 보여 멈춘 게 아님을 알림
+  const [s, a] = await runAi();
+  clearInterval(iv); aiRunning = false; aiTell(s, a);
+  btn.disabled = false; btn.classList.remove("busy"); btn.removeAttribute("aria-busy");
+  if (s === "done" && $("nd").open) await $("nc").onclick(); // 목록 새로 고침(발표 중 폰에서 부른 거면 창을 띄우지 않음)
+  btn.textContent = tr(btn.dataset.i18n || "aiGo");
+  if ($("nd").open) $("aiw").hidden = false;
+  st.textContent = tr(AI_MSG[s], { a });
+}
+$("ai").onclick = () => {
+  const w = $("aiw");
+  if (w.hidden) { w.hidden = false; $("ais").textContent = ""; $("ai").dataset.i18n = "aiGo"; $("ai").textContent = tr("aiGo"); return; }
+  aiGo();
 };
 // 언어 전환(첫 화면 버튼): 정적 글자는 i18n.js가 바꾸고, JS가 쓰는 글자만 여기서 다시 쓴다
 $("lang").onclick = () => setLang(lang() === "ko" ? "en" : "ko");

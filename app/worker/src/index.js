@@ -291,7 +291,7 @@ export class Room extends DurableObject {
       const ok = m.t === "go" ? int(m.page) : m.t === "black" ? typeof m.on === "boolean"
         : m.t === "thumbs" ? int(m.from) && Number.isInteger(m.n) && m.n >= 1 && m.n <= 8 && (m.big === undefined || (m.big === true && m.n === 1)) // 요청형 썸네일(#33)
         : m.t === "ptr" ? ((m.x === undefined && m.y === undefined) || (unit(m.x) && unit(m.y))) && (m.s === undefined || ["dot", "spot", "trail"].includes(m.s)) // 레이저 포인터(#35). 좌표가 없으면 끄기. s는 효과(#68)
-        : ["next", "prev", "end"].includes(m.t);
+        : ["next", "prev", "end", "ai"].includes(m.t); // ai: PC에 AI 대본 생성을 부탁(#73). 생성은 PC가 /script로
       if (!ok) return drop("remote", m);
       // thumbs·ptr는 조작이 아니라서 첫 조작(first) 집계에서 뺌
       if (m.t !== "thumbs" && m.t !== "ptr" && !(await this.ctx.storage.get("n1"))) { await this.ctx.storage.put("n1", 1); track(this.env, "first", since(a.exp)); }
@@ -304,6 +304,10 @@ export class Room extends DurableObject {
       const okImg = (x) => x && typeof x === "object" && int(x.page) && typeof x.img === "string" && x.img.startsWith("data:image/jpeg;base64,") && x.img.length <= 60000;
       if (!Array.isArray(m.list) || m.list.length < 1 || m.list.length > 8 || !m.list.every(okImg)) return drop("thumbs", m);
       const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ t: "thumbs", list: m.list.map(({ page, img }) => ({ page, img })) }));
+      for (const s of this.ctx.getWebSockets("remote")) send(s, out);
+    } else if (m.t === "ais") { // AI 대본 진행 상태(#73)를 폰에 알림. 저장 안 함
+      if (!["run", "done", "fail", "busy", "many", "off"].includes(m.s) || (m.a !== undefined && !(Number.isInteger(m.a) && m.a >= 0 && m.a <= 1000))) return drop("ais", m);
+      const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ t: "ais", s: m.s, a: m.a }));
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else if (m.t === "end") { // 발표 끝내기: 방을 닫고 리모컨을 내보냄. 이후 접속은 4010
       await this.ctx.storage.put("ended", 1); await this.ctx.storage.delete("state");

@@ -1,5 +1,5 @@
 // @ts-check
-/** @import { FromRemote, ToRemote } from "../types/msg.js" */
+/** @import { AiStatus, FromRemote, ToRemote } from "../types/msg.js" */
 const h = new URLSearchParams(location.hash.slice(1));
 if (h.has("lang")) { h.delete("lang"); history.replaceState(null, "", "#" + h); } // 언어는 i18n.js가 읽고 저장함. 주소에 남기면 폰에서 바꾼 언어를 새로고침이 덮음
 const room = h.get("room"), t = h.get("t"), exp = h.get("exp");
@@ -22,7 +22,7 @@ function render() {
   const end = !locked && !reco && tot > 0 && pg >= tot;
   setBtn($("next"), locked ? lt : tr(reco ? "connectingS" : end ? "last" : "next"), end ? tr("nextNone") : "", end);
 }
-const LOCKED = ["prev", "next", "black", "list", "end2", "ptrb", "ptrq", "ho", "air"];
+const LOCKED = ["prev", "next", "black", "list", "end2", "ptrb", "ptrq", "ho", "air", "aib", "aiy"];
 // 잠금: 버튼을 막고 원인과 할 일을 보여 준다
 let lkK, csK = "connectingS";
 function lock(msg, conn = "offline") {
@@ -68,6 +68,7 @@ function connect() {
       else if (!m.on && !locked) { peerLock = true; lock("lPc"); vib([200, 100, 200, 100, 200]); }
       return;
     }
+    if (m.t === "ais") return aiStatus(m); // AI 대본 진행 상태(#73)
     if (m.t !== "state") return;
     if (m.page !== pg) { scr().scrollTop = pos = 0; pt = Date.now(); pw = 0; } // 장이 바뀌면 대본 맨 위로, 장 시간 다시 잼
     if (m.total !== tot) { tc.clear(); treq.clear(); } // 장 수가 바뀌면 다른 파일: 썸네일 캐시 비움
@@ -366,8 +367,30 @@ addEventListener("langchange", () => {
   if (locked) $("lk").textContent = tr(lkK);
   for (const b of [$("as"), $("hm"), $("lt"), $("vo")]) toggle(b, b.getAttribute("aria-pressed") === "true");
 });
+// AI 대본(#73): 폰에서 동의를 받고 PC에 부탁. 파일은 PC에 있어 생성은 PC가 하고, 대본은 노트로(state) 옴
+fetch("/script").then((r) => ($("aib").hidden = r.status !== 204)).catch(() => {});
+let aiT0 = 0, aiIv = 0, aiCt = 0;
+const aiRunning = () => {
+  if (aiIv) return; aiT0 = Date.now(); $("aist").classList.add("busy"); $("aiy").disabled = true;
+  const tick = () => {
+    const sec = Math.round((Date.now() - aiT0) / 1000);
+    if (sec > 200) return aiStatus({ t: "ais", s: "fail" }); // PC가 끊겨 답이 없을 때(학과 서버 대기는 최대 90초)
+    $("aist").textContent = tr("aiWait") + " " + tr("aiSec", { s: sec });
+  };
+  tick(); aiIv = setInterval(tick, 1000); // 몇 초째인지 보여 멈춘 게 아님을 알림
+};
+const aiStatus = (/** @type {AiStatus} */ m) => {
+  if (m.s === "run") return aiRunning();
+  clearInterval(aiIv); aiIv = 0; $("aist").classList.remove("busy"); $("aiy").disabled = locked;
+  const k = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff" }[m.s];
+  $("aist").textContent = tr(k, { a: m.a ?? 0 });
+  if (m.s === "done") { vib(30); clearTimeout(aiCt); aiCt = setTimeout(() => $("aid").close(), 2000); }
+};
+$("aib").onclick = () => { if (locked) return; $("md").close(); if (!aiIv) $("aist").textContent = ""; $("aid").showModal(); };
+$("aiy").onclick = () => { if (locked || aiIv) return; if (sendMsg(/** @satisfies {FromRemote} */ ({ t: "ai" }))) aiRunning(); else $("aist").textContent = tr("aiFail"); };
+$("aix").onclick = () => $("aid").close();
 // 대화상자 닫기: 바깥 탭, 아래로 쓸어내리기(레이저·입력칸에서 시작하면 제외)
-for (const id of ["md", "ld", "pd", "hd", "ed"]) {
+for (const id of ["md", "ld", "pd", "hd", "ed", "aid"]) {
   const d = $(id); let y0 = null, dy = 0;
   const reset = () => { d.style.transition = ""; d.style.transform = ""; };
   d.addEventListener("click", (e) => {

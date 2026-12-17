@@ -5,7 +5,7 @@
 
 // 폰 → 서버 → PC 조작(서버가 같은 모양으로 다시 만들어 중계)
 /**
- * @typedef {{ t: "next" } | { t: "prev" } | { t: "end" }
+ * @typedef {{ t: "next" } | { t: "prev" } | { t: "end" } | { t: "ai" }
  *   | { t: "go", page: number }
  *   | { t: "black", on: boolean }
  *   | { t: "thumbs", from: number, n: number, big?: true }
@@ -13,6 +13,8 @@
  */
 
 /** @typedef {{ t: "peer", on: boolean }} Peer */
+
+/** PC → 서버 → 폰: 폰에서 요청한 AI 대본(#73) 진행 상태. a는 채운 장 수 @typedef {{ t: "ais", s: "run" | "done" | "fail" | "busy" | "many" | "off", a?: number }} AiStatus */
 
 /** @typedef {{ page: number, img: string }} Thumb */
 /** @typedef {{ t: "thumbs", list: Thumb[] }} ThumbList */
@@ -24,8 +26,8 @@
  */
 
 /** 폰 → 서버 @typedef {Control | { t: "handoff", off?: true }} FromRemote */
-/** PC → 서버 @typedef {State | ThumbList | { t: "repair", off?: true } | { t: "end" }} FromScreen */
+/** PC → 서버 @typedef {State | ThumbList | AiStatus | { t: "repair", off?: true } | { t: "end" }} FromScreen */
 /** 서버 → PC @typedef {Control | Peer | { t: "paired" }} ToScreen */
-/** 서버 → 폰 @typedef {State | ThumbList | Peer | { t: "paired", key: string } | { t: "handoff", h: string, until: number }} ToRemote */
+/** 서버 → 폰 @typedef {State | ThumbList | AiStatus | Peer | { t: "paired", key: string } | { t: "handoff", h: string, until: number }} ToRemote */
 
 export {};

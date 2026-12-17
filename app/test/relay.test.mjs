@@ -497,6 +497,21 @@ const claim = (code, ip) => fetch(`${BASE}/codes/claim`, { method: "POST", heade
 const ipN = () => `10.${Math.random() * 255 | 0}.${Math.random() * 255 | 0}.${Math.random() * 255 | 0}`;
 const wrong = (c) => String((Number(c) + 1) % 1000000).padStart(6, "0");
 
+test("ai2. 폰의 ai 요청은 PC로, PC의 ais 상태는 검사 뒤 폰으로(이상한 s·a는 버림) (#73)", async () => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const screen = await open(room, "screen", st);
+  const remote = await open(room, "remote", rt);
+  remote.send(JSON.stringify({ t: "ai", x: 1 }));
+  assert.deepEqual(await until(() => screen.queue.find((m) => m.t === "ai")), { t: "ai" });
+  for (const bad of [{ t: "ais", s: "hack" }, { t: "ais", s: "done", a: -1 }, { t: "ais", s: "done", a: 1.5 }, { t: "ais" }]) screen.send(JSON.stringify(bad));
+  screen.send(JSON.stringify({ t: "ais", s: "done", a: 3, extra: "x" }));
+  const got = await until(() => remote.queue.find((m) => m.t === "ais"));
+  assert.deepEqual(got, { t: "ais", s: "done", a: 3 });
+  await sleep(200);
+  assert.equal(remote.queue.filter((m) => m.t === "ais").length, 1);
+  screen.close(); remote.close();
+});
+
 test("t1. 코드: screen 토큰으로만 발급, 맞는 코드는 QR과 같은 remote 토큰을 주고 한 번 쓰면 폐기", async () => {
   const r = await newRoom();
   assert.equal((await newCode(r, r.remote)).status, 401);
