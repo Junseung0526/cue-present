@@ -4,7 +4,8 @@ import { $, doc, download, hooks } from "./state.js";
 import { endRoom, sendState } from "./room.js";
 
 // 장별 시간 기록: 시작(폰 연결·리허설 시작) 뒤 장이 바뀔 때마다 이전 장에 시간을 더함
-let t0 = 0, at = 0, cp = 1, csvData = ""; /** @type {Record<number, number>} */ let rec = {};
+let t0 = 0, at = 0, cp = 1, csvData = "";
+/** @type {Record<number, number>} */ let rec = {};
 const mmss = (/** @type {number} */ s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.round(s % 60)).padStart(2, "0");
 const lap = (/** @type {number} */ p) => { const n = Date.now(); if (t0) rec[cp] = (rec[cp] || 0) + n - at; at = n; cp = p; }; // 시작 전엔 장만 기억(훑어본 시간은 안 잼, #91)
 export const turn = (/** @type {number} */ p) => { if (p !== cp) lap(p); }; // 장이 바뀌었을 때만
