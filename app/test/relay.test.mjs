@@ -503,8 +503,15 @@ test("ai. AI 대본: 테스트 환경은 설정이 없어 GET 404·POST 503, 토
   assert.equal(await post({ total: 3, ctx: [{ n: 2, text: "다음" }] }), 503);
   assert.equal(await post({}, { Origin: "https://evil.example" }), 403);
   // #106: Content-Length 없이(청크) MAX_BODY를 넘기면 읽다가 413
-  const big = new ReadableStream({ i: 0, pull(c) { if (this.i++ < 80) c.enqueue(new Uint8Array(65536)); else c.close(); } });
-  assert.equal((await fetch(`${BASE}/script`, { method: "POST", body: big, duplex: "half" })).status, 413);
+  // fetch는 서버가 먼저 답하고 끊으면 Node 22에서 오류를 던져, 응답만 보는 http 요청으로 확인
+  const { request } = await import(BASE.startsWith("https") ? "node:https" : "node:http");
+  const st = await new Promise((ok, no) => {
+    const rq = request(`${BASE}/script`, { method: "POST", headers: { "Transfer-Encoding": "chunked" } }, (r) => { ok(r.statusCode); r.resume(); });
+    rq.on("error", no);
+    let i = 0; const pump = () => { while (i++ < 80) if (!rq.write(new Uint8Array(65536))) return rq.once("drain", pump); rq.end(); };
+    pump();
+  });
+  assert.equal(st, 413);
   remote.close();
 });
 
