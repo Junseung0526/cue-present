@@ -75,8 +75,8 @@ export default {
         return new Response("too many rooms", { status: 429 });
       const room = hex(crypto.getRandomValues(new Uint8Array(8)));
       const exp = Math.floor(Date.now() / 1000) + TTL;
-      const src = url.searchParams.get("src"); // 화이트리스트 밖 값은 room으로 집계
-      track(env, src === "sample" ? "room_sample" : src === "after_sample" ? "room_after_sample" : "room", 0);
+      const src = url.searchParams.get("src"); // 화이트리스트 밖 값은 room으로 집계. 배포 스모크·가동 감시는 실제 방 수에서 빼 room_probe로(#108)
+      track(env, src === "sample" ? "room_sample" : src === "after_sample" ? "room_after_sample" : src === "smoke" || src === "uptime" ? "room_probe" : "room", 0);
       return Response.json({ room, exp, screen: await makeToken(env, room, exp, "screen"), remote: await makeToken(env, room, exp, "remote") });
     }
     if (req.method === "POST" && url.pathname === "/err") {

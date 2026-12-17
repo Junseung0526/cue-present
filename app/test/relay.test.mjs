@@ -450,8 +450,8 @@ test("s. state sg(단계 번호·수): 길이 2 정수 1~1000, 첫째 ≤ 둘째
 
 // 마지막에 둠: 이 IP의 방 생성 한도를 소진함
 // 테스트 서버(--env test)는 한도가 크므로 운영 설정 서버에서 RATE_LIMIT_TEST=1로만 실행
-test("n. POST /rooms?src=x도 같은 형식으로 200", async () => {
-  for (const src of ["sample", "after_sample", "x"]) {
+test("n. POST /rooms?src=x·smoke·uptime(#108, room_probe로 집계)도 같은 형식으로 200", async () => {
+  for (const src of ["sample", "after_sample", "smoke", "uptime", "x"]) {
     const r = await fetch(`${BASE}/rooms?src=${src}`, { method: "POST" });
     assert.equal(r.status, 200);
     assert.match((await r.json()).room, /^[0-9a-f]{16}$/);
