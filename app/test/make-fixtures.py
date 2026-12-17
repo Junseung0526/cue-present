@@ -63,7 +63,16 @@ def simple_pdf(name, pages, w=800, h=450):
     b += f"trailer\n<< /Size {len(objs)+1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF".encode()
     open(f"{out}/{name}", "wb").write(b)
 
-pdf(); pptx()
+def shapes_pptx():
+    """#95 blank.pdf와 짝: 노트 없이 슬라이드 도형 속 글자만. 2장 글자는 PDF에 없고 PPTX에만"""
+    z = zipfile.ZipFile(f"{out}/shapes.pptx", "w")
+    z.writestr("ppt/presentation.xml", f'<?xml version="1.0"?><p:presentation {NS}><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst></p:presentation>')
+    z.writestr("ppt/_rels/presentation.xml.rels", rels([("rId1", "slide", "slides/slide1.xml"), ("rId2", "slide", "slides/slide2.xml")]))
+    for n, t in ((1, "Recycling plan overview"), (2, "Sorting rules inside a shape")):
+        z.writestr(f"ppt/slides/slide{n}.xml", f'<?xml version="1.0"?><p:sld {NS}><p:cSld><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="2" name="s"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:txBody><a:p><a:r><a:t>{t}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>')
+    z.close()
+
+pdf(); pptx(); shapes_pptx()
 simple_pdf("many.pdf", [(f"Long deck sample page {i}", None) for i in range(1, 121)]) # #33 120장 썸네일 스크롤. AI 대본 근거가 되게 10자 이상(#95), 접두가 겹쳐 묶이는 건 예전 "Page {i}"와 같음
 simple_pdf("steps.pdf", [("Intro", "https://example.com/video"), ("Step", None), ("Step A", None)]) # #37 링크 1개, 2·3장은 같은 단계
 simple_pdf("ai3.pdf", [("Why recycling matters", None), ("Sorting rules at home", None), ("Next steps for our team", None)]) # AI 대본: 장마다 글자 10자 이상(#95)
