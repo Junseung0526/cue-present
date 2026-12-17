@@ -29,5 +29,5 @@ s=s.replace('<meta property="og:url" content="https://guide.cue-present.workers.
 s=s.replace('<meta property="og:locale" content="ko_KR">\n<meta property="og:locale:alternate" content="en_US">','<meta property="og:locale" content="en_US">\n<meta property="og:locale:alternate" content="ko_KR">')
 s=s.replace('<a class="lang" href="en/" hreflang="en" lang="en">EN</a>','<a class="lang" href="../" hreflang="ko" lang="ko">KO</a>')
 s=s.replace('<a class="brand" href="./">','<a class="brand" href="./">')
-s=s.replace('href="https://cue.cue-present.workers.dev/"','href="https://cue.cue-present.workers.dev/?lang=en"')
+s=s.replace('href="https://cue.cue-present.workers.dev/?lang=ko"','href="https://cue.cue-present.workers.dev/?lang=en"')
 open(S+'en/index.html','w').write(s); print('ok')
