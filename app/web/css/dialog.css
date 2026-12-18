@@ -1,0 +1,14 @@
+/* 대화상자 공통 틀: 머리·바닥은 고정하고 본문(.db)만 스크롤, 등장·퇴장 움직임 */
+html:has(dialog[open]){overflow:hidden}
+dialog{border:0;padding:0;overflow:hidden;overscroll-behavior:contain;border-radius:var(--r-xl);color:var(--fg)}
+dialog[open]{display:flex;flex-direction:column}
+dialog p{margin:0 0 var(--sp-3);color:var(--fg-2);font-size:var(--fs-sm)}
+.db{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;border-top:1px solid transparent;border-bottom:1px solid transparent}
+dialog:not([open]),dialog:not([open])::backdrop{opacity:0;translate:0 8px;scale:.98}
+@media (prefers-reduced-motion:no-preference){
+  /* 등장 opacity+8px+scale(.98), 퇴장은 더 짧게. 배경 어두워짐도 같은 타이밍 */
+  dialog,dialog::backdrop{transition:opacity var(--t-base-out) var(--ease-out),translate var(--t-base-out) var(--ease-out),scale var(--t-base-out) var(--ease-out),overlay var(--t-base-out) allow-discrete,display var(--t-base-out) allow-discrete}
+  dialog[open],dialog[open]::backdrop{transition-duration:var(--t-base)}
+  @starting-style{dialog[open]{opacity:0;translate:0 8px;scale:.98} dialog[open]::backdrop{opacity:0}}
+  .db{scroll-behavior:smooth;transition:border-color var(--t-fast) var(--ease-out)}
+}
