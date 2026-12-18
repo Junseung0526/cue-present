@@ -5,7 +5,8 @@
 /** pdf.js 문서, PPTX·이미지 어댑터(같은 모양), 웹 덱(장 수만, show가 먼저 deck으로 빠짐)
  * @typedef {{ numPages: number, getPage(n: number): Promise<any>, getOutline(): Promise<any>, getDestination(d: string): Promise<any>, getPageIndex(r: any): Promise<number>,
  *   fingerprints?: string[], noNote?: boolean, lossy?: boolean, destroy?: () => Promise<void> }} Doc */
-/** PPTX 노트(장 순서). slides는 장별 슬라이드 글자 @typedef {string[] & { slides?: string[] }} Notes */
+/** PPTX 노트(장 순서). slides는 장별 슬라이드 글자. script: 대본 파일 노트, paras·starts: 그 문단과 장마다 시작 문단 번호(#110)
+ * @typedef {string[] & { slides?: string[], script?: boolean, paras?: string[], starts?: number[] }} Notes */
 
 /** @type {(id: string) => any} */ // 요소 종류가 제각각이라 any
 export const $ = (id) => document.getElementById(id);
