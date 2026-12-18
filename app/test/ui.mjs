@@ -352,7 +352,7 @@ try {
   await pc2.ev("document.getElementById('info').textContent = ''");
   await pick("fixtures/ai3.pdf", relative(dir, join(sd, "script.txt")));
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 3' && document.getElementById('qr').style.display === 'block'");
-  assert.ok((await pc2.ev(txt("toast"))).includes("AI로 장에 맞춰 나눌까요?"));
+  await pc2.waitFor("document.getElementById('toast').textContent.includes('AI로 장에 맞춰 나눌까요?') && !!document.querySelector('#toast button')"); // 알림은 문서가 열린 뒤 붙어 느린 러너에선 한 박자 늦음
   await pc2.ev("document.querySelector('#toast button').click()");
   await pc2.waitFor(`${dlg("nd")} && !document.getElementById('aim').hidden && document.activeElement?.id === 'aim'`);
   assert.ok((await pc2.ev(txt("ndw"))).includes("노트는 1장, 발표는 3장") && (await pc2.ev(txt("ndw"))).includes("AI로 장에 맞춰 나눌까요?"));
