@@ -2,223 +2,78 @@
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F1EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0D0E" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <title data-i18n="title">Cue — 발표</title>
-<style>
-  :root{
-    --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
-    --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
-    --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd; --brand:#1a73e8; --brand-2:#1765cc; --on-brand:#ffffff;
-    --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
-    --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
-    --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
-    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px; --sp-9:104px;
-    --r-sm:6px; --r-md:10px; --r-lg:16px;
-    /* 폰(remote.html)과 같은 이름·값: 간격 4배수, 글자 13/15/17/20/28, 모서리 6/10/16, 주 버튼은 --brand 채움 */
-  }
-  @media (prefers-color-scheme:dark){:root{
-    --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#3d3d3a;
-    --fg:#ededea; --fg-2:#bdbdb8; --fg-3:#93938e;
-    --accent:#6ea8fe; --accent-fg:#0b1220; --accent-weak:#13213a;
-    --ok:#4ade80; --warn:#facc15; --bad:#f87171;
-  }}
-  *{box-sizing:border-box}
-  [hidden]{display:none!important}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:var(--fs-md)/1.6 var(--font);word-break:keep-all;overflow:hidden;-webkit-font-smoothing:antialiased}
-  body.has-pdf{background:#000}
-  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  a:focus-visible{border-radius:var(--r-sm)}
-  button{font:600 var(--fs-sm) var(--font);cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:var(--r-md);min-height:40px;padding:0 var(--sp-4);display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line-strong);background:var(--bg);color:var(--fg)}
-  button:hover{background:var(--surface)}
-  button.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
-  button.primary:hover{background:var(--brand-2);border-color:var(--brand-2)}
-  button:active:not(:disabled):not(.primary):not(.link){background:var(--line)}
-  button:disabled,button:disabled:hover{color:var(--fg-3);background:var(--surface);border-color:var(--line);cursor:default}
-  @media (prefers-reduced-motion:no-preference){button,.drop{transition:background-color .12s,border-color .12s}}
-  button.link,button.link:hover{border:0;background:none;min-height:0;padding:var(--sp-1) 0;color:var(--fg-2);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;font-weight:600}
-  button.link:hover,.priv a:hover{text-decoration-color:currentColor}
-  h1,h2{text-wrap:balance} p{text-wrap:pretty}
-  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .step{font:600 var(--fs-sm) var(--mono);color:var(--accent)}
-
-  #bar{position:fixed;top:0;left:0;right:0;z-index:4;height:56px;display:flex;gap:var(--sp-3);align-items:center;padding:0 var(--sp-5);background:var(--bg);border-bottom:1px solid var(--line);color:var(--fg)}
-  .brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:700;letter-spacing:-.01em;margin-right:auto}
-  .brand img{width:24px;height:24px}
-  #bar label{font-size:var(--fs-sm);color:var(--fg-2);display:flex;gap:var(--sp-2);align-items:center;cursor:pointer}
-  input[type=checkbox]{accent-color:var(--brand);margin:0}
-  #info{font:var(--fs-sm) var(--mono);color:var(--fg-2)}
-  body:not(.has-pdf) #full,body:not(.has-pdf) #bar label,body:not(.has-pdf) #peer,body:not(.has-pdf) #bar .pv{display:none}
-  .qrw{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-  .qrw[hidden]{display:none}
-  #peer{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2)}
-  #peer .dot{background:var(--fg-3)}
-  #peer.on .dot{background:var(--ok)}
-  body.started.has-pdf:not(.show) #bar{opacity:0;pointer-events:none} /* 폰이 붙거나 리모컨 없이 시작하기 전에는 툴바를 숨기지 않음 */
-  body.started.has-pdf:not(.show){cursor:none}
-  #bar:focus-within,#bar:hover{opacity:1!important;pointer-events:auto!important}
-
-  #home{position:absolute;inset:56px 0 0;overflow:auto;display:flex;justify-content:center;padding:var(--sp-7) var(--sp-5)}
-  body.has-pdf #home{display:none}
-  #home>div{width:100%;max-width:720px;align-self:center}
-  #home h1{font-size:var(--fs-lg);margin:var(--sp-2) 0 var(--sp-4);letter-spacing:-.025em}
-  .drop{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:var(--sp-2);min-height:280px;padding:var(--sp-6);border:1px dashed var(--line-strong);border-radius:var(--r-lg);background:var(--surface);cursor:pointer;-webkit-user-select:none;user-select:none}
-  .drop:hover,.drop.over,#file:focus-visible+.drop{border-color:var(--accent);background:var(--accent-weak)}
-  #file:focus-visible+.drop{outline:2px solid var(--accent);outline-offset:2px}
-  .drop b{font-size:var(--fs-xl);letter-spacing:-.025em;line-height:1.3}
-  .drop span{color:var(--fg-2);font-size:var(--fs-sm)}
-  .drop .btn{margin-top:var(--sp-3);display:inline-flex;align-items:center;min-height:40px;padding:0 var(--sp-4);border-radius:var(--r-md);background:var(--brand);color:var(--on-brand);font-weight:600;font-size:var(--fs-sm)}
-  .drop:hover .btn{background:var(--brand-2)}
-  .lede{margin:0 0 var(--sp-1);color:var(--fg)}
-  .steps{margin:0 0 var(--sp-4);color:var(--fg-2);font-size:var(--fs-sm)}
-  .priv{color:var(--fg-3);font-size:var(--fs-sm);margin:var(--sp-4) 0 0}
-  .priv a{color:var(--fg-2)}
-  #msg{margin:var(--sp-4) 0 0;font-size:var(--fs-sm);font-weight:600;color:var(--bad);display:none}
-  #msg.load{color:var(--fg-2)}
-
-  canvas{position:absolute;inset:0;margin:auto;max-width:100vw;max-height:100vh}
-  body:not(.has-pdf) canvas{display:none}
-  #black{position:fixed;inset:0;background:#000;display:none;z-index:2} /* 툴바(z-index 4) 아래 */
-  #qr,#rerr{position:fixed;left:50%;top:calc(50% + 28px);transform:translate(-50%,-50%);z-index:3;width:376px;max-width:calc(100vw - 16px);max-height:calc(100vh - 72px);overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-5);display:none}
-  #qr .row,#rerr .row,dialog .row{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-top:var(--sp-4);flex-wrap:wrap} /* 대화상자 공통: 오른쪽 정렬, 보조 → 주 순서(폰도 같은 순서) */
-  #qr h2,#rerr h2,dialog h2{margin:0 0 var(--sp-2);font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.35}
-  #qr p,#rerr p{margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--fg-2);line-height:1.5}
-  #qr .row button.link,#rerr .row button.link,dialog .row button.link{padding:0 var(--sp-2);min-height:40px}
-  #qr img{width:min(100%,max(120px,calc(100vh - 520px))); /* 코드 상자까지 넣어도 1280×720에서 버튼이 스크롤 없이 보이게 */aspect-ratio:1;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto;background:#fff;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-md)}
-  #qr .exp{margin:var(--sp-2) 0 0;font-size:var(--fs-xs);color:var(--fg-3)}
-  #ai.busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:var(--sp-2);vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}} @media (prefers-reduced-motion:reduce){#ai.busy::before{animation:none}}
-  #codew{margin-top:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3)} #codew[hidden]{display:none}
-  #qr #codew p{display:block;margin:0 0 var(--sp-2);font-size:var(--fs-xs);color:var(--fg-3)}
-  #codew dl{margin:0}
-  #codew dt{font-size:var(--fs-xs);color:var(--fg-3)}
-  #codew dd{margin:0 0 var(--sp-2);font-family:var(--mono);font-size:var(--fs-xs);color:var(--fg);overflow-wrap:break-word} #codew dd:last-child{margin:0}
-  #qr #code{font-size:var(--fs-xl);letter-spacing:.08em;font-variant-numeric:tabular-nums;line-height:1.2}
-  @media (max-height:640px){#qr p:not(.exp){display:none}}
-  /* #65: 낮은 화면(배율 150~200%)은 QR을 왼쪽에 두고 글자·버튼을 오른쪽에 붙여 스크롤 없이 다 보이게 */
-  @media (max-height:440px){
-    #qr{width:min(560px,calc(100vw - 16px))}
-    #qr img{float:left;margin:0 var(--sp-4) 0 0;width:calc(100vh - 164px);max-width:55%}
-    #qr .step{display:none}
-    #qr .exp{text-align:left}
-    #codew{display:flow-root}
-    #qr .row{flex-wrap:wrap;gap:var(--sp-2)}
-  }
-  .wait{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--fg-2);margin-bottom:var(--sp-2)}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
-  #toast,#warn{position:fixed;bottom:var(--sp-4);right:var(--sp-4);z-index:3;max-width:min(560px,calc(100vw - 32px));background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);display:none;align-items:center;gap:var(--sp-2)}
-  #toast::before,#warn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
-  #toast.off::before{background:var(--fg-3)} #toast.warn::before{background:var(--warn)} #warn::before{background:var(--bad)}
-  #warn[style*="block"]{display:flex!important}
-  #bar button{min-height:40px;padding:0 14px}
-  #full svg{display:none}
-  /* #65: 툴바는 한 줄 유지. 좁으면 간격·글자를 줄이고 덜 중요한 것(로고 글자, 전체화면 버튼, 폰 연결 글자)을 숨김 */
-  #bar,#bar button,#bar label,#peer{white-space:nowrap}
-  @media (max-width:1000px){
-    #bar{gap:6px;padding:0 var(--sp-2)}
-    #bar button{font-size:var(--fs-xs);padding:0 var(--sp-2);min-height:36px}
-    #bar label,#peer{font-size:var(--fs-xs)}
-    .brand{font-size:0}
-    #full span{display:none} #full svg{display:block} /* 좁으면 글자 대신 아이콘(#90) */
-    #peers{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  }
-  dialog{width:min(92vw,560px);max-height:85vh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);color:var(--fg);padding:var(--sp-5)}
-  dialog::backdrop{background:rgba(0,0,0,.6)}
-  @media (prefers-reduced-motion:no-preference){dialog[open]{animation:in .14s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
-  dialog p{margin:0 0 var(--sp-3);color:var(--fg-2);font-size:var(--fs-sm)}
-  dialog p.bad{color:var(--bad);font-weight:600}
-  dialog table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);margin-bottom:var(--sp-3)}
-  dialog th,dialog td{text-align:left;padding:var(--sp-2);border-bottom:1px solid var(--line)}
-  dialog th{font-size:var(--fs-xs);font-weight:600;color:var(--fg-3)}
-  dialog td.num,dialog th.num{text-align:right;font-variant-numeric:tabular-nums}
-  dialog td.num{font-family:var(--mono)}
-  dialog tr:last-child td{font-weight:600}
-  #ad{width:min(92vw,800px)} #ad h2{font-size:var(--fs-xl)} #ad p{font-size:24px;color:var(--fg)} #ad .row button{font-size:24px;min-height:64px;padding:0 var(--sp-6)} /* 새 폰 허용 확인은 프로젝터 거리에서 읽혀야 함(#100) */
-  dialog td.over{color:var(--bad);font-weight:600}
-  #rdl{display:grid;grid-template-columns:max-content auto 1fr;align-items:center;gap:var(--sp-2) var(--sp-3);margin-bottom:var(--sp-2)}
-  .gl{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center} /* 장 번호 글자 폭이 달라도 입력칸이 한 줄로 맞게 */
-  .gl input{width:5em;min-height:40px;font:var(--fs-md) var(--mono);font-variant-numeric:tabular-nums;background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r-md);padding:0 var(--sp-2)}
-  .nl{margin:0 0 var(--sp-3);padding:0;list-style:none}
-  .nl li{padding:var(--sp-2) 0;border-bottom:1px solid var(--line);white-space:pre-wrap;font-size:var(--fs-sm)}
-  .nl li.none{color:var(--fg-3)}
-  .nl .mv{grid-column:1/-1;display:flex;gap:var(--sp-3);white-space:normal} .nl .mv button.link{min-height:32px} /* 장 경계 옮기기(#110) */
-  .nl li.ail{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--sp-1) var(--sp-2);white-space:normal} /* AI 대본 칸(#82): 장 번호·다시 만들기 한 줄, 아래 입력칸 */
-  .nl li.ail label{font-weight:600;color:var(--fg-2)}
-  .nl li.ail button.link{min-height:32px;padding:0 var(--sp-1)}
-  .nl textarea{grid-column:1/-1;width:100%;min-height:72px;resize:vertical;font:var(--fs-sm)/1.5 var(--font);color:var(--fg);background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--r-md);padding:var(--sp-2)}
-  .nl textarea:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
-  .nl textarea::placeholder{color:var(--fg-3)}
-  #aiq{justify-content:flex-start;margin-top:0} #aiclr{margin-left:auto}
-  #links a{position:fixed;display:block;cursor:pointer;border:2px solid transparent;border-radius:var(--r-sm)} /* PDF 링크(#37): 투명, canvas 위 */
-  #links a:hover,#links a:focus-visible{border-color:var(--accent)}
-  #links{position:fixed;inset:0;z-index:1;pointer-events:none}
-  #links a{pointer-events:auto}
-  #ptr{position:fixed;left:0;top:0;display:none;will-change:transform;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#e11d1d;border:2px solid #fff;z-index:1;pointer-events:none} /* 폰 레이저 포인터(#35): canvas 위, black 아래 */
-  @media (prefers-reduced-motion:no-preference){#ptr{transition:transform 30ms linear}}
-  @property --x{syntax:"<length>";inherits:false;initial-value:0px}
-  @property --y{syntax:"<length>";inherits:false;initial-value:0px}
-  #spot{position:fixed;inset:0;display:none;z-index:1;pointer-events:none;background:radial-gradient(circle 14vmin at var(--x) var(--y),transparent 98%,rgba(0,0,0,.6))} /* 스포트라이트(#68) */
-  @media (prefers-reduced-motion:no-preference){#spot{transition:--x 30ms linear,--y 30ms linear}}
-  #trail{position:fixed;left:0;top:0;display:none;z-index:1;pointer-events:none} /* 잔상(#68) */
-  #rh{position:fixed;left:var(--sp-4);bottom:var(--sp-4);z-index:3;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font:var(--fs-sm) var(--mono);display:none}
-  #rh.over{color:var(--bad);border-color:var(--bad)}
-  /* 웹 슬라이드(#97): 덱 iframe은 눌러도 포커스를 못 가져가게(키보드·클리커는 Cue가 받음) */
-  #wf{margin:var(--sp-5) 0 0}
-  #wf label{display:block;font-weight:600;margin-bottom:var(--sp-2)}
-  #wf .in{display:flex;gap:var(--sp-2)}
-  #wu{flex:1;min-width:0;min-height:40px;font:var(--fs-md) var(--font);color:var(--fg);background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--r-md);padding:0 var(--sp-3)}
-  #wu:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
-  #embw{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;margin:var(--sp-2) 0 0}
-  #embc{font:var(--fs-xs) var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--sp-1) var(--sp-2);overflow-wrap:anywhere}
-  #deckf{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;pointer-events:none;display:none}
-  body.web.has-pdf #deckf{display:block}
-  body.web canvas#c,body.web #bar label,body.web #nc{display:none}
-</style>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/dialog.css">
+<link rel="stylesheet" href="css/code.css">
+<link rel="stylesheet" href="css/pc.css">
+<link rel="stylesheet" href="css/toolbar.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/panels.css">
+<link rel="stylesheet" href="css/ai.css">
 <div id="bar">
-  <span class="brand"><img src="assets/logo.svg" alt="" width="24" height="24">Cue</span>
-  <span id="info" aria-live="polite"></span>
-  <label><input type="checkbox" id="npm"> <span data-i18n="npm">노트 페이지 모드</span></label>
-  <span id="peer" role="status"><span class="dot"></span><span id="peers" data-i18n="peerOff" data-i18n-js>폰 연결 안 됨</span></span>
-  <span class="qrw" id="qrw" hidden><button id="qrbtn" aria-label="QR 다시 보기" title="새 폰이 찍으면 지금 폰은 풀려요" data-i18n="qrAgain" data-i18n-aria="qrAgain" data-i18n-title="qrAgainTip">QR 다시 보기</button></span>
-  <button id="mine" class="pv" hidden data-i18n="mine">내 PDF로 하기</button>
-  <button id="nc" class="pv" data-i18n="nc">노트 확인</button>
-  <button id="rb" class="pv" data-i18n="rb">리허설</button>
-  <button id="eb" class="pv" data-i18n="eb">발표 끝내기</button>
-  <button id="full" aria-label="전체화면" data-i18n-aria="full"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span data-i18n="full">전체화면</span></button>
+  <button type="button" id="grip" class="brand" aria-expanded="true"><img src="assets/logo.svg" alt="" width="24" height="24">Cue<span class="lb"></span></button>
+  <span id="pgw"><svg id="ring" aria-hidden="true" viewBox="0 0 32 32"><circle class="tr" cx="16" cy="16" r="14"/><circle class="pr" cx="16" cy="16" r="14"/></svg><span id="info" aria-live="polite"></span></span>
+  <hr aria-hidden="true">
+  <label><input type="checkbox" id="npm" class="sr"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="lb" data-i18n="npm">노트 페이지 모드</span></label>
+  <span id="peer" role="status"><span class="dot"></span><span id="peers" class="lb" data-i18n="peerOff" data-i18n-js>폰 연결 안 됨</span></span>
+  <span class="qrw" id="qrw" hidden><button id="qrbtn" aria-label="QR 다시 보기" title="새 폰이 찍으면 지금 폰은 풀려요" data-i18n-aria="qrAgain" data-i18n-title="qrAgainTip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 20h2M20 14v2"/></svg><span class="lb" data-i18n="qrAgain">QR 다시 보기</span></button></span>
+  <button id="mine" class="pv" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span class="lb" data-i18n="mine">내 PDF로 하기</span></button>
+  <button id="nc" class="pv"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="lb" data-i18n="nc">노트 확인</span></button>
+  <button id="rb" class="pv"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 3h5"/></svg><span class="lb" data-i18n="rb">리허설</span></button>
+  <button id="eb" class="pv"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/></svg><span class="lb" data-i18n="eb">발표 끝내기</span></button>
+  <button id="full" aria-label="전체화면" data-i18n-aria="full"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="lb" data-i18n="full">전체화면</span></button>
 </div>
-<main id="home"><div>
+<main id="home"><div class="hw"><div class="hl">
   <span class="step">01</span>
   <h1 data-i18n="pick">PDF 고르기</h1>
   <p class="lede" data-i18n="lede">발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨입니다.</p>
   <p class="steps" data-i18n="steps">PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음</p>
+  <div class="card">
   <input type="file" id="file" class="sr" accept="application/pdf,.pdf,.pptx,.png,.jpg,.jpeg,.webp,.txt,.md,.docx" multiple>
   <label class="drop" id="drop" for="file">
     <b data-i18n="drop">PDF를 끌어다 놓거나 선택</b>
     <span data-i18n="dropSub">PPTX나 이미지(PNG·JPG·WebP) 여러 장만 올려도 돼요. 대본 파일(TXT·MD·DOCX)을 함께 고르면 노트로 써요.</span>
     <span class="btn" data-i18n="dropBtn">파일 고르기</span>
   </label>
+  <p class="tips"><span><span data-i18n="tipPpt">PPT는 PDF로 내보내면 돼요</span> · <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="tipHow" data-i18n-href="guideHow">방법</a></span><span><span data-i18n="tipLocal">파일은 이 PC 밖으로 안 나가요</span> · <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="tipMore">자세히</a></span></p>
+  </div>
   <p id="msg" role="alert"></p>
+  <div class="acts"><a href="?demo=1" id="demo" data-i18n="demo">샘플로 해 보기</a><a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="quick" data-i18n-href="guideHow">1분 사용법</a></div>
   <form id="wf"><label for="wu" data-i18n="webT">웹 슬라이드 주소로 열기</label>
-    <div class="in"><input id="wu" type="url" inputmode="url" autocomplete="url" placeholder="https://" spellcheck="false" required><button class="primary" data-i18n="webGo">열기</button></div>
-    <p class="priv" data-i18n="webSub">reveal.js·Marp·Slidev로 만든 슬라이드는 알아서 알아봐요. 주소와 페이지는 이 브라우저가 직접 불러오고 Cue 서버는 거치지 않아요.</p>
-    <p class="priv" data-i18n="embT">그 밖의 슬라이드는 HTML에 이 한 줄을 넣어 주세요</p>
-    <div id="embw"><code id="embc"></code><button type="button" id="embcp" data-i18n="embCopy">스크립트 복사</button></div>
+    <div class="in"><input id="wu" type="url" inputmode="url" autocomplete="url" placeholder="https://" spellcheck="false" required aria-describedby="wuh"><button class="primary" data-i18n="webGo">열기</button></div>
+    <p class="help" id="wuh" data-i18n="webHelp">주소와 페이지는 이 브라우저가 직접 불러와요. Cue 서버는 거치지 않아요.</p>
+    <details><summary data-i18n="webMore">다른 도구로 만든 슬라이드라면</summary>
+      <p class="priv" data-i18n="webSub">reveal.js·Marp·Slidev로 만든 슬라이드는 알아서 알아봐요. 주소와 페이지는 이 브라우저가 직접 불러오고 Cue 서버는 거치지 않아요.</p>
+      <p class="priv" data-i18n="embT">그 밖의 슬라이드는 HTML에 이 한 줄을 넣어 주세요</p>
+      <div id="embw"><code id="embc"></code><button type="button" id="embcp" data-i18n="embCopy">스크립트 복사</button></div>
+    </details>
   </form>
-  <p class="priv"><span data-i18n="noPdfQ">PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기.</span> <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="how" data-i18n-href="guideHow">프로그램별 방법</a></p>
-  <p class="priv"><a href="?demo=1" id="demo" data-i18n="demo">샘플로 해 보기</a> <span data-i18n="demoNote">(PDF 없이 흐름만 체험) · 처음이세요?</span> <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="quick" data-i18n-href="guideHow">1분 사용법</a></p>
-  <p class="priv"><span data-i18n="local">파일은 이 PC 밖으로 나가지 않습니다.</span> <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="howLocal">어떻게?</a></p>
-  <p class="priv"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener" data-i18n="privacy">개인정보처리방침</a><span data-i18n="kr"></span> · <a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener" data-i18n="terms">이용약관</a><span data-i18n="kr"></span></p>
-  <p class="priv"><button class="link" id="lang" data-i18n="otherLang">English</button></p>
+  <p class="foot"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener" data-i18n="privacy">개인정보처리방침</a><span data-i18n="kr"></span><span class="sep" aria-hidden="true">·</span><a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener" data-i18n="terms">이용약관</a><span data-i18n="kr"></span><span class="sep" aria-hidden="true">·</span><button class="link" id="lang" data-i18n="otherLang">English</button></p>
+</div>
+<div class="demo" aria-hidden="true"><div class="stage">
+  <div class="scr"><div class="vp"><div class="sl">
+    <div class="s s1"><em data-i18n="d1a">주민 발표회</em><strong data-i18n="d1b">우리 동네 분리수거 개선안</strong><span data-i18n="d1c">2026 · 3팀</span><span class="pgn">1</span></div>
+    <div class="s s2"><em data-i18n="d2a">현재 재활용률</em><span class="big">32%</span><span data-i18n="d2b">전국 평균보다 9%p 낮아요</span><span class="pgn">2</span></div>
+    <div class="s s3"><strong data-i18n="d3a">배출 시간대별 혼입률</strong><span class="bars"><b><i>18%</i><span data-i18n="d3b">아침</span></b><b><i>26%</i><span data-i18n="d3c">낮</span></b><b class="hi"><i>41%</i><span data-i18n="d3d">밤</span></b></span><span class="pgn">3</span></div>
+    <div class="s s4"><em data-i18n="d4a">제안</em><strong data-i18n="d4b">밤 수거함 1곳 추가</strong><span data-i18n="d4c">질문 받겠습니다</span><span class="pgn">4</span></div>
+  </div><span class="lz"></span><span class="lzm"></span></div></div>
+  <div class="ph"><div class="phs"><div class="pn"><span class="d"><i><b>1</b><b>2</b><b>3</b><b>4</b></i></span><small>/ 4</small></div><div class="pg2"><i></i></div><div class="ptm">04:12<small data-i18n="dlive">연결됨</small></div><div class="pt"><p data-i18n="dn1">인사하고 오늘 주제를 한 문장으로</p><p data-i18n="dn2">32%를 먼저 말하고 잠깐 멈추기</p><p data-i18n="dn3">밤 막대를 레이저로 짚으며 설명</p><p data-i18n="dn4">제안 한 줄 읽고 질문 받기</p></div><div class="pb"><span data-i18n="prev">이전</span><span class="nx" data-i18n="next">다음</span></div></div></div>
+</div></div>
 </div></main>
-<canvas id="c"></canvas><iframe id="deckf" title="웹 슬라이드" tabindex="-1" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe><div id="black"></div>
+<canvas id="c"></canvas><canvas id="cg" aria-hidden="true"></canvas><iframe id="deckf" title="웹 슬라이드" tabindex="-1" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe><div id="black"></div>
 <div id="qr">
+  <div class="qh"><button type="button" id="qgrip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/></svg></button><button type="button" id="qmin" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
   <span class="step">02</span>
   <h2 id="qrt" data-i18n="qrt" data-i18n-js>폰으로 찍기</h2>
   <p id="qrd" data-i18n="qrd" data-i18n-js>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.</p>
   <img id="qrimg" alt="리모컨 연결 QR 코드" data-i18n-alt="qrAlt">
-  <div id="codew" hidden><p data-i18n="codeL">QR이 안 찍히면 폰 브라우저에서</p><dl><dt data-i18n="codeA">주소 열기</dt><dd id="codeu"></dd><dt data-i18n="codeC">코드 입력</dt><dd id="code"></dd></dl></div>
+  <div id="codew" hidden><p data-i18n="codeL">QR이 안 찍히면 폰 브라우저에서</p><dl><dt data-i18n="codeA">주소 열기</dt><dd id="codeu"></dd><dt data-i18n="codeC">코드 입력</dt><dd><span id="code"></span><span class="otp" id="codebx" aria-hidden="true"></span></dd></dl></div>
   <p class="exp" data-i18n="exp">4시간 뒤 자동 만료</p>
   <div class="wait"><span class="dot"></span><span data-i18n="wait">폰 기다리는 중</span></div>
   <div class="row"><button class="link" id="qrclose" data-i18n="qrclose" data-i18n-js>리모컨 없이 시작</button><button id="copy" data-i18n="copy" data-i18n-js>주소 복사</button></div>
@@ -231,14 +86,15 @@
 <div id="links"></div>
 <div id="ptr"></div><div id="spot"></div><canvas id="trail"></canvas>
 <div id="rh" role="status"></div>
-<dialog id="nd" aria-labelledby="ndt"><h2 id="ndt" data-i18n="ndt">장별 노트 확인</h2><p id="ndw" class="bad" hidden></p><div id="mw" hidden><p id="mwo" data-i18n="matchOk" hidden>대본 원문과 슬라이드 글자가 학과 AI 서버로 보내져 장 경계만 정해요. 대본 글자는 바뀌지 않고, 서버는 저장하지 않아요.</p><p id="mws" role="status"></p><div class="row"><button id="aim" data-i18n="matchBtn" data-i18n-js>AI로 장에 맞춰 나누기</button></div></div><p id="nds"></p><p id="aih" data-i18n="aiHint" hidden>AI 대본은 고치면 바로 폰 노트에 반영되고, 이 브라우저에만 저장돼요.</p><ol class="nl" id="ndl"></ol><div id="aiw" hidden><p data-i18n="aiOk">슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들어요. 서버는 저장하지 않아요.</p><p id="ais" role="status"></p><div class="row" id="aiq" hidden><button id="aire" hidden></button><button id="aicp" data-i18n="aiCopy">대본 복사</button><button id="aitx" data-i18n="aiTxt">텍스트 파일로 저장</button><button class="link" id="aiclr" data-i18n="aiClr" data-i18n-js>AI 대본 지우기</button></div></div><div class="row"><button id="ai" hidden data-i18n="aiBtn">AI로 대본 만들기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
-<dialog id="rd" aria-labelledby="rdt"><h2 id="rdt" data-i18n="rdt">리허설</h2><p data-i18n="rdP">혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div><div class="row"><button data-close data-i18n="cancel">취소</button><button class="primary" id="rds" data-i18n="rds">리허설 시작</button></div></dialog>
-<dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><p data-i18n="edP">폰 연결이 닫히고 장별 시간 요약이 떠요.</p><div class="row"><button data-close data-i18n="edn">계속 발표하기</button><button class="primary" id="edy" data-i18n="edy">끝내기</button></div></dialog>
-<dialog id="sd" aria-labelledby="sdt"><h2 id="sdt" data-i18n="sdt">장별 시간 요약</h2><p id="sds"></p><table id="sdt2"></table><p data-i18n="sdP">시간 기록은 이 PC 화면에만 있고 서버에 저장되지 않아요.</p><div class="row"><button id="csv" data-i18n="csv">CSV 내려받기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
-<dialog id="ad" aria-labelledby="adt"><h2 id="adt" data-i18n="adt">새 폰이 연결하려 해요</h2><p data-i18n="adP">직접 찍은 폰이면 허용하세요. 허용하면 지금 폰은 풀려요. 30초 안에 답하지 않으면 거부돼요.</p><div class="row"><button id="adn" data-i18n="adn">거부</button><button class="primary" id="ady" data-i18n="ady">허용</button></div></dialog>
+<dialog id="nd" aria-labelledby="ndt"><h2 id="ndt" data-i18n="ndt">장별 노트 확인</h2><div class="db"><p id="ndw" class="bad" hidden></p><div id="mw" hidden><p id="mwo" data-i18n="matchOk" hidden>대본 원문과 슬라이드 글자가 학과 AI 서버로 보내져 장 경계만 정해요. 대본 글자는 바뀌지 않고, 서버는 저장하지 않아요.</p><p id="mws" role="status"></p><div class="row"><button id="aim" data-i18n="matchBtn" data-i18n-js>AI로 장에 맞춰 나누기</button></div></div><p id="nds"></p><p id="aih" data-i18n="aiHint" hidden>AI 대본은 고치면 바로 폰 노트에 반영되고, 이 브라우저에만 저장돼요.</p><ol class="nl" id="ndl"></ol><div id="aiw" hidden><p data-i18n="aiOk">슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들어요. 서버는 저장하지 않아요.</p><p id="ais" role="status"></p><div class="row" id="aiq" hidden><button id="aire" hidden></button><button id="aicp" data-i18n="aiCopy">대본 복사</button><button id="aitx" data-i18n="aiTxt">텍스트 파일로 저장</button><button class="link" id="aiclr" data-i18n="aiClr" data-i18n-js>AI 대본 지우기</button></div></div></div><div class="row"><button id="ai" hidden data-i18n="aiBtn">AI로 대본 만들기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
+<dialog id="rd" aria-labelledby="rdt"><h2 id="rdt" data-i18n="rdt">리허설</h2><div class="db"><p data-i18n="rdP">혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div></div><div class="row"><button data-close data-i18n="cancel">취소</button><button class="primary" id="rds" data-i18n="rds">리허설 시작</button></div></dialog>
+<dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><div class="db"><p data-i18n="edP">폰 연결이 닫히고 장별 시간 요약이 떠요.</p></div><div class="row"><button data-close data-i18n="edn">계속 발표하기</button><button class="primary" id="edy" data-i18n="edy">끝내기</button></div></dialog>
+<dialog id="sd" aria-labelledby="sdt"><h2 id="sdt" data-i18n="sdt">장별 시간 요약</h2><div class="db"><p id="sds"></p><table id="sdt2"></table><p data-i18n="sdP">시간 기록은 이 PC 화면에만 있고 서버에 저장되지 않아요.</p></div><div class="row"><button id="csv" data-i18n="csv">CSV 내려받기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
+<dialog id="ad" aria-labelledby="adt"><h2 id="adt" data-i18n="adt">새 폰이 연결하려 해요</h2><div class="db"><p data-i18n="adP">직접 찍은 폰이면 허용하세요. 허용하면 지금 폰은 풀려요. 30초 안에 답하지 않으면 거부돼요.</p></div><div class="row"><button id="adn" data-i18n="adn">거부</button><button class="primary" id="ady" data-i18n="ady">허용</button></div></dialog>
 <div id="toast" role="status"></div>
 <div id="warn" role="status" data-i18n="warnOff" data-i18n-js>연결이 끊겼어요. 방향키로 넘기세요</div>
 <script src="i18n.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jszip.min.js"></script>
+<script type="module" src="ui-pc.js"></script>
 <script type="module" src="app.js"></script>
