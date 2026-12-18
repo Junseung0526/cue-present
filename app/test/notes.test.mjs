@@ -1,7 +1,7 @@
 // PPTX 슬라이드 글자 추출 단위 테스트(#95). 브라우저 없이 문자열만
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { docxText, ocrClean, scriptNotes, slideText } from "../web/notes.js";
+import { docxText, joinParas, ocrClean, scriptNotes, scriptParas, slideText } from "../web/notes.js";
 
 const sp = (body, ph = "") => `<p:sp><p:nvSpPr><p:cNvPr id="2" name="x"/><p:cNvSpPr/><p:nvPr>${ph}</p:nvPr></p:nvSpPr><p:txBody>${body}</p:txBody></p:sp>`;
 const p = (...runs) => `<a:p>${runs.map((r) => `<a:r><a:rPr lang="ko-KR"/><a:t>${r}</a:t></a:r>`).join("")}</a:p>`;
@@ -47,4 +47,14 @@ test("DOCX 문단 글자(#96): 빈 문단은 빈 줄로 남아 장 나누기에 
   const t = await docxText(await z.generateAsync({ type: "uint8array" }), JSZip);
   assert.deepEqual(scriptNotes(t), ["첫 장 & 시작", "둘째 장"]);
   await assert.rejects(docxText(await new JSZip().file("x", "1").generateAsync({ type: "uint8array" }), JSZip));
+});
+
+test("대본 장 매칭(#110): 문단으로 펴고 경계대로 다시 이으면 원문 그대로", () => {
+  const notes = scriptNotes("가\n나\n\n다\n\n\n라\n\n마");
+  const { paras, starts } = scriptParas(notes, 2);
+  assert.deepEqual(paras, ["가\n나", "다", "라", "마"]);
+  assert.deepEqual(starts, [1, 3]);
+  assert.deepEqual(joinParas(paras, starts), notes);
+  assert.deepEqual(joinParas(paras, [1, 2, 2, 5]), ["가\n나", "", "다\n\n라\n\n마", ""]);
+  assert.deepEqual(scriptParas(["a\nb\nc"], 3).paras, ["a", "b", "c"]); // 문단이 장보다 적으면 줄 단위
 });
