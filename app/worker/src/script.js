@@ -136,3 +136,58 @@ export async function writeScripts(env, lang, slides, f = fetch, o = {}) {
   if (!out.length) throw /** @type {PromiseRejectedResult} */ (rs[0]).reason;
   return out;
 }
+
+// 대본 파일 AI 매칭(#110): 문단 번호 경계만 받는다. 문장은 만들지 않고, 웹이 원문 문단을 그대로 이어 붙임
+export const MAX_PARAS = 400, PARA_CHARS = 2000, PARAS_TOTAL = 20000, MATCH_SLIDES = 120, MATCH_SLIDE_CHARS = 200; // 합계는 MAX_TOTAL 안이라 MAX_BODY로 충분
+
+/** 매칭 요청의 paras(대본 문단)·slides(장별 슬라이드 글자) 검사. 맞으면 정리된 값, 틀리면 null
+ * @param {any} paras @param {any} slides @returns {{ paras: string[], slides: string[] } | null} */
+export function checkMatch(paras, slides) {
+  if (!Array.isArray(paras) || !paras.length || paras.length > MAX_PARAS || !Array.isArray(slides) || !slides.length || slides.length > MATCH_SLIDES) return null;
+  if (!paras.every((p) => typeof p === "string" && p.length <= PARA_CHARS) || !slides.every((s) => typeof s === "string" && s.length <= MATCH_SLIDE_CHARS)) return null;
+  return paras.reduce((a, p) => a + p.length, 0) > PARAS_TOTAL ? null : { paras: [...paras], slides: [...slides] };
+}
+
+/** 장마다 시작 문단 번호(1부터): 길이 n, 첫 값 1, 줄지 않음, 1~p 안
+ * @param {any} a @param {number} n @param {number} p @returns {a is number[]} */
+export const okStarts = (a, n, p) => Array.isArray(a) && a.length === n && a[0] === 1 && a.every((x, i) => Number.isInteger(x) && x <= p && (!i || x >= a[i - 1]));
+
+/** 문단 수 비례 배분(모델 답이 틀릴 때 대체) @param {number} n @param {number} p */
+export const evenStarts = (n, p) => Array.from({ length: n }, (_, i) => Math.floor((i * p) / n) + 1);
+
+const MSYS = {
+  ko: "너는 발표 대본을 슬라이드에 나누는 도구다. 대본 문단과 장별 슬라이드 글자를 보고, 각 장의 대본이 시작하는 문단 번호를 정한다. 문장을 쓰거나 고치지 않는다. 다른 말 없이 장 수만큼의 정수 JSON 배열만 답한다. 첫 값은 1, 뒤 값은 앞 값보다 작지 않고, 문단 수를 넘지 않는다.",
+  en: "You split a talk script across slides. Given numbered script paragraphs and each slide's text, decide the paragraph number where each slide's script starts. Do not write or change any sentences. Reply with only a JSON array of integers, one per slide and nothing else. The first value is 1, each value is not smaller than the previous one, and none exceeds the paragraph count.",
+};
+
+/** 모델에 경계를 묻고 검증한다. 업스트림 실패·틀린 답이면 비례 배분으로 대체하고 fallback: true
+ * @param {any} env @param {string} lang @param {{ paras: string[], slides: string[] }} m @param {typeof fetch} f
+ * @returns {Promise<{ starts: number[], fallback: boolean, why?: string }>} why: 고정 문구만(로그용, 내용 없음) */
+export async function matchParas(env, lang, { paras, slides }, f = fetch) {
+  const l = lang === "en" ? "en" : "ko", n = slides.length, p = paras.length, en = l === "en";
+  const user = [
+    en ? `Slides: ${n}. Paragraphs: ${p}. Reply with ${n} integers.` : `장 수: ${n}. 문단 수: ${p}. 정수 ${n}개로 답한다.`,
+    en ? "Slide text:" : "슬라이드 글자:", ...slides.map((s, i) => `[${i + 1}] ${s.replace(/\s+/g, " ").trim() || "-"}`),
+    en ? "Script paragraphs:" : "대본 문단:", ...paras.map((s, i) => `(${i + 1}) ${s.replace(/\s+/g, " ").trim()}`),
+  ].join("\n");
+  try {
+    /** @type {Record<string, string>} */ const h = { "Content-Type": "application/json" };
+    if (env.AI_KEY) h.Authorization = `Bearer ${env.AI_KEY}`;
+    const r = await f(apiBase(env.AI_BASE_URL) + "/chat/completions", {
+      method: "POST", headers: h, signal: AbortSignal.timeout(90000),
+      body: JSON.stringify({ model: env.AI_MODEL || "yc-gemma-4-26b-a4b", temperature: 0, max_tokens: 2048, messages: [{ role: "system", content: MSYS[l] }, { role: "user", content: user }] }),
+    });
+    if (!r.ok) throw new Error("upstream " + r.status);
+    const t = await r.text();
+    if (t.length > MAX_RESP) throw new Error("too large");
+    const c = /** @type {any} */ (JSON.parse(t))?.choices?.[0]?.message?.content;
+    if (typeof c !== "string") throw new Error("no content");
+    const m = c.match(/\[[\d\s,]*\]/); // 숫자 배열 하나만
+    const a = m && JSON.parse(m[0]);
+    if (!okStarts(a, n, p)) throw new Error("bad starts");
+    return { starts: a, fallback: false };
+  } catch (e) {
+    const why = /^(upstream \d+|too large|no content|bad starts)$/.test(/** @type {any} */ (e)?.message) ? /** @type {any} */ (e).message : "other";
+    return { starts: evenStarts(n, p), fallback: true, why };
+  }
+}
