@@ -328,11 +328,13 @@ try {
   // #95 같은 PDF에 PPTX를 함께 고르면 PDF에 없는 2장 글자를 PPTX 슬라이드(도형)에서 가져와 보냄
   await pc2.ev("document.getElementById('info').textContent = ''"); // 같은 PDF라 다시 그려질 때까지(show가 PPTX를 받은 뒤 씀)
   await pick("fixtures/blank.pdf", "fixtures/shapes.pptx");
-  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
+  // 같은 PDF라 옛 문서가 (창 크기 변화 등으로) 다시 그려져도 info가 '1 / 2'가 됨 → PPTX가 실제로 붙었는지까지 확인(간헐 실패)
+  await pc2.waitFor("import('/state.js').then(({ doc }) => !!doc.pptx && document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block')");
   await pc2.ev("document.getElementById('nc').click()");
   await pc2.waitFor("document.getElementById('nd').open && !!document.getElementById('aio2')");
-  await pc2.ev("document.getElementById('aio2').click()");
-  await pc2.waitFor("document.getElementById('ais').textContent === '2장 대본을 다시 만들었어요.'", 60000);
+  // 상태 글은 끝난 뒤 목록 새로 고침 등으로 곧 바뀔 수 있어 바뀐 글을 모두 기록해 확인(간헐 실패)
+  await pc2.ev("{ window.aisLog = []; const s = document.getElementById('ais'); new MutationObserver(() => window.aisLog.push(s.textContent)).observe(s, { childList: true, characterData: true, subtree: true }); document.getElementById('aio2').click(); }");
+  await pc2.waitFor("window.aisLog.includes('2장 대본을 다시 만들었어요.')", 60000).catch(async (e) => { console.error("ais log", await pc2.ev("JSON.stringify(window.aisLog.slice(-8))")); throw e; });
   assert.deepEqual(await pc2.ev("window.aiReq.at(-1).slides"), [{ n: 2, text: "Sorting rules inside a shape", note: "" }]);
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
   // #95 PDF만 있고 글자가 그림 속에만 있으면 브라우저 안 OCR(자체 호스팅 Tesseract.js)로 읽어 보냄. 진행률은 '글자 읽는 중 a/b'
@@ -341,7 +343,7 @@ try {
   await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block' && !document.getElementById('npm').checked");
   await pc2.ev("document.getElementById('nc').click()");
   await pc2.waitFor("document.getElementById('nd').open");
-  await pc2.ev("{ window.seen = new Set(); const s = document.getElementById('ais'); new MutationObserver(() => window.seen.add(s.textContent.replace(/ \\(.*$/, ''))).observe(s, { childList: true, characterData: true, subtree: true }); const b = document.getElementById('ai'); if (document.getElementById('aiw').hidden) b.click(); b.click(); }");
+  await pc2.ev("{ window.seen = new Set(); const s = document.getElementById('ais'); new MutationObserver((rs) => { for (const r of rs) for (const n of [...r.addedNodes, r.target]) if (n.nodeType === 3 || n === s) window.seen.add((n.textContent || '').replace(/ \\(.*$/, '')); }).observe(s, { childList: true, characterData: true, subtree: true }); /* 한 번에 여러 번 바뀌어도 중간 글을 놓치지 않게 기록마다 읽음 */ const b = document.getElementById('ai'); if (document.getElementById('aiw').hidden) b.click(); b.click(); }");
   await pc2.waitFor("document.getElementById('ais').textContent.startsWith('2장에 AI 대본을 넣었어요.')", 180000); // CI 러너에서 OCR 엔진(약 6MB)을 처음 받는 시간 포함
   assert.ok(await pc2.ev("window.seen.has('글자 읽는 중 1/2') && window.seen.has('글자 읽는 중 2/2')"), "OCR 진행률 " + (await pc2.ev("JSON.stringify([...window.seen])")));
   const ocrSent = await pc2.ev("window.aiReq.at(-1).slides.map((x) => x.text)");
