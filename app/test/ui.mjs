@@ -65,7 +65,7 @@ try {
   await pc.waitFor("!!document.getElementById('file').onchange"); // 모듈 스크립트 로드 후여야 change를 받음
   // #25 첫 화면: 설명·3단계 글자, 어떻게? 링크, 방 만들기 버튼 없음
   assert.ok(await pc.ev("document.body.innerText.includes('PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음')"));
-  assert.ok(await pc.ev("[...document.querySelectorAll('a')].some((a) => a.textContent === '어떻게?' && a.href.endsWith('SECURITY.md'))"));
+  assert.ok(await pc.ev("[...document.querySelectorAll('a')].some((a) => a.textContent === '자세히' && a.href.endsWith('SECURITY.md'))"));
   assert.equal(await pc.ev("!!document.getElementById('make')"), false);
   // 언어 전환 버튼: 새로고침 없이 html lang과 문구가 바뀌고, 다시 눌러 한국어로 되돌린다
   assert.equal(await pc.ev("document.getElementById('lang').textContent"), "English");
@@ -73,14 +73,14 @@ try {
   assert.ok(await pc.ev("document.documentElement.lang === 'en' && document.querySelector('h1').textContent === 'Choose a PDF' && localStorage.lang === 'en' && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/en/#how')")); // 영어면 영문 안내로
   await pc.ev("document.getElementById('lang').click()");
   assert.ok(await pc.ev("document.documentElement.lang === 'ko' && document.querySelector('h1').textContent === 'PDF 고르기'"));
-  await pc.shot("app-v2-pc-empty.png");
+  await pc.shot("app-pc-empty.png");
   const { root } = await pc.send("DOM.getDocument");
   const { nodeId } = await pc.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#file" });
   // #24 PDF 아닌 파일: 화면 가운데 오류 문구
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "make-fixtures.py")] });
   await pc.waitFor("document.getElementById('msg').style.display === 'block'");
   assert.equal(await pc.ev(txt("msg")), "PDF, PPTX, 이미지(PNG·JPG·WebP)만 열 수 있어요. KEY·ODP·HWP 같은 다른 형식은 PDF로 내보내서 올려 주세요");
-  assert.ok(await pc.ev("document.body.innerText.includes('파일 → 내보내기 → PDF') && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/#how')")); // #38
+  assert.ok(await pc.ev("document.body.innerText.includes('PPT는 PDF로 내보내면 돼요') && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/#how')")); // #38
   // #21 PDF를 열면 QR이 바로 뜸(방 만들기 버튼 없음), 300px 이상, 툴바는 폰이 붙기 전 숨지 않음
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "fixtures/notes-page.pdf")] });
   await pc.waitFor("document.getElementById('info').textContent.trim() === '1 / 2'");
@@ -92,7 +92,7 @@ try {
   assert.ok(await pc.ev("document.getElementById('qr').textContent.includes('4시간 뒤 자동 만료')"));
   await sleep(3500); // 시간 기반: 바 자동 숨김(3초)이 지나도 QR이 떠 있으면 숨지 않는지 확인
   assert.equal(await pc.ev("getComputedStyle(document.getElementById('bar')).opacity"), "1");
-  await pc.shot("app-v2-pc-qr.png");
+  await pc.shot("app-pc-qr.png");
   // #46 Esc로 QR 카드 닫힘(방은 그대로라 다시 연다)
   await pc.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
   assert.equal(await pc.ev("document.getElementById('qr').style.display"), "none");
@@ -115,7 +115,7 @@ try {
   await pc.ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'B', code: 'KeyB' }))");
   assert.equal(await pc.ev("document.getElementById('qrbtn').closest('[hidden]') === null"), true);
   await ph.waitFor("document.getElementById('notes').textContent === 'Note A1\\nNote A2' && !document.getElementById('thumb').hidden");
-  await ph.shot("app-v2-phone-connected.png");
+  await ph.shot("app-phone-connected.png");
 
   await ph.ev("document.getElementById('next').click()");
   await pc.waitFor("document.getElementById('info').textContent.trim() === '2 / 2'");
@@ -146,7 +146,7 @@ try {
   await p2.waitFor("!document.getElementById('lk').hidden");
   assert.equal(await p2.ev(txt("lk")), "이미 연결된 폰이 있어요(같은 폰이면 예전 창에서 쓰세요). 바꾸려면 발표 PC에서 'QR 다시 보기'를 누르세요");
   assert.ok(await p2.ev("['prev','next','black'].every((k) => document.getElementById(k).disabled)"));
-  await p2.shot("app-v2-phone-locked.png");
+  await p2.shot("app-phone-locked.png");
 
   // #22 폰이 떠나면: 3초 안에 PC 표시가 회색으로, 같은 세션 키로 다시 붙으면 초록
   const withKey = async () => { // 같은 세션 키를 가진 새 폰 탭
@@ -587,7 +587,7 @@ try {
   await hm.ev("window.treq = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('\"thumbs\"')) window.treq++; return o.call(this, d); }; document.getElementById('list').click()");
   await hm.waitFor("document.querySelectorAll('#grid img').length > 0");
   // CI 러너가 느려 썸네일 120장이 늦게 올 때가 있어(간헐 실패) 끝까지 내린 뒤에도 최대 약 40초 더 기다림
-  for (let i = 0; i < 160 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.getElementById('ld'); l.scrollTop += l.clientHeight / 2; })()"); await sleep(250); }
+  for (let i = 0; i < 160 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.querySelector('#ld .db'); l.scrollTop += l.clientHeight / 2; })()"); await sleep(250); }
   await hm.waitFor("!!document.querySelector('#grid button:last-child img')", 30000).catch(async (e) => { console.error("thumbs diag", await hm.ev("JSON.stringify({ imgs: document.querySelectorAll('#grid img').length, missing: [...document.querySelectorAll('#grid button')].filter((b) => !b.querySelector('img')).map((b) => +b.dataset.n).slice(0, 40), treq: window.treq, open: document.getElementById('ld').open, top: document.getElementById('ld').scrollTop, sh: document.getElementById('ld').scrollHeight, cs: document.getElementById('cs').textContent })"), "pc", await pc4.ev("JSON.stringify({ ts: window.ts, vis: document.visibilityState, info: document.getElementById('info').textContent, cs: document.getElementById('cs')?.textContent })")); throw e; });
   assert.ok((await hm.ev("window.treq")) <= 15, "썸네일 요청 묶음 수 " + (await hm.ev("window.treq")));
   // #82 120장은 60장씩 2번: 모두 total 120, 두 번째 묶음은 바로 앞 장(60)을 흐름 참고로
@@ -611,6 +611,7 @@ try {
   await ptrEv("pointerup");
   await pc4.waitFor("getComputedStyle(document.getElementById('ptr')).display === 'none'");
   // #68 효과 고르기: 칩 3개(aria-pressed, 44px 이상), 스포트라이트·잔상, 선택은 localStorage에 저장
+  await hm.waitFor("!document.getElementById('pd').getAnimations({ subtree: true }).length"); // 섬에서 커져 나오는 등장이 끝난 뒤 크기를 잼
   assert.ok(await hm.ev("[...document.querySelectorAll('#pfx button')].length === 3 && [...document.querySelectorAll('#pfx button')].every((b) => b.getBoundingClientRect().height >= 44) && document.querySelector('#pfx [data-s=dot]').getAttribute('aria-pressed') === 'true'"));
   await hm.ev("document.querySelector('#pfx [data-s=spot]').click()");
   assert.equal(await hm.ev("localStorage.ptrs + document.querySelector('#pfx [data-s=spot]').getAttribute('aria-pressed') + document.querySelector('#pfx [data-s=dot]').getAttribute('aria-pressed')"), "spottruefalse");
@@ -718,6 +719,7 @@ try {
   await wd.waitFor("document.getElementById('msg').textContent === tr('webFail') && !document.body.classList.contains('has-pdf')", 15000);
   await openDeck("https://deck.test/reveal.html");
   await wd.waitFor("document.getElementById('info').textContent === '1 / 3' && document.getElementById('qr').style.display === 'block'");
+  await wd.waitFor("!document.getElementById('deckf').getAnimations().length"); // 카드 자리에서 커져 나오는 전환이 끝난 뒤 크기를 잼
   assert.ok(await wd.ev("(() => { const f = document.getElementById('deckf'); return f.sandbox.value === 'allow-scripts allow-same-origin' && getComputedStyle(f).pointerEvents === 'none' && f.tabIndex === -1 && f.getBoundingClientRect().width === innerWidth; })()"));
   const wph = await phone(await wd.ev("document.getElementById('copy').dataset.url"));
   await wph.waitFor("document.getElementById('st').textContent === '1 / 3' && document.getElementById('notes').textContent === 'reveal note 1' && document.getElementById('thumb').hidden");
