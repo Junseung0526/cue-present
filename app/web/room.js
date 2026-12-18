@@ -86,7 +86,7 @@ export function endRoom() {
 }
 // h: 넘겨받기 창의 1회용 코드(#100). 있으면 그 QR로만 새 폰이 붙을 수 있음
 function drawQr(h = "") {
-  const url = `${location.origin}/remote.html#room=${net.room}&t=${net.remote}&exp=${net.exp}&lang=${lang()}${h && "&h=" + h}`; // 폰도 PC와 같은 언어로
+  const url = `${location.origin}/remote${/-v2/.test(location.pathname) ? "-v2" : ""}.html#room=${net.room}&t=${net.remote}&exp=${net.exp}&lang=${lang()}${h && "&h=" + h}`; // 폰도 PC와 같은 언어로
   const qr = qrcode(0, "M"); qr.addData(url); qr.make();
   $("qrimg").src = qr.createDataURL(6); $("copy").dataset.url = url;
 }
@@ -99,7 +99,7 @@ async function getCode() {
     const r = await fetch("/codes", { method: "POST", body: JSON.stringify({ room: net.room, exp: net.exp, token: net.screen }) });
     if (!r.ok || g !== roomGen) return;
     const { code, ms } = await r.json();
-    $("code").textContent = code.slice(0, 3) + " " + code.slice(3); $("codeu").textContent = location.host + "/remote"; $("codew").hidden = false;
+    $("code").textContent = code.slice(0, 3) + " " + code.slice(3); $("codeu").textContent = location.host + "/remote" + (/-v2/.test(location.pathname) ? "-v2" : ""); $("codew").hidden = false;
     codeT = setTimeout(() => $("qr").style.display === "block" && getCode(), Math.max(ms, 1000));
   } catch {}
 }
