@@ -587,6 +587,8 @@ try {
   await pc4.ev("window.cc = 0; window.td = 0; { const ce = document.createElement.bind(document); document.createElement = (t, o) => { if (t === 'canvas') window.cc++; return ce(t, o); }; const tu = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function (...a) { window.td++; return tu.apply(this, a); }; }");
   await pc4.ev("window.ts = 0; const o4 = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('\"thumbs\"')) window.ts++; return o4.call(this, d); }");
   const hm = await phone(await pc4.ev("document.getElementById('copy').dataset.url"));
+  // CI 러너(2코어, GPU 없음)에선 앞선 테스트의 탭들(첫 화면 데모 등)이 CPU를 나눠 써 썸네일 120장이 제때 안 옴 → 이 둘 말고 모두 닫음
+  for (const t of await (await fetch("http://127.0.0.1:9334/json/list")).json()) if (t.type === "page" && ![pc4.wsUrl, hm.wsUrl].includes(t.webSocketDebuggerUrl)) await fetch("http://127.0.0.1:9334/json/close/" + t.id);
   await hm.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 120'");
   await hm.ev("window.treq = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('\"thumbs\"')) window.treq++; return o.call(this, d); }; document.getElementById('list').click()");
   await hm.waitFor("document.querySelectorAll('#grid img').length > 0");
