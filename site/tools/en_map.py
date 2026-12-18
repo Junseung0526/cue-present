@@ -468,6 +468,8 @@ M = {
 '글자가 그림으로만 된 PDF는 이 브라우저 안에서 글자를 읽어(OCR) 씁니다. 진행률이 보이고, 그림은 어디로도 보내지 않습니다.': 'For a PDF whose text is only in images, the text is read inside this browser (OCR). Progress is shown, and the images are never sent anywhere.',
 '빈 장': 'Empty slides',
 '제목 한두 단어처럼 근거가 될 글자가 없는 장은 지어내지 않고 비워 둡니다.': 'A slide with too little text to go on, like a one-word title, is left blank instead of made up.',
+'대본 파일': 'Script files',
+'올린 대본(TXT·MD·DOCX)이 장 수와 안 맞으면 "AI로 장에 맞춰 나누기"로 장마다 나눕니다. AI는 장이 시작하는 문단 번호만 정하고 대본 글자는 그대로 둡니다. 동의 후에만 대본 원문이 가고, 저장하지 않습니다.': 'If an uploaded script (TXT, MD, DOCX) doesn’t match the slide count, "Split to fit slides with AI" splits it per slide. The AI only picks the paragraph where each slide starts and leaves your words untouched. The script text is sent only after you agree, and nothing is stored.',
 'AI 서버로는 슬라이드 글자와 노트만 가고, 대본을 돌려준 뒤 저장하지 않습니다. 120장까지 됩니다. 버튼은 AI 대본을 켠 서버에서만 보입니다.': 'Only slide text and notes go to the AI server, which returns the script and stores nothing. Works for up to 120 slides. The button only appears on servers with AI scripts turned on.',
 '끝내면 장별 시간 요약에 목표와의 차이, 지난 리허설 기록이 함께 나오고 CSV로 받을 수 있습니다. 기록은 이 브라우저에만 남습니다. 리허설을 끝내도 폰 연결은 그대로라 바로 다시 연습하거나 발표를 시작합니다.': 'When you finish, the time summary per slide shows the difference from each goal and your last rehearsal, and you can download it as CSV. Records stay in this browser only. Ending a rehearsal keeps the phone connected, so you can practice again or start the talk right away.',
 '저절로 다시 붙습니다. 기다리기 싫으면 "지금 다시 연결"을 누릅니다. 그동안 폰에서 누른 것은 전달되지 않습니다.': 'Reconnects on its own. If you don’t want to wait, tap "Reconnect now". Taps in the meantime aren’t sent.',
