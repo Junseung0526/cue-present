@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import assert from "node:assert/strict";
 
 const BASE = process.env.BASE || "http://127.0.0.1:8799";
@@ -344,6 +344,36 @@ try {
   assert.ok(await pc2.ev("window.seen.has('글자 읽는 중 1/2') && window.seen.has('글자 읽는 중 2/2')"), "OCR 진행률 " + (await pc2.ev("JSON.stringify([...window.seen])")));
   const ocrSent = await pc2.ev("window.aiReq.at(-1).slides.map((x) => x.text)");
   assert.ok(ocrSent[0].includes("분리수거") && ocrSent[1].includes("Sorting"), "OCR 글자 " + ocrSent.map((t) => t.length).join()); // 내용 대신 길이만 남김
+  await pc2.ev("document.querySelector('#nd [data-close]').click()");
+  // #110 장 구분 없는 대본 파일: 경고 알림의 버튼 → 노트 확인 창에서 동의 후 AI 매칭(가짜 /script). 원문 문단을 그대로 장별로 잇고, 경계 버튼으로 옮김
+  const sd = mkdtempSync(join(tmpdir(), "cue-script-"));
+  writeFileSync(join(sd, "script.txt"), "첫째 문단\n\n둘째 문단\n둘째 줄\n\n셋째 문단\n\n넷째 문단\n");
+  await pc2.ev(`(() => { const f = window.fetch; window.fetch = (u, o) => { const b = u === '/script' && o?.method === 'POST' && JSON.parse(o.body); if (b?.mode !== 'match') return f(u, o); window.mReq = b; return Promise.resolve(Response.json({ starts: [1, 2, 4], fallback: false })); }; for (const k of Object.keys(localStorage)) if (k.startsWith('cue-ai-')) localStorage.removeItem(k); })()`); // 앞 테스트의 같은 PDF AI 대본은 지움
+  await pc2.ev("document.getElementById('info').textContent = ''");
+  await pick("fixtures/ai3.pdf", relative(dir, join(sd, "script.txt")));
+  await pc2.waitFor("document.getElementById('info').textContent.trim() === '1 / 3' && document.getElementById('qr').style.display === 'block'");
+  assert.ok((await pc2.ev(txt("toast"))).includes("AI로 장에 맞춰 나눌까요?"));
+  await pc2.ev("document.querySelector('#toast button').click()");
+  await pc2.waitFor(`${dlg("nd")} && !document.getElementById('aim').hidden && document.activeElement?.id === 'aim'`);
+  assert.ok((await pc2.ev(txt("ndw"))).includes("노트는 1장, 발표는 3장") && (await pc2.ev(txt("ndw"))).includes("AI로 장에 맞춰 나눌까요?"));
+  await pc2.ev("document.getElementById('aim').click()");
+  assert.equal(await pc2.ev("document.getElementById('mwo').hidden"), false, "대본 원문 전송 안내가 먼저 보여야 함");
+  assert.equal(await pc2.ev("window.mReq"), undefined);
+  await pc2.ev("document.getElementById('aim').click()");
+  await pc2.waitFor("document.getElementById('mws').textContent === '대본을 3장에 맞춰 나눴어요. 각 장의 버튼으로 경계를 옮길 수 있어요.' && document.querySelectorAll('#ndl li').length === 3");
+  assert.deepEqual(await pc2.ev("window.mReq.paras"), ["첫째 문단", "둘째 문단\n둘째 줄", "셋째 문단", "넷째 문단"]);
+  assert.equal(await pc2.ev("window.mReq.slides.length"), 3);
+  const lis = () => pc2.ev("[...document.querySelectorAll('#ndl li')].map((l) => l.firstChild.textContent)");
+  assert.deepEqual(await lis(), ["1장: 첫째 문단", "2장: 둘째 문단\n둘째 줄\n\n셋째 문단", "3장: 넷째 문단"]);
+  assert.equal(await pc2.ev("document.getElementById('aim').hidden && document.getElementById('ndw').hidden"), true, "장 수가 맞으면 제안·경고가 사라짐");
+  await pc2.ev("document.getElementById('mvt3').click()"); // 2장 끝 문단을 3장으로
+  await pc2.waitFor("document.querySelectorAll('#ndl li')[2]?.firstChild.textContent === '3장: 셋째 문단\\n\\n넷째 문단'");
+  assert.equal(await pc2.ev("document.activeElement?.id"), "mvt3");
+  await pc2.ev("document.getElementById('mvs2').click()"); // 2장 첫 문단을 1장으로: 2장이 비어 '보내기'는 꺼짐
+  await pc2.waitFor("document.querySelectorAll('#ndl li')[1]?.firstChild.textContent === '2장: 노트 없음'");
+  assert.deepEqual(await lis(), ["1장: 첫째 문단\n\n둘째 문단\n둘째 줄", "2장: 노트 없음", "3장: 셋째 문단\n\n넷째 문단"]);
+  assert.equal(await pc2.ev("document.getElementById('mvs2').disabled && document.activeElement?.id === 'mvt2'"), true);
+  await pc2.shot("feat-script-match.png");
   await pc2.ev("document.querySelector('#nd [data-close]').click()");
   await pick("fixtures/notes-page.pdf", "fixtures/notes.pptx"); // 장 수가 같으면 경고 없이 장별 노트 목록
   await pc2.waitFor("document.getElementById('npm').checked && document.getElementById('info').textContent.trim() === '1 / 2' && document.getElementById('qr').style.display === 'block'");
