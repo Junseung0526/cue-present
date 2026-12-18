@@ -181,7 +181,10 @@
   :root{
     --bg:#F2F1EE; --surface:#EAE8E3; --raise:#E1DED8; --elev:#FAF9F7; --line:#DDDAD4; --line-strong:#C9C6BF;
     --fg:#141413; --fg-2:#4A4845; --fg-3:#64615C; --accent:#1a73e8; --accent-weak:#E3ECFA;
-    --ease:cubic-bezier(.2,.8,.2,1); --r-xl:28px; --shadow:0 32px 96px rgba(20,18,14,.14);
+    /* 움직임 토큰: 모든 transition·animation은 이것만 씀. 퇴장은 등장의 약 70% */
+    --ease-out:cubic-bezier(.16,1,.3,1); --ease-in-out:cubic-bezier(.65,0,.35,1); --spring:cubic-bezier(.2,.9,.25,1.12);
+    --t-fast:140ms; --t-base:240ms; --t-slow:380ms; --t-base-out:170ms; --t-slow-out:270ms;
+    --r-xl:28px; --shadow:0 32px 96px rgba(20,18,14,.14);
   }
   @media (prefers-color-scheme:dark){:root{
     --bg:#0D0D0E; --surface:#151517; --raise:#1C1C1F; --elev:#18181A; --line:#26262A; --line-strong:#3A3A3F;
@@ -192,15 +195,26 @@
   button:hover{background:var(--line)}
   button:disabled,button:disabled:hover{background:var(--surface)}
   @media (prefers-reduced-motion:no-preference){
-    button,.drop,#wu{transition:transform .22s var(--ease),background-color .22s var(--ease),color .22s var(--ease)}
-    button:active:not(:disabled),.drop:active{transform:scale(.97)}
-    #home>div{animation:enter .32s var(--ease) both}
-    #qr[style*="block"],#rerr[style*="block"]{animation:enterc .32s var(--ease) both}
-    dialog[open]{animation:enter .28s var(--ease)}
-    @keyframes enter{from{opacity:0;transform:translateY(12px)}}
-    @keyframes enterc{from{opacity:0;transform:translate(-50%,calc(-50% + 12px))}}
+    /* 누르면 즉시 작아지고, 놓으면 스프링으로 돌아옴 */
+    button,.drop{transition:transform var(--t-base) var(--spring),background-color var(--t-fast) var(--ease-out),color var(--t-fast) var(--ease-out)}
+    button:active:not(:disabled){transform:scale(.97);transition-duration:0s,var(--t-fast),var(--t-fast)}
+    #wu{transition:background-color var(--t-fast) var(--ease-out)}
+    /* 첫 화면은 위에서부터 25ms 간격으로 차례 등장 */
+    .hl>*{animation:enter var(--t-slow) var(--ease-out) backwards}
+    .hl>:nth-child(2){animation-delay:25ms} .hl>:nth-child(3){animation-delay:50ms} .hl>:nth-child(4){animation-delay:75ms} .hl>:nth-child(n+5){animation-delay:100ms}
+    .demo{animation:fadein var(--t-slow) var(--ease-out) 150ms backwards}
+    /* 대화상자·QR 창·알림: 등장 opacity+8px+scale(.98), 퇴장은 더 짧게. 배경 어두워짐도 같은 타이밍 */
+    dialog,dialog::backdrop{transition:opacity var(--t-base-out) var(--ease-out),translate var(--t-base-out) var(--ease-out),scale var(--t-base-out) var(--ease-out),overlay var(--t-base-out) allow-discrete,display var(--t-base-out) allow-discrete}
+    dialog[open],dialog[open]::backdrop{transition-duration:var(--t-base)}
+    @starting-style{dialog[open]{opacity:0;translate:0 8px;scale:.98} dialog[open]::backdrop{opacity:0}}
+    #qr,#rerr,#toast,#warn{transition:opacity var(--t-base-out) var(--ease-out),translate var(--t-base-out) var(--ease-out),scale var(--t-base-out) var(--ease-out),transform var(--t-base) var(--ease-in-out),display var(--t-base-out) allow-discrete}
+    #qr[style*="block"],#rerr[style*="block"],#toast[style*="flex"],#warn[style*="block"]{transition-duration:var(--t-base)}
+    @starting-style{#qr[style*="block"],#rerr[style*="block"],#toast[style*="flex"],#warn[style*="block"]{opacity:0;translate:0 8px;scale:.98}}
+    #qr.drag,#toast.drag{transition:none}
+    @keyframes enter{from{opacity:0;translate:0 8px;scale:.98}}
+    @keyframes fadein{from{opacity:0}}
   }
-  .step{font:500 12px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-3)}
+  .step{font:600 12px var(--font);font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--fg-3)}
 
   /* 3. 도구 막대: 떠 있는 아이콘 중심의 얇은 막대. 손잡이(로고)로 어디든 끌면 가까운 가장자리에 붙음(위·아래면 가로). 라벨은 마우스를 올리면 펼쳐짐 */
   #bar{
@@ -210,7 +224,7 @@
   #bar[data-e=t],#bar[data-e=b]{flex-direction:row}
   body:not(.has-pdf) #bar{top:20px!important;left:20px!important;flex-direction:row;padding:8px 16px 8px 10px;background:transparent;box-shadow:none;--fg:var(--fg)}
   body:not(.has-pdf) #bar .brand{color:var(--fg);font-size:var(--fs-md);font-weight:800;letter-spacing:-.02em;width:auto;cursor:default;pointer-events:none}
-  body:not(.has-pdf) #fold{display:none}
+  body:not(.has-pdf) #grip .lb{display:none!important}
   .brand{margin:0;gap:var(--sp-2)}
   #grip{cursor:grab;color:var(--fg)}
   #grip[data-drag]{cursor:grabbing}
@@ -229,7 +243,8 @@
   #bar hr{width:24px;height:0;border:0;border-top:1px solid #2A2A2E;margin:4px 0}
   #bar:is([data-e=t],[data-e=b]) hr{width:0;height:24px;border-top:0;border-left:1px solid #2A2A2E;margin:0 4px}
   body:not(.has-pdf) #bar hr,body:not(.has-pdf) #pgw{display:none}
-  /* 접힘: 로고만 남은 둥근 점. 누르면 펼침 */
+  /* 접힘: 로고만 남은 둥근 점. 누르면 펼침, 끌면 이동 */
+  #bar.anim .lb{opacity:0!important}
   #bar.min{padding:6px;border-radius:999px}
   #bar.min>:not(#grip){display:none!important}
   #bar.min #grip{width:44px;height:44px;border-radius:999px;cursor:pointer}
@@ -244,9 +259,8 @@
   #bar:is([data-e=t],[data-e=b]) :is(button,label,#peer):is(:hover,:focus-visible,:has(:focus-visible))>.lb{opacity:1}
   #bar.drag .lb{opacity:0!important}
   @media (prefers-reduced-motion:no-preference){
-    #bar .lb{transition:opacity .24s var(--ease),translate .28s var(--ease)}
-    #bar{transition:opacity .28s var(--ease),translate .28s var(--ease),left .32s var(--ease),top .32s var(--ease)}
-    #bar.drag{transition:opacity .28s var(--ease)}
+    #bar .lb{transition:opacity var(--t-fast) var(--ease-out),translate var(--t-base) var(--ease-out)}
+    #bar{transition:opacity var(--t-base) var(--ease-out),translate var(--t-base) var(--ease-out)}
   }
   body.started.has-pdf:not(.show) #bar{translate:-16px 0}
   body.started.has-pdf:not(.show) #bar[data-e=r]{translate:16px 0}
@@ -261,26 +275,116 @@
   #ring circle{fill:none;stroke-width:3}
   #ring .tr{stroke:#2A2A2E}
   #ring .pr{stroke:#6ea8fe;stroke-linecap:round;stroke-dasharray:87.96;stroke-dashoffset:calc(87.96 * (1 - var(--p,0)))}
-  @media (prefers-reduced-motion:no-preference){#ring .pr{transition:stroke-dashoffset .32s var(--ease)}}
+  @media (prefers-reduced-motion:no-preference){#ring .pr{transition:stroke-dashoffset var(--t-base) var(--ease-out)}}
   #info{font:700 11px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--fg-2);letter-spacing:0;white-space:nowrap}
 
-  /* 첫 화면: 넓은 여백, 왼쪽으로 치우친 비대칭 배치 */
-  #home{inset:0;justify-content:flex-start;padding:15vh 8vw 10vh 14vw}
-  #home>div{max-width:600px;align-self:flex-start}
-  #home h1{font-size:44px;font-weight:800;letter-spacing:-.035em;line-height:1.1;margin:var(--sp-3) 0 var(--sp-4)}
-  .lede{font-size:var(--fs-md);color:var(--fg-2)}
-  .steps{font-size:var(--fs-sm);color:var(--fg-3);font-weight:500;letter-spacing:.01em}
-  .drop{border:0;border-radius:var(--r-xl);background:var(--surface);padding:var(--sp-6) var(--sp-6) var(--sp-5);min-height:260px;margin-top:var(--sp-6)}
-  .drop:hover,.drop.over,#file:focus-visible+.drop{background:var(--raise)}
-  .drop b{font-size:26px;font-weight:700;letter-spacing:-.025em}
-  .drop .btn{border-radius:999px;min-height:44px;padding:0 var(--sp-5)}
-  #wf{margin-top:var(--sp-7)}
-  #wf label{font:500 12px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-3)}
-  #wu{border:0;border-radius:16px;background:var(--surface);min-height:48px;padding:0 var(--sp-4)}
+  /* 첫 화면: 넓으면 두 단(왼쪽 내용 · 오른쪽 동작 데모), 좁으면 한 단 가운데 */
+  #home{scroll-padding:24px;inset:0;display:block;padding:clamp(72px,12vh,140px) clamp(20px,5vw,72px) 48px}
+  #home>.hw{max-width:560px;margin:0 auto;display:grid;gap:56px}
+  @media (min-width:1100px){
+    #home{display:flex;align-items:center}
+    #home>.hw{max-width:1280px;width:100%;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(48px,6vw,112px);align-items:center}
+  }
+  .hl{display:flex;flex-direction:column}
+  #home h1{font-size:clamp(36px,3.4vw,48px);font-weight:800;letter-spacing:-.035em;line-height:1.08;margin:8px 0 16px}
+  .lede{font-size:var(--fs-md);color:var(--fg);margin:0 0 8px}
+  .steps{font-size:var(--fs-sm);color:var(--fg-2);font-weight:500;margin:0}
+  .card{margin-top:32px;border-radius:var(--r-xl);background:var(--surface)}
+  @media (prefers-reduced-motion:no-preference){.card{transition:background-color var(--t-base) var(--ease-out),transform var(--t-base) var(--ease-out)}}
+  .card:has(.drop:hover),.card:has(.drop.over){background:var(--raise)}
+  .card:has(.drop.over){transform:scale(1.01)}
+  .card:has(#file:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+  .drop{border:0!important;background:transparent!important;outline:0!important;border-radius:var(--r-xl);padding:32px 32px 16px;min-height:0;margin:0;gap:8px}
+  .drop:active{transform:none}
+  .drop b{font-size:24px;font-weight:700;letter-spacing:-.025em}
+  .drop span{color:var(--fg-2)}
+  .drop .btn{border-radius:999px;min-height:44px;padding:0 24px;margin-top:8px}
+  .tips{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0 32px 24px;font-size:13px;color:var(--fg-2)}
+  .tips a{color:var(--fg)}
+  #msg{margin:16px 0 0}
+  .acts{display:flex;gap:8px;margin:16px 0 0 -12px}
+  .acts a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;color:var(--fg);font-weight:600;font-size:var(--fs-sm);text-decoration:none}
+  .acts a::after{content:"→";color:var(--fg-2)}
+  @media (prefers-reduced-motion:no-preference){.acts a{transition:background-color var(--t-fast) var(--ease-out)} .acts a::after{transition:translate var(--t-base) var(--ease-out)}}
+  .acts a:hover{background:var(--surface)} .acts a:hover::after{translate:2px 0}
+  #wf{margin:32px 0 0}
+  #wf label{display:block;font:500 15px var(--font);letter-spacing:0;text-transform:none;color:var(--fg);margin-bottom:8px}
+  #wu{border:0;border-radius:16px;background:var(--surface);min-height:48px;padding:0 16px}
   #wf .in button{min-height:48px}
-  #embc{border:0;background:var(--surface);border-radius:10px;padding:6px 10px}
+  .help{margin:8px 0 0;font-size:13px;color:var(--fg-2)}
+  #wf details{margin-top:16px}
+  #wf summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font-size:14px;font-weight:500;color:var(--fg-2);list-style:none}
+  #wf summary::-webkit-details-marker{display:none}
+  #wf summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;rotate:-45deg;margin:0 4px 0 2px}
+  @media (prefers-reduced-motion:no-preference){#wf summary::before{transition:rotate var(--t-base) var(--ease-out)}}
+  #wf details[open] summary::before{rotate:45deg}
+  #wf summary:hover{color:var(--fg)}
+  #wf details .priv{margin:8px 0 0;font-size:13px;color:var(--fg-2)}
+  #embw{margin:8px 0 0;flex-wrap:nowrap;align-items:stretch}
+  #embc{flex:1;min-width:0;font:13px/1.5 var(--mono);white-space:pre;overflow-x:auto;overflow-wrap:normal;border:0;background:var(--surface);border-radius:12px;padding:10px 12px}
+  .foot{margin:48px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;color:var(--fg-3)}
+  .foot a,.foot button.link,.tips a{color:inherit;font:inherit;font-weight:500;text-decoration:underline 1px;text-decoration-color:var(--line-strong);text-underline-offset:3px;min-height:0;padding:0}
+  .tips a{color:var(--fg)}
+  .foot a:hover,.foot button.link:hover,.tips a:hover{text-decoration-color:currentColor}
+  .foot .sep{color:var(--line-strong)}
   .priv{font-size:13px}
 
+  /* 동작 데모: 실제 화면을 줄여 구성(발표 화면 + 앞에 놓인 폰). 컨테이너 폭에 따라 구도가 바뀌고, 안쪽 크기는 각 기기 폭 기준(cqw)이라 연속으로 커지고 작아짐 */
+  .demo{container:demo/inline-size;perspective:1600px;pointer-events:none;user-select:none;align-self:center}
+  @media (pointer:fine){.demo{pointer-events:auto}}
+  @media (prefers-reduced-motion:no-preference){.demo{transition:opacity var(--t-base) var(--ease-out)}}
+  #home:has(.drop.over) .demo{opacity:.3}
+  .stage{position:relative;aspect-ratio:16/11;isolation:isolate}
+  .scr{container:scr/inline-size;position:absolute;z-index:1;left:0;top:3%;width:80%;aspect-ratio:16/9;border-radius:1.8cqw;background:#151517;padding:1.1cqw;box-shadow:0 18px 40px rgba(20,18,14,.08)}
+  .vp{position:relative;width:100%;height:100%;overflow:hidden;border-radius:.9cqw;background:#FAF9F7;color:#141413}
+  .sl{display:flex;width:400%;height:100%}
+  .s{position:relative;flex:1;padding:6.5cqw 7cqw;display:flex;flex-direction:column;justify-content:center;gap:1.4cqw;font-family:var(--font)}
+  .s em{font:600 1.7cqw var(--font);font-style:normal;color:#64615C;letter-spacing:0}
+  .s strong{font:800 4.6cqw/1.15 var(--font);letter-spacing:-.03em;color:#141413}
+  .s span{font:500 1.8cqw var(--font);color:#4A4845}
+  .s .big{font:800 15cqw/1 var(--font);letter-spacing:-.05em;color:#1a73e8;font-variant-numeric:tabular-nums}
+  .s .pgn{position:absolute;right:3cqw;bottom:2.4cqw;font:600 1.5cqw var(--font);color:#8E8C87;font-variant-numeric:tabular-nums}
+  .s3{justify-content:flex-start;padding-top:5.5cqw}
+  .s3 strong{font-size:3.6cqw}
+  .bars{flex:1;display:flex;align-items:flex-end;gap:5cqw;padding:2cqw 8cqw 0;border-bottom:.2cqw solid #D8D5CE}
+  .bars b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.8cqw;height:100%;font:600 1.6cqw var(--font);color:#4A4845}
+  .bars b::before{content:"";width:100%;height:var(--h);border-radius:.8cqw .8cqw 0 0;background:#CFCBC3;order:-1}
+  .bars b.hi::before{background:#1a73e8}
+  .bars b i{font-style:normal;order:-2;font:700 1.7cqw var(--font);color:#141413}
+  .bars b{position:relative}
+  .bars b span{position:absolute;bottom:-3.2cqw;font:600 1.6cqw var(--font)}
+  .lz,.lzm{position:absolute;left:0;top:0;width:1.8cqw;height:1.8cqw;margin:-.9cqw 0 0 -.9cqw;border-radius:50%;background:#e11d1d;border:.35cqw solid #fff;opacity:0}
+  /* 폰: 몸체는 배경보다 한 단계 밝은 면 + 안쪽 1px 밝은 테두리, 화면은 그 안에 둥근 모서리로 잘림 */
+  .ph{container:ph/inline-size;position:absolute;z-index:2;right:1%;bottom:0;width:27%;aspect-ratio:9/19.5;padding:2.2%;border-radius:15%/7%;background:#17171A;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 18px 40px rgba(20,18,14,.14);rotate:-2deg}
+  .phs{position:relative;height:100%;overflow:hidden;border-radius:12cqw;background:#0D0D0E;color:#F2F1EE;padding:14cqw 7cqw 6cqw;display:flex;flex-direction:column}
+  .phs::before{content:"";position:absolute;left:50%;top:3.5cqw;width:28cqw;height:8cqw;margin-left:-14cqw;border-radius:99px;background:#000}
+  .pn{display:flex;align-items:flex-end;gap:2cqw;font:800 30cqw/1 var(--font);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+  .pn .d{display:block;height:1em;overflow:hidden}
+  .pn .d i{display:flex;flex-direction:column;font-style:normal}
+  .pn .d i b{display:block;height:1em;font:inherit}
+  .pn small{font:500 6cqw/2 var(--font);color:#8E8C87;letter-spacing:0}
+  .ptm{font:800 13cqw/1 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-top:4cqw}
+  .ptm small{font:500 5cqw var(--font);color:#8E8C87;letter-spacing:0;margin-left:3cqw}
+  .pg2{height:1cqw;margin:5cqw 0;background:#26262A;border-radius:1cqw;overflow:hidden}
+  .pg2 i{display:block;height:100%;background:#6ea8fe;transform-origin:left;transform:scaleX(.25)}
+  .pt{position:relative;flex:1;font:400 6.6cqw/1.65 var(--font);color:#F2F1EE}
+  .pt p{position:absolute;inset:0 0 auto;margin:0;opacity:0}
+  .pt p:first-child{opacity:1}
+  .pb{display:grid;grid-template-columns:1fr 1.85fr;gap:2.4cqw;padding:2.4cqw;border-radius:9cqw;background:#151517}
+  .pb span{display:grid;place-items:center;height:20cqw;border-radius:7cqw;background:#26262A;font:600 6cqw var(--font)}
+  .pb .nx{background:#1a73e8;color:#fff;font-weight:800}
+  /* 중간 폭: 폰 중심, 화면은 뒤로 작게 */
+  @container demo (max-width:599px){
+    .stage{aspect-ratio:1/1.02}
+    .scr{width:70%;top:6%;left:0;opacity:.92}
+    .ph{right:auto;left:42%;width:40%}
+  }
+  /* 좁은 폭: 폰 리모컨만 크게(넘김·롤링만) */
+  @container demo (max-width:379px){
+    .stage{aspect-ratio:auto;display:flex;justify-content:center;padding:8px 0}
+    .scr{display:none}
+    .ph{position:relative;left:auto;right:auto;width:64%;rotate:0deg}
+  }
   /* QR 카드·대화상자: 선 없이 한 단계 밝은 면 + 넓고 옅은 그림자 하나 */
   #qr,#rerr{top:50%;border:0;border-radius:var(--r-xl);background:var(--elev);box-shadow:var(--shadow);padding:var(--sp-6);width:392px}
   #qr h2,#rerr h2,dialog h2{font-size:24px;font-weight:800;letter-spacing:-.025em}
@@ -289,7 +393,7 @@
   /* 1. 연결 코드: 6칸, 선 없이 면으로 */
   #codew{border:0;padding:0;margin-top:var(--sp-5)}
   #codew dl{display:grid;gap:2px}
-  #codew dt,#qr #codew p{font:500 11px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-3)}
+  #codew dt,#qr #codew p{font:500 12px var(--font);letter-spacing:0;color:var(--fg-3)}
   #codew dd#codeu{font:500 var(--fs-sm) var(--font);margin-bottom:var(--sp-3)}
   #qr #code{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .otp{display:grid;grid-template-columns:repeat(3,1fr) 12px repeat(3,1fr);gap:6px;margin-top:6px}
@@ -300,23 +404,24 @@
   #toast,#warn,#rh{border:0;border-radius:999px;background:var(--elev);box-shadow:var(--shadow);padding:10px 18px}
   dialog{border:0;border-radius:var(--r-xl);background:var(--elev);box-shadow:var(--shadow);padding:var(--sp-6)}
   dialog::backdrop{background:rgba(8,8,9,.55)}
+  dialog[open]{animation:none}
+  dialog:not([open]),dialog:not([open])::backdrop{opacity:0;translate:0 8px;scale:.98}
+  #qr:not([style*="block"]),#rerr:not([style*="block"]),#toast:not([style*="flex"]),#warn:not([style*="block"]){opacity:0;translate:0 8px;scale:.98}
   .gl input,.nl textarea{border:0;background:var(--surface);border-radius:12px}
   /* QR 창: 손잡이로 옮기고 접기 */
   #qr{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px)))}
-  @media (prefers-reduced-motion:no-preference){#qr{transition:transform .32s var(--ease)} #qr.drag{transition:none}}
   .qh{position:absolute;top:16px;right:16px;display:flex;gap:4px}
   .qh button{width:44px;min-height:44px;padding:0;border-radius:999px;background:transparent;color:var(--fg-3)}
   .qh button:hover{background:var(--surface);color:var(--fg)}
   #qgrip{cursor:grab;touch-action:none} #qgrip[data-drag]{cursor:grabbing}
   .qh svg,#toast .x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
-  #qmin svg{transition:rotate .28s var(--ease)} #qr.min #qmin svg{rotate:180deg}
+  @media (prefers-reduced-motion:no-preference){#qmin svg{transition:rotate var(--t-base) var(--ease-out)}} #qr.min #qmin svg{rotate:180deg}
   #qr.min{width:340px}
   #qr.min :is(#qrd,#qrimg,#codew,.exp){display:none!important}
   #qr.min h2{margin-bottom:0}
   /* 알림: x로 닫거나 옆으로 밀기 */
   #toast{cursor:grab;touch-action:pan-y;padding-right:6px;user-select:none}
   #toast.drag{cursor:grabbing}
-  @media (prefers-reduced-motion:no-preference){#toast:not(.drag){transition:translate .24s var(--ease),opacity .24s var(--ease)}}
   #toast .x{width:36px;min-height:36px;height:36px;padding:0;margin-left:4px;border-radius:999px;background:transparent;color:var(--fg-3);flex:none}
   #toast .x:hover{background:var(--surface);color:var(--fg)}
   #toast .x::after{content:"";position:absolute;inset:-4px}
@@ -328,7 +433,7 @@
   dialog>h2{padding:28px 32px 12px;margin:0;flex:none}
   .db{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:4px 20px 24px 32px;border-top:1px solid transparent;border-bottom:1px solid transparent}
   .db.st{border-top-color:var(--line)} .db.sb{border-bottom-color:var(--line)}
-  @media (prefers-reduced-motion:no-preference){.db{scroll-behavior:smooth;transition:border-color .2s var(--ease)}}
+  @media (prefers-reduced-motion:no-preference){.db{scroll-behavior:smooth;transition:border-color var(--t-fast) var(--ease-out)}}
   dialog>.row{flex:none;margin:0!important;padding:16px 32px 24px;background:var(--elev)}
   .nl li{border-bottom:0;position:relative}
   .nl li+li::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
@@ -346,9 +451,68 @@
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   html{-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
   button[aria-busy=true],#ai.busy{cursor:progress}
+  /* 버튼 진행 상태: 글자 사라짐 → 둥글게 줄며(clip-path) 얇은 원호 → 체크 */
+  .mph{color:transparent!important;pointer-events:none;clip-path:inset(0 calc(50% - 22px) round 999px)!important}
+  .mph::before{display:none!important}
+  .mph::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid var(--mc,var(--fg));border-right-color:transparent;border-bottom-color:transparent}
+  .primary.mph,#cf button.mph{--mc:var(--on-brand)}
+  .mok::after{width:12px;height:7px;margin:-6px 0 0 -6px;border-radius:0;border:0 solid var(--mc,var(--fg));border-left-width:2px;border-bottom-width:2px;rotate:-45deg}
+  @media (prefers-reduced-motion:no-preference){
+    :is(#ai,#aim,#cf button){transition:transform var(--t-base) var(--spring),clip-path var(--t-base) var(--ease-in-out),color var(--t-fast) var(--ease-out),background-color var(--t-fast) var(--ease-out)}
+    .mph:not(.mok)::after{animation:spin 800ms linear infinite}
+    .mok::after{animation:enter var(--t-base) var(--spring)}
+  }
+  :is(#ai,#aim,#cf button){position:relative;clip-path:inset(-4px round 999px)}
+  /* 6칸 코드: 숫자가 아래에서 튀어 올라 안착, 지우면 짧게 빠짐 */
+  .otp span{position:relative}
+  .otp span.del::before{content:attr(data-o);position:absolute;inset:0;display:grid;place-items:center;opacity:0}
+  @media (prefers-reduced-motion:no-preference){
+    .otp span.pop{animation:leap var(--t-base) var(--spring) both}
+    .otp span.del::before{animation:unleap var(--t-fast) var(--ease-out)}
+    @keyframes leap{from{transform:translateY(6px) scale(.9);opacity:0}}
+    @keyframes unleap{from{opacity:1}to{opacity:0;transform:translateY(4px) scale(.9)}}
+  }
+  /* 웹 슬라이드 한 줄: 기본은 한 줄, 모자랄 때만 src= 앞에서 한 번 끊김. 누르면 전체 선택. 복사는 오른쪽 가운데 아이콘 버튼 */
+  #embw{container:emb/inline-size;position:relative;display:block;margin:8px 0 0}
+  #embc{display:block;width:100%;white-space:normal;overflow:visible;user-select:all;-webkit-user-select:all;font:13px/1.6 var(--mono);padding:12px 124px 12px 14px;border-radius:12px;background:var(--surface)}
+  #embc .nw{white-space:nowrap}
+  #embcp{position:absolute;top:50%;right:6px;translate:0 -50%;min-height:40px;height:40px;min-width:40px;padding:0 12px 0 36px;font-size:12px;font-weight:600;background:transparent;border-radius:999px;color:var(--fg-2)}
+  #embcp:hover{background:var(--raise);color:var(--fg)}
+  #embcp::before,#embcp::after{content:"";position:absolute;width:10px;height:12px;border:1.5px solid currentColor;border-radius:3px}
+  #embcp::before{left:12px;top:11px;opacity:.55}
+  #embcp::after{left:16px;top:15px;background:var(--surface)}
+  #embcp:hover::after{background:var(--raise)}
+  #embcp.done{color:var(--ok)}
+  #embcp.done::before{opacity:0}
+  #embcp.done::after{left:14px;top:14px;width:12px;height:7px;border-width:0 0 2px 2px;border-radius:0;background:none;rotate:-45deg}
+  @container emb (max-width:420px){
+    #embc{padding-right:52px}
+    #embc .nw{white-space:normal;overflow-wrap:anywhere}
+    #embcp{font-size:0;padding:0;width:40px}
+  }
+  /* 입력창 포커스: 바깥 outline 대신 안쪽 2px라 어디서도 안 잘림 */
+  #wu:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
+  /* 화면 사이 흐름 */
+  #home.leaving{display:flex!important;pointer-events:none;z-index:0}
+  @media (max-width:1099px){#home.leaving{display:block!important}}
+  #cg{pointer-events:none;opacity:0}
+  body:not(.has-pdf) #cg,body.web #cg{display:none}
+  #qr.flying{display:block!important;transition:none!important}
+  #bar.peek{opacity:1!important;translate:0 0!important}
+  #peer .dot{transition:background-color var(--t-slow) var(--ease-out)}
+  @media (prefers-reduced-motion:no-preference){
+    #black{transition:opacity var(--t-base) var(--ease-out),display var(--t-base) allow-discrete}
+    @starting-style{#black[style*="block"]{opacity:0}}
+    canvas#c,#deckf{transition:scale var(--t-slow) var(--ease-out),opacity var(--t-slow) var(--ease-out)}
+  }
+  #black:not([style*="block"]){opacity:0}
+  body:has(#sd[open]) :is(canvas#c,#deckf,#cg){scale:.98;opacity:.5}
+  /* 첫 화면을 내리면 위 로고는 비켜 줌(글과 겹치지 않게) */
+  body.scrolled:not(.has-pdf) #bar{opacity:0;pointer-events:none}
+  @media (prefers-reduced-motion:no-preference){body:not(.has-pdf) #bar{transition:opacity var(--t-base) var(--ease-out)}}
 </style>
 <div id="bar">
-  <button type="button" id="grip" class="brand"><img src="assets/logo.svg" alt="" width="24" height="24">Cue</button>
+  <button type="button" id="grip" class="brand" aria-expanded="true"><img src="assets/logo.svg" alt="" width="24" height="24">Cue<span class="lb"></span></button>
   <span id="pgw"><svg id="ring" aria-hidden="true" viewBox="0 0 32 32"><circle class="tr" cx="16" cy="16" r="14"/><circle class="pr" cx="16" cy="16" r="14"/></svg><span id="info" aria-live="polite"></span></span>
   <hr aria-hidden="true">
   <label><input type="checkbox" id="npm" class="sr"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="lb" data-i18n="npm">노트 페이지 모드</span></label>
@@ -359,33 +523,45 @@
   <button id="rb" class="pv"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 3h5"/></svg><span class="lb" data-i18n="rb">리허설</span></button>
   <button id="eb" class="pv"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/></svg><span class="lb" data-i18n="eb">발표 끝내기</span></button>
   <button id="full" aria-label="전체화면" data-i18n-aria="full"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="lb" data-i18n="full">전체화면</span></button>
-  <button type="button" id="fold"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span class="lb">H</span></button>
 </div>
-<main id="home"><div>
+<main id="home"><div class="hw"><div class="hl">
   <span class="step">01</span>
   <h1 data-i18n="pick">PDF 고르기</h1>
   <p class="lede" data-i18n="lede">발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨입니다.</p>
   <p class="steps" data-i18n="steps">PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음</p>
+  <div class="card">
   <input type="file" id="file" class="sr" accept="application/pdf,.pdf,.pptx,.png,.jpg,.jpeg,.webp,.txt,.md,.docx" multiple>
   <label class="drop" id="drop" for="file">
     <b data-i18n="drop">PDF를 끌어다 놓거나 선택</b>
     <span data-i18n="dropSub">PPTX나 이미지(PNG·JPG·WebP) 여러 장만 올려도 돼요. 대본 파일(TXT·MD·DOCX)을 함께 고르면 노트로 써요.</span>
     <span class="btn" data-i18n="dropBtn">파일 고르기</span>
   </label>
+  <p class="tips"><span><span data-v2="tipPpt">PPT는 PDF로 내보내면 돼요</span> · <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-v2="how" data-i18n-href="guideHow">방법</a></span><span><span data-v2="tipLocal">파일은 이 PC 밖으로 안 나가요</span> · <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener" data-v2="more">자세히</a></span></p>
+  </div>
   <p id="msg" role="alert"></p>
+  <div class="acts"><a href="?demo=1" id="demo" data-i18n="demo">샘플로 해 보기</a><a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="quick" data-i18n-href="guideHow">1분 사용법</a></div>
   <form id="wf"><label for="wu" data-i18n="webT">웹 슬라이드 주소로 열기</label>
-    <div class="in"><input id="wu" type="url" inputmode="url" autocomplete="url" placeholder="https://" spellcheck="false" required><button class="primary" data-i18n="webGo">열기</button></div>
-    <p class="priv" data-i18n="webSub">reveal.js·Marp·Slidev로 만든 슬라이드는 알아서 알아봐요. 주소와 페이지는 이 브라우저가 직접 불러오고 Cue 서버는 거치지 않아요.</p>
-    <p class="priv" data-i18n="embT">그 밖의 슬라이드는 HTML에 이 한 줄을 넣어 주세요</p>
-    <div id="embw"><code id="embc"></code><button type="button" id="embcp" data-i18n="embCopy">스크립트 복사</button></div>
+    <div class="in"><input id="wu" type="url" inputmode="url" autocomplete="url" placeholder="https://" spellcheck="false" required aria-describedby="wuh"><button class="primary" data-i18n="webGo">열기</button></div>
+    <p class="help" id="wuh" data-v2="webHelp">주소와 페이지는 이 브라우저가 직접 불러와요. Cue 서버는 거치지 않아요.</p>
+    <details><summary data-v2="webMore">다른 도구로 만든 슬라이드라면</summary>
+      <p class="priv" data-i18n="webSub">reveal.js·Marp·Slidev로 만든 슬라이드는 알아서 알아봐요. 주소와 페이지는 이 브라우저가 직접 불러오고 Cue 서버는 거치지 않아요.</p>
+      <p class="priv" data-i18n="embT">그 밖의 슬라이드는 HTML에 이 한 줄을 넣어 주세요</p>
+      <div id="embw"><code id="embc"></code><button type="button" id="embcp" data-i18n="embCopy">스크립트 복사</button></div>
+    </details>
   </form>
-  <p class="priv"><span data-i18n="noPdfQ">PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기.</span> <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="how" data-i18n-href="guideHow">프로그램별 방법</a></p>
-  <p class="priv"><a href="?demo=1" id="demo" data-i18n="demo">샘플로 해 보기</a> <span data-i18n="demoNote">(PDF 없이 흐름만 체험) · 처음이세요?</span> <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="quick" data-i18n-href="guideHow">1분 사용법</a></p>
-  <p class="priv"><span data-i18n="local">파일은 이 PC 밖으로 나가지 않습니다.</span> <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="howLocal">어떻게?</a></p>
-  <p class="priv"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener" data-i18n="privacy">개인정보처리방침</a><span data-i18n="kr"></span> · <a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener" data-i18n="terms">이용약관</a><span data-i18n="kr"></span></p>
-  <p class="priv"><button class="link" id="lang" data-i18n="otherLang">English</button></p>
+  <p class="foot"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener" data-i18n="privacy">개인정보처리방침</a><span data-i18n="kr"></span><span class="sep" aria-hidden="true">·</span><a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener" data-i18n="terms">이용약관</a><span data-i18n="kr"></span><span class="sep" aria-hidden="true">·</span><button class="link" id="lang" data-i18n="otherLang">English</button></p>
+</div>
+<div class="demo" aria-hidden="true"><div class="stage">
+  <div class="scr"><div class="vp"><div class="sl">
+    <div class="s s1"><em data-v2="d1a">주민 발표회</em><strong data-v2="d1b">우리 동네 분리수거 개선안</strong><span data-v2="d1c">2026 · 3팀</span><span class="pgn">1</span></div>
+    <div class="s s2"><em data-v2="d2a">현재 재활용률</em><span class="big">32%</span><span data-v2="d2b">전국 평균보다 9%p 낮아요</span><span class="pgn">2</span></div>
+    <div class="s s3"><strong data-v2="d3a">배출 시간대별 혼입률</strong><span class="bars"><b style="--h:38%"><i>18%</i><span data-v2="d3b">아침</span></b><b style="--h:55%"><i>26%</i><span data-v2="d3c">낮</span></b><b class="hi" style="--h:88%"><i>41%</i><span data-v2="d3d">밤</span></b></span><span class="pgn">3</span></div>
+    <div class="s s4"><em data-v2="d4a">제안</em><strong data-v2="d4b">밤 수거함 1곳 추가</strong><span data-v2="d4c">질문 받겠습니다</span><span class="pgn">4</span></div>
+  </div><span class="lz"></span><span class="lzm"></span></div></div>
+  <div class="ph"><div class="phs"><div class="pn"><span class="d"><i><b>1</b><b>2</b><b>3</b><b>4</b></i></span><small>/ 4</small></div><div class="pg2"><i></i></div><div class="ptm">04:12<small data-v2="dlive">연결됨</small></div><div class="pt"><p data-v2="dn1">인사하고 오늘 주제를 한 문장으로</p><p data-v2="dn2">32%를 먼저 말하고 잠깐 멈추기</p><p data-v2="dn3">밤 막대를 레이저로 짚으며 설명</p><p data-v2="dn4">제안 한 줄 읽고 질문 받기</p></div><div class="pb"><span data-i18n="prev">이전</span><span class="nx" data-i18n="next">다음</span></div></div></div>
+</div></div>
 </div></main>
-<canvas id="c"></canvas><iframe id="deckf" title="웹 슬라이드" tabindex="-1" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe><div id="black"></div>
+<canvas id="c"></canvas><canvas id="cg" aria-hidden="true"></canvas><iframe id="deckf" title="웹 슬라이드" tabindex="-1" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe><div id="black"></div>
 <div id="qr">
   <div class="qh"><button type="button" id="qgrip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/></svg></button><button type="button" id="qmin" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
   <span class="step">02</span>
