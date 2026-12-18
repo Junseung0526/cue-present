@@ -4,7 +4,7 @@
     ko: {
       title: "Cue — 발표", rtitle: "Cue 리모컨", kr: "", guideHow: "https://guide.cue-present.workers.dev/#how", otherLang: "English", langRow: "언어 / Language",
       npm: "노트 페이지 모드", peerOff: "폰 연결 안 됨", peerOn: "폰 연결됨",
-      qrAgain: "QR 다시 보기", qrAgainTip: "새 폰이 찍으면 지금 폰은 풀려요", mine: "내 PDF로 하기", nc: "노트 확인", rb: "리허설", eb: "발표 끝내기", full: "전체화면",
+      qrAgain: "QR 다시 보기", qrAgainTip: "새 폰이 찍으면 지금 폰은 풀려요", mine: "내 PDF로 하기", nc: "노트 확인", rb: "리허설", eb: "발표 끝내기", full: "전체화면", fullExit: "전체화면 끝내기",
       pick: "PDF 고르기", lede: "발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨이에요.", steps: "PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음",
       drop: "PDF를 끌어다 놓거나 선택", dropSub: "PPTX나 이미지(PNG·JPG·WebP) 여러 장만 올려도 돼요. 대본 파일(TXT·MD·DOCX)을 함께 고르면 노트로 써요.", dropBtn: "파일 고르기",
       noPdfQ: "PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기.", how: "프로그램별 방법",
@@ -62,7 +62,7 @@
     en: {
       title: "Cue — Present", rtitle: "Cue Remote", kr: " (Korean)", guideHow: "https://guide.cue-present.workers.dev/en/#how", otherLang: "한국어", langRow: "언어 / Language",
       npm: "Notes page mode", peerOff: "Phone not connected", peerOn: "Phone connected",
-      qrAgain: "Show QR again", qrAgainTip: "Scanning with a new phone disconnects the current one", mine: "Use my PDF", nc: "Check notes", rb: "Rehearse", eb: "End talk", full: "Full screen",
+      qrAgain: "Show QR again", qrAgainTip: "Scanning with a new phone disconnects the current one", mine: "Use my PDF", nc: "Check notes", rb: "Rehearse", eb: "End talk", full: "Full screen", fullExit: "Exit full screen",
       pick: "Choose a PDF", lede: "A remote for your slides: flip them from your phone and read notes and the next slide there.", steps: "Open a PDF → scan the QR with your phone → flip from your phone. No sign-up, no install",
       drop: "Drop a PDF here or choose one", dropSub: "A .pptx or several images (PNG, JPG, WebP) work on their own. Pick a script file (TXT, MD, DOCX) along with them to use it as notes.", dropBtn: "Choose file",
       noPdfQ: "No PDF yet? In PowerPoint: File → Export → Create PDF/XPS Document.", how: "How in each app",

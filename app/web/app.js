@@ -161,10 +161,19 @@ const setBlack = (/** @type {boolean} */ on) => { doc.black = on; $("black").sty
 Object.assign(hooks, { show, setBlack, sendThumbs, onPtr, startRec, finish, aiReq, matchAsk });
 
 $("npm").onchange = () => { doc.notePdf = $("npm").checked; doc.grp = null; show(doc.target); calcGroups(); };
+// 전체화면 버튼은 들어간 뒤엔 '전체화면 끝내기'로 바뀜(Esc·브라우저 메뉴로 나와도 fullscreenchange로 맞춤)
+const fsEl = () => document.fullscreenElement || /** @type {any} */ (document).webkitFullscreenElement;
 $("full").onclick = async () => {
-  const el = document.documentElement;
-  try { await (el.requestFullscreen ? el.requestFullscreen() : /** @type {any} */ (el).webkitRequestFullscreen?.()); } catch {}
+  const el = document.documentElement, d = /** @type {any} */ (document);
+  try { await (fsEl() ? (document.exitFullscreen ? document.exitFullscreen() : d.webkitExitFullscreen?.()) : (el.requestFullscreen ? el.requestFullscreen() : /** @type {any} */ (el).webkitRequestFullscreen?.())); } catch {}
 };
+const fsSync = () => {
+  const on = !!fsEl(), b = $("full"), k = on ? "fullExit" : "full";
+  b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", tr(k));
+  const lb = b.querySelector("span"); if (lb) lb.textContent = tr(k);
+  b.querySelector("path")?.setAttribute("d", on ? "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" : "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
+};
+document.addEventListener("fullscreenchange", fsSync); document.addEventListener("webkitfullscreenchange", fsSync);
 $("file").onchange = async (/** @type {Event} */ e) => {
   const fs = [.../** @type {FileList} */ (/** @type {HTMLInputElement} */ (e.target).files)], by = (/** @type {RegExp} */ re) => fs.find((f) => re.test(f.name)), f = by(/\.pdf$/i), x = by(/\.pptx$/i), s = by(/\.(txt|md|docx)$/i);
   const imgs = fs.filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name));
