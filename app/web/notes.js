@@ -91,18 +91,20 @@ export async function pptxNotes(buf, JSZip = globalThis.JSZip) {
 // n장을 가로 w(기본 320)px JPEG dataURL로. 노트 페이지면 위 절반만. 너무 크면 undefined
 export async function thumb(pdf, n, note, w = 320) {
   if (n < 1 || n > pdf.numPages) return;
-  const d = (await render(pdf, n, note, w)).toDataURL("image/jpeg", 0.6);
+  const d = (await render(pdf, n, note, w, 10000)).toDataURL("image/jpeg", 0.6); // 한 장이 끝나지 않아도 뒤 썸네일 줄이 막히지 않게 10초 제한
   return d.length <= 60000 ? d : undefined;
 }
 
-// n장을 가로 w px 캔버스로. 노트 페이지면 위 절반만 (썸네일·OCR 공용)
-export async function render(pdf, n, note, w) {
+// n장을 가로 w px 캔버스로. 노트 페이지면 위 절반만 (썸네일·OCR 공용). ms를 주면 그 안에 못 그리면 취소(거부)
+export async function render(pdf, n, note, w, ms = 0) {
   const p = await pdf.getPage(n);
   const base = p.getViewport({ scale: 1 });
   const vp = p.getViewport({ scale: w / base.width });
   const c = document.createElement("canvas");
   c.width = vp.width; c.height = note ? vp.height / 2 : vp.height;
-  await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+  const task = p.render({ canvasContext: c.getContext("2d"), viewport: vp });
+  const t = ms ? setTimeout(() => task.cancel(), ms) : 0;
+  try { await task.promise; } finally { clearTimeout(t); }
   return c;
 }
 
