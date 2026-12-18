@@ -3,7 +3,7 @@
 /** @import { AiStatus } from "../types/msg.js" */
 import { $, doc, download, hooks } from "./state.js";
 import { net, send, sendState } from "./room.js";
-import { ocrClean, pdfNotes, render } from "./notes.js";
+import { joinParas, ocrClean, pdfNotes, render, scriptParas } from "./notes.js";
 
 // 원래 노트가 없으면 AI 대본을 표시를 붙여 씀
 export const mix = (/** @type {string | undefined} */ nt, /** @type {number} */ i) => (nt || (doc.aiNotes?.[i] ? tr("aiMark") + doc.aiNotes[i] : nt))?.slice(0, 8000);
@@ -22,6 +22,13 @@ $("nc").onclick = async () => {
   if (notePdf && !pptx && notes) for (let i = 1; i <= n; i++) notes.push(await pdfNotes(await pdf.getPage(i)));
   ndOrig = notes; aiNotes = doc.aiNotes;
   if (pptx && pptx.length !== n) { w.textContent = tr("mismatchLong", { a: pptx.length, b: n }); w.hidden = false; }
+  // 대본 파일(#110): 문단·장 경계를 한 번 셈. 장 수가 안 맞으면 경고 자리에서 AI 매칭을 제안, 맞으면 장마다 경계 옮기기 버튼
+  if (pptx?.script && !pptx.paras) Object.assign(pptx, scriptParas(pptx, n));
+  const ask = !!pptx?.script && pptx.length !== n && !$("ai").hidden;
+  if (!was) { $("mwo").hidden = true; $("mws").textContent = ""; $("aim").textContent = tr("matchBtn"); $("aim").classList.remove("primary"); }
+  if (ask) w.textContent += " " + tr("matchAsk");
+  $("aim").hidden = !ask; $("mw").hidden = !ask && !$("mws").textContent;
+  const st = pptx?.script && pptx.length === n ? pptx.starts : undefined;
   if (aiNotes) notes = Array.from({ length: n }, (_, i) => notes?.[i] || (aiNotes?.[i] ? tr("aiMark") + aiNotes[i] : ""));
   if (!notes) return ($("nds").textContent = tr("noNotesAll"));
   $("nds").textContent = tr("notesCount", { a: notes.slice(0, n).filter(Boolean).length, b: n });
@@ -40,10 +47,68 @@ $("nc").onclick = async () => {
       }
       li.append(ta);
     } else { li.className = notes[i] ? "" : "none"; li.textContent = tr("noteLine", { n: i + 1, x: notes[i] || tr("noNote") }); }
+    if (st && i) li.append(mvRow(st, i, pptx?.paras?.length ?? 0));
     if (i + 1 === doc.page) li.setAttribute("aria-current", "true");
     l.append(li);
   }
   if (!was) l.children[doc.page - 1]?.scrollIntoView({ block: "nearest" }); // 처음 열 땐 지금 장이 보이게
+};
+// 장 경계 옮기기(#110): i+1장 첫 문단을 앞 장으로 보내기(경계 +1) / 앞 장 끝 문단 가져오기(경계 -1). 글자는 그대로, 폰엔 바로 반영
+function mvRow(/** @type {number[]} */ st, /** @type {number} */ i, /** @type {number} */ p) {
+  const d = document.createElement("div"), ids = ["mvs" + (i + 1), "mvt" + (i + 1)];
+  d.className = "mv";
+  for (const [k, dir, off] of /** @type {[string, number, boolean][]} */ ([["paraSend", 1, st[i] >= (st[i + 1] ?? p + 1)], ["paraTake", -1, st[i] <= st[i - 1]]])) {
+    const b = document.createElement("button");
+    b.className = "link"; b.id = ids[dir > 0 ? 0 : 1]; b.textContent = tr(k); b.setAttribute("aria-label", tr(k + "L", { n: i + 1, m: i })); b.disabled = off;
+    b.onclick = async () => { const s = [...st]; s[i] += dir; setStarts(s); await $("nc").onclick(); const f = $(b.id); (f && !f.disabled ? f : $(ids.find((x) => x !== b.id) || ""))?.focus(); };
+    d.append(b);
+  }
+  return d;
+}
+const setStarts = (/** @type {number[]} */ s) => {
+  const pp = doc.pptx; if (!pp?.paras) return;
+  pp.splice(0, pp.length, ...joinParas(pp.paras, s)); pp.starts = s;
+  doc.curNt = pp[doc.page - 1] || ""; aiRefresh();
+};
+// AI 장 매칭(#110): 대본 문단과 장별 슬라이드 글자를 보내 장마다 시작 문단 번호만 받음. 동의는 AI 대본처럼 두 번 눌러서
+/** @returns {Promise<keyof typeof M_MSG>} */
+async function runMatch() {
+  const d = doc.pdf, pp = doc.pptx;
+  if (!d || !pp?.paras || !net.room) return "fail";
+  const n = d.numPages, paras = pp.paras;
+  if (n > 120) return "many";
+  if (paras.length > 400 || paras.some((x) => x.length > 2000) || paras.join("").length > 20000) return "long";
+  const per = Math.min(200, Math.floor(10000 / n)), slides = [];
+  for (let i = 1; i <= n; i++) slides.push((await pageText(await d.getPage(i))).slice(0, per));
+  const r = await fetch("/script", { method: "POST", body: JSON.stringify({ mode: "match", room: net.room, exp: net.exp, token: net.screen, lang: lang(), paras, slides }) });
+  if (d !== doc.pdf || pp !== doc.pptx) return "fail"; // 그새 다른 문서를 열었으면 버림
+  if (!r.ok) return r.status === 429 ? "busy" : r.status === 409 ? "nophone" : "fail";
+  const { starts, fallback } = await r.json();
+  // 서버가 검증하지만 옛 서버·깨진 답에 대비해 한 번 더: 길이=장 수, 1부터, 줄지 않음, 범위 안
+  if (!Array.isArray(starts) || starts.length !== n || starts[0] !== 1 || !starts.every((x, i) => Number.isInteger(x) && x <= paras.length && (!i || x >= starts[i - 1]))) return "fail";
+  setStarts(starts);
+  return fallback ? "even" : "matched";
+}
+const M_MSG = { matched: "matchDone", even: "matchEven", long: "matchLong", many: "aiMany", busy: "aiBusy", nophone: "aiNoPhone", fail: "aiFail" };
+let mRunning = false;
+$("aim").onclick = async () => {
+  const b = $("aim");
+  if ($("mwo").hidden) { $("mwo").hidden = false; b.textContent = tr("matchGo"); b.classList.add("primary"); return; }
+  if (mRunning) return;
+  mRunning = true; b.disabled = true; b.setAttribute("aria-busy", "true"); $("mws").textContent = tr("matchRun");
+  /** @type {keyof typeof M_MSG} */ let s = "fail";
+  try { s = await runMatch(); } catch {}
+  mRunning = false; b.disabled = false; b.removeAttribute("aria-busy");
+  $("mws").textContent = tr(M_MSG[s], { b: doc.pdf?.numPages });
+  if ($("nd").open) await $("nc").onclick();
+};
+// 여는 순간 장 수가 안 맞는 대본 파일이면 경고 알림에 매칭 제안 버튼을 붙임(누르면 노트 확인 창)
+export const matchAsk = () => {
+  if (!doc.pptx?.script || $("ai").hidden) return;
+  const b = document.createElement("button");
+  b.className = "link"; b.textContent = tr("matchTo");
+  b.onclick = () => { $("toast").style.display = "none"; $("nc").click(); $("aim").focus(); };
+  $("toast").append(" " + tr("matchAsk"), b);
 };
 // AI 발표 대본: 서버에 설정이 있을 때만 버튼을 보임. PC는 처음 누르면 전송 안내를 보이고, 다시 누르면(동의) 보냄.
 // 폰에서 {t:"ai"}가 오면(동의는 폰에서 받음) 바로 만들고, 진행 상태를 {t:"ais"}로 폰에 알림(#73)
