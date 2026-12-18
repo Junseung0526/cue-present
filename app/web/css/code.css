@@ -1,0 +1,11 @@
+/* 연결 코드 6칸(PC QR 창·폰 코드 입력 공용): 칸 배치와 숫자가 튀어 올라 안착하는 움직임. 칸 크기는 각 화면 파일 */
+.otp{display:grid;gap:6px}
+.otp span{position:relative;display:grid;place-items:center;background:var(--surface);color:var(--fg)}
+.otp span:nth-child(4){grid-column:5}
+.otp span.del::before{content:attr(data-o);position:absolute;inset:0;display:grid;place-items:center;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .otp span.pop{animation:leap var(--t-base) var(--spring) both}
+  .otp span.del::before{animation:unleap var(--t-fast) var(--ease-out)}
+  @keyframes leap{from{transform:translateY(6px) scale(.9);opacity:0}}
+  @keyframes unleap{from{opacity:1}to{opacity:0;transform:translateY(4px) scale(.9)}}
+}
