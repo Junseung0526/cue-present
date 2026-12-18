@@ -197,7 +197,7 @@ const toggle = (/** @type {HTMLElement} */ b, /** @type {boolean} */ on) => { b.
 const flip = (/** @type {HTMLElement} */ b) => toggle(b, b.getAttribute("aria-pressed") !== "true");
 $("more").onclick = () => $("md").showModal();
 $("mdx").onclick = () => $("md").close();
-const light = (/** @type {boolean} */ on) => { document.documentElement.classList.toggle("light", on); toggle($("lt"), on); /** @type {HTMLMetaElement} */ (document.querySelector("meta[name=theme-color]")).content = on ? "#ffffff" : "#111111"; };
+const light = (/** @type {boolean} */ on) => { document.documentElement.classList.toggle("light", on); toggle($("lt"), on); /** @type {HTMLMetaElement} */ (document.querySelector("meta[name=theme-color]")).content = on ? "#F2F1EE" : "#0D0D0E"; };
 light(!!localStorage.light);
 $("lt").onclick = () => { localStorage.light = localStorage.light ? "" : "1"; light(!!localStorage.light); };
 toggle($("vo"), !!localStorage.vo);
@@ -374,7 +374,7 @@ $("pd").addEventListener("close", () => { airEnd(); delete $("pw").dataset.on; c
 let hOn = false;
 function showHandoff(/** @type {{ h: string, until: number }} */ m) {
   if (!$("hd").open) return;
-  const qr = qrcode(0, "M"); qr.addData(`${location.origin}/remote${/-v2/.test(location.pathname) ? "-v2" : ""}.html#room=${room}&t=${t}&exp=${exp}&lang=${lang()}&h=${m.h}`); qr.make();
+  const qr = qrcode(0, "M"); qr.addData(`${location.origin}/remote.html#room=${room}&t=${t}&exp=${exp}&lang=${lang()}&h=${m.h}`); qr.make();
   $("hi").src = qr.createDataURL(6); $("hi").hidden = false; $("hn").hidden = true; $("ht").textContent = tr("hText");
   clearTimeout(hot); hot = setTimeout(() => { $("hi").hidden = true; $("hn").hidden = false; $("ht").textContent = tr("hExp"); }, Math.max(0, m.until - Date.now()));
 }
