@@ -10,7 +10,7 @@ import { aiReq, aiReset, matchAsk, mix } from "./ai.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 // 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
 const report = (/** @type {any} */ x) => { const n = typeof x?.name === "string" ? x.name : "other"; if (sessionStorage["err_" + n]) return; sessionStorage["err_" + n] = 1; fetch("/err", { method: "POST", body: JSON.stringify({ n, at: "pc" }), keepalive: true }).catch(() => {}); };
-addEventListener("error", (e) => report(e.error)); addEventListener("unhandledrejection", (e) => report(e.reason));
+addEventListener("error", (e) => report(e.error)); addEventListener("unhandledrejection", (e) => { if (e.reason?.name === "AbortError") return e.preventDefault(); report(e.reason); }); // AbortError: 이전 문서를 닫을 때(pdf.js destroy) 진행 중이던 내부 요청이 끊긴 것. 사용자 영향 없음
 
 /** @param {{ doc?: import("./state.js").Doc, data?: ArrayBuffer, url?: string }} src @param {import("./state.js").Notes | null} [notes] */
 async function open(src, notes) {
