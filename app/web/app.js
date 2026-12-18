@@ -158,7 +158,7 @@ function onPtr(/** @type {Parameters<typeof hooks.onPtr>[0]} */ m) {
   ptrT = setTimeout(() => { d.style.display = sp.style.display = "none"; lift = true; }, 2000);
 }
 const setBlack = (/** @type {boolean} */ on) => { doc.black = on; $("black").style.display = on ? "block" : "none"; sendState(); };
-Object.assign(hooks, { show, setBlack, sendThumbs, onPtr, startRec, finish, aiReq });
+Object.assign(hooks, { show, setBlack, sendThumbs, onPtr, startRec, finish, aiReq, matchAsk });
 
 $("npm").onchange = () => { doc.notePdf = $("npm").checked; doc.grp = null; show(doc.target); calcGroups(); };
 $("full").onclick = async () => {

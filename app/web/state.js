@@ -34,6 +34,7 @@ export const hooks = {
   /** @type {() => void} */ startRec: () => {},
   /** @type {(fromPhone?: boolean) => void} */ finish: () => {},
   /** @type {() => void} */ aiReq: () => {},
+  /** @type {() => boolean} */ matchAsk: () => false,
 };
 
 export const demo = new URLSearchParams(location.search).get("demo") === "1";

@@ -103,12 +103,14 @@ $("aim").onclick = async () => {
   if ($("nd").open) await $("nc").onclick();
 };
 // 여는 순간 장 수가 안 맞는 대본 파일이면 경고 알림에 매칭 제안 버튼을 붙임(누르면 노트 확인 창)
+// 폰이 처음 붙을 때 '폰 연결됨' 알림이 이 제안을 덮으므로 room.js가 그때 다시 붙임(매칭은 폰 연결이 필요). 붙였으면 true
 export const matchAsk = () => {
-  if (!doc.pptx?.script || $("ai").hidden) return;
+  if (!doc.pptx?.script || $("ai").hidden || doc.pptx.length === doc.pdf?.numPages) return false;
   const b = document.createElement("button");
   b.className = "link"; b.textContent = tr("matchTo");
   b.onclick = () => { $("toast").style.display = "none"; $("nc").click(); $("aim").focus(); };
   $("toast").append(" " + tr("matchAsk"), b);
+  return true;
 };
 // AI 발표 대본: 서버에 설정이 있을 때만 버튼을 보임. PC는 처음 누르면 전송 안내를 보이고, 다시 누르면(동의) 보냄.
 // 폰에서 {t:"ai"}가 오면(동의는 폰에서 받음) 바로 만들고, 진행 상태를 {t:"ais"}로 폰에 알림(#73)

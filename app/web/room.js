@@ -112,7 +112,8 @@ function onPeer(/** @type {boolean} */ on) {
     const first = !everPaired; swap = everPaired; peerOn = everPaired = true; if (!repairing) $("qr").style.display = "none"; document.body.classList.add("started"); hooks.startRec();
     $("peer").className = "on"; $("peers").textContent = tr("peerOn"); sendState();
     // 안내는 첫 연결에만(청중 화면에 재연결마다 뜨지 않게, #90). 다시 붙으면 끊김 알림만 치움
-    if (first) toast(tr("toastOn", { k: /Mac/.test(navigator.platform) ? "⌃⌘F" : "F11" })); else if ($("toast").className === "off") $("toast").style.display = "none";
+    // 장 수 안 맞는 대본이면 AI 나누기 제안을 붙이고 오래 보임(여는 순간 뜬 제안은 이 알림이 덮음)
+    if (first) { const t = tr("toastOn", { k: /Mac/.test(navigator.platform) ? "⌃⌘F" : "F11" }); toast(t, false, 20000); if (!hooks.matchAsk()) toast(t); } else if ($("toast").className === "off") $("toast").style.display = "none";
   } else if (peerOn) offT = setTimeout(() => {
     peerOn = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
     if ($("qr").style.display !== "block") toast(tr("toastOff"), true);
