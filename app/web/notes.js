@@ -95,19 +95,25 @@ export async function thumb(pdf, n, note, w = 320) {
   return d.length <= 60000 ? d : undefined;
 }
 
-// n장을 가로 w px 캔버스로. 노트 페이지면 위 절반만 (썸네일·OCR 공용). ms를 주면 그 안에 못 그리면 취소(거부)
+// n장을 가로 w px 캔버스로. 노트 페이지면 위 절반만 (썸네일·OCR 공용). ms를 주면 그 안에 못 그리면 거부
+// (CI에서 getPage·render가 드물게 끝나지 않아 썸네일 줄 전체가 멈춘 적이 있어 페이지 읽기부터 통째로 제한)
 export async function render(pdf, n, note, w, ms = 0) {
-  const p = await pdf.getPage(n);
-  const base = p.getViewport({ scale: 1 });
-  const vp = p.getViewport({ scale: w / base.width });
-  const c = document.createElement("canvas");
-  c.width = vp.width; c.height = note ? vp.height / 2 : vp.height;
-  const task = p.render({ canvasContext: c.getContext("2d"), viewport: vp });
+  /** @type {any} */ let task;
+  const go = (async () => {
+    const p = await pdf.getPage(n);
+    const base = p.getViewport({ scale: 1 });
+    const vp = p.getViewport({ scale: w / base.width });
+    const c = document.createElement("canvas");
+    c.width = vp.width; c.height = note ? vp.height / 2 : vp.height;
+    task = p.render({ canvasContext: c.getContext("2d"), viewport: vp });
+    await task.promise;
+    return c;
+  })();
+  if (!ms) return go;
+  go.catch(() => {}); // 시간 초과 뒤 늦게 실패해도 처리 안 된 거부로 남지 않게
   /** @type {ReturnType<typeof setTimeout> | undefined} */ let t;
-  // cancel()만으로는 워커 응답을 기다리며 안 끝날 때가 있어(CI에서 확인) 시간 초과로 직접 거부
-  const late = ms ? new Promise((_, no) => (t = setTimeout(() => { task.cancel(); no(new Error("render timeout")); }, ms))) : null;
-  try { await (late ? Promise.race([task.promise, late]) : task.promise); } finally { clearTimeout(t); }
-  return c;
+  const late = new Promise((_, no) => (t = setTimeout(() => { task?.cancel(); no(new Error("render timeout")); }, ms)));
+  try { return await Promise.race([go, late]); } finally { clearTimeout(t); }
 }
 
 // OCR 결과 정리(#95): 그림·선·도형 가장자리를 글자로 잘못 읽은 조각을 버림.
