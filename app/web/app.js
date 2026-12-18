@@ -6,7 +6,7 @@ import { deckUrl, webDeck } from "./web-deck.js";
 import { $, demo, doc, err, hooks, nextStart, toast } from "./state.js";
 import { makeRoom, net, send, sendState } from "./room.js";
 import { finish, resetRec, startRec, turn } from "./rehearsal.js";
-import { aiReq, aiReset, mix } from "./ai.js";
+import { aiReq, aiReset, matchAsk, mix } from "./ai.js";
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 // 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
 const report = (/** @type {any} */ x) => { const n = typeof x?.name === "string" ? x.name : "other"; if (sessionStorage["err_" + n]) return; sessionStorage["err_" + n] = 1; fetch("/err", { method: "POST", body: JSON.stringify({ n, at: "pc" }), keepalive: true }).catch(() => {}); };
@@ -22,7 +22,7 @@ async function open(src, notes) {
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
   await show(1); calcGroups();
-  if (doc.pptx && doc.pptx.length !== pdf.numPages) { toast(tr("mismatch", { a: doc.pptx.length, b: pdf.numPages }), false, 9000); $("toast").className = "warn"; }
+  if (doc.pptx && doc.pptx.length !== pdf.numPages) { toast(tr("mismatch", { a: doc.pptx.length, b: pdf.numPages }), false, 9000); $("toast").className = "warn"; matchAsk(); }
   await makeRoom(); // PDF를 열면 방과 QR을 바로 만든다
 }
 // 단계 묶음(#37): 백그라운드로 한 번 계산. 끝나면 현재 장 다시 그려 다음 묶음 썸네일을 반영
@@ -171,7 +171,7 @@ $("file").onchange = async (/** @type {Event} */ e) => {
   if (!f && !x && !imgs.length) return err(null, tr("nopdf"));
   $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
   // 노트: PPTX가 있으면 PPTX, 없으면 대본 파일(TXT/MD/DOCX)(#96)
-  const notes = async () => x ? pptxNotes(await x.arrayBuffer()) : s ? scriptNotes(/\.docx$/i.test(s.name) ? await docxText(await s.arrayBuffer()) : await s.text()) : null;
+  const notes = async () => x ? pptxNotes(await x.arrayBuffer()) : s ? Object.assign(scriptNotes(/\.docx$/i.test(s.name) ? await docxText(await s.arrayBuffer()) : await s.text()), { script: true }) : null;
   if (!f && !x) { // 이미지 묶음(#96)
     try { await open({ doc: await (await import("./img-doc.js")).openImages(imgs) }, await notes()); } catch (e) { err(e, tr("imgFail")); }
     return;
