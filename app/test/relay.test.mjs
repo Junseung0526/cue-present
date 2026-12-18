@@ -561,6 +561,14 @@ test("ai. AI 대본: 테스트 환경은 설정이 없어 GET 404·POST 503, 토
   assert.equal(await post({ total: 0 }), 400); // #82: total·ctx 검사
   assert.equal(await post({ ctx: [{ n: 2, text: "x".repeat(301) }] }), 400);
   assert.equal(await post({ total: 3, ctx: [{ n: 2, text: "다음" }] }), 503);
+  // #110 대본 장 매칭: 같은 경로·같은 한도. 입력 검사(400), 큰 본문(413), 설정 없음(503)
+  const m = (b) => post({ mode: "match", slides: ["1장", "2장"], paras: ["첫 문단", "둘째 문단"], ...b });
+  assert.equal(await m({}), 503);
+  assert.equal(await m({ paras: [] }), 400);
+  assert.equal(await m({ paras: ["x".repeat(2001)] }), 400);
+  assert.equal(await m({ slides: Array(121).fill("") }), 400);
+  assert.equal(await m({ slides: [{ n: 1, text: "옛 모양" }] }), 400);
+  assert.equal(await m({ paras: Array(400).fill("가".repeat(2000)) }), 413);
   assert.equal(await post({}, { Origin: "https://evil.example" }), 403);
   // #106: Content-Length 없이(청크) MAX_BODY를 넘기면 읽다가 413
   // fetch는 서버가 먼저 답하고 끊으면 Node 22에서 오류를 던져, 응답만 보는 http 요청으로 확인
