@@ -1,7 +1,7 @@
 // AI 대본 모듈 단위 테스트: 업스트림은 가짜 fetch로 흉내(실제 학과 서버 주소·키는 쓰지 않음)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aiOn, apiBase, checkOpts, checkSlides, parseScripts, writeScripts } from "../worker/src/script.js";
+import { aiOn, apiBase, checkMatch, checkOpts, checkSlides, evenStarts, matchParas, okStarts, parseScripts, writeScripts } from "../worker/src/script.js";
 
 const FAKE_URL = "https://ai.example/v1/"; // 가짜 주소(비밀값 검사가 설정값 직접 대입을 막아서 변수로 둠)
 const env = { AI_LIMIT: {}, AI_BASE_URL: FAKE_URL, AI_KEY: "k", AI_MODEL: "m" };
@@ -122,4 +122,39 @@ test("장 하나 다시 쓰기: ctx는 참고만, 대본은 요청한 장만", a
   assert.match(bodies[0], /^4\. 앞 장 내용$/m); assert.match(bodies[0], /^6\. 다음 장$/m);
   assert.match(bodies[0], /대본을 쓸 장: 5\./); assert.match(bodies[0], /앞 장 4\(참고용\): 앞 장 내용/);
   assert.match(bodies[0], /첫 장이 없으니/); assert.match(bodies[0], /마지막 장이 없으니/);
+});
+
+// #110 대본 파일 장 매칭
+test("checkMatch: 문단·장 개수와 글자 수 한도", () => {
+  assert.deepEqual(checkMatch(["a", "b"], ["s1"]), { paras: ["a", "b"], slides: ["s1"] });
+  assert.equal(checkMatch([], ["s"]), null);
+  assert.equal(checkMatch(["a"], []), null);
+  assert.equal(checkMatch(Array(401).fill("a"), ["s"]), null);
+  assert.equal(checkMatch(["a"], Array(121).fill("")), null);
+  assert.equal(checkMatch(["x".repeat(2001)], ["s"]), null);
+  assert.equal(checkMatch(Array(11).fill("x".repeat(2000)), ["s"]), null); // 합계 22000
+  assert.equal(checkMatch(["a"], ["x".repeat(201)]), null);
+  assert.equal(checkMatch([1], ["s"]), null);
+});
+
+test("okStarts·evenStarts: 길이=장 수, 1부터, 줄지 않음, 범위 안 / 비례 배분은 항상 통과", () => {
+  assert.ok(okStarts([1, 1, 3], 3, 3));
+  for (const a of [[1, 2], [2, 2, 3], [1, 3, 2], [1, 2, 4], [1, 2.5, 3], "1,2,3", [1, "2", 3]]) assert.ok(!okStarts(a, 3, 3), JSON.stringify(a));
+  assert.deepEqual(evenStarts(3, 6), [1, 3, 5]);
+  assert.deepEqual(evenStarts(4, 2), [1, 1, 2, 2]);
+  for (const [n, p] of [[1, 1], [5, 1], [7, 3], [120, 400], [3, 100]]) assert.ok(okStarts(evenStarts(n, p), n, p), `${n},${p}`);
+});
+
+test("matchParas: 맞는 답은 그대로, 틀린 답·업스트림 실패는 비례 배분 + fallback", async () => {
+  const m = { paras: ["가", "나", "다", "라"], slides: ["1장", "2장"] };
+  const say = (content, status = 200) => async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status });
+  assert.deepEqual(await matchParas(env, "ko", m, say("답: [1, 3]")), { starts: [1, 3], fallback: false });
+  assert.deepEqual(await matchParas(env, "ko", m, say("[1, 5]")), { starts: [1, 3], fallback: true, why: "bad starts" });
+  assert.deepEqual(await matchParas(env, "ko", m, say("[2, 3]")), { starts: [1, 3], fallback: true, why: "bad starts" });
+  assert.deepEqual(await matchParas(env, "ko", m, say("[1]")), { starts: [1, 3], fallback: true, why: "bad starts" });
+  assert.deepEqual(await matchParas(env, "ko", m, say("대본을 썼어요")), { starts: [1, 3], fallback: true, why: "bad starts" });
+  assert.equal((await matchParas(env, "ko", m, say("", 500))).why, "upstream 500");
+  assert.equal((await matchParas(env, "ko", m, async () => { throw new Error("secret body"); })).why, "other"); // 알 수 없는 메시지는 로그에 안 남김
+  let body; await matchParas(env, "en", m, async (u, o) => { body = JSON.parse(o.body); return say("[1,2]")(); });
+  assert.match(body.messages[1].content, /\(4\) 라/); // 문단 번호를 붙여 보냄
 });
