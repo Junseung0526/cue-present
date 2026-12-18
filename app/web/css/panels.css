@@ -57,3 +57,4 @@
   @starting-style{#qr[style*="block"],#rerr[style*="block"],#toast[style*="flex"],#warn[style*="block"]{opacity:0;translate:0 8px;scale:.98}}
   #qr.drag,#toast.drag{transition:none}
 }
+@media (max-width:560px){#qr{z-index:5}} /* #113: 좁은 창에선 막대(z 4)가 QR 창을 덮지 않게 QR을 위로 */
