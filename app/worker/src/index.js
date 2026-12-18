@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { aiOn, checkOpts, checkSlides, MAX_BODY, writeScripts } from "./script.js";
+import { aiOn, checkMatch, checkOpts, checkSlides, matchParas, MAX_BODY, writeScripts } from "./script.js";
 /** @import { ToRemote, ToScreen } from "../../types/msg.js" */
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -108,8 +108,9 @@ export default {
       try { b = JSON.parse(raw); } catch {}
       if (!b || typeof b.room !== "string" || !/^[0-9a-f]{16}$/.test(b.room) || !Number.isInteger(b.exp) || b.exp < Date.now() / 1000
         || !safeEq(b.token, await makeToken(env, b.room, b.exp, "screen"))) return new Response("unauthorized", { status: 401 });
-      const slides = checkSlides(b.slides), opts = slides && checkOpts(b.total, b.ctx, slides);
-      if (!slides || !opts) return new Response("bad slides", { status: 400 });
+      const match = b.mode === "match" ? checkMatch(b.paras, b.slides) : null; // 대본 파일 장 매칭(#110): 대본 문단·장별 슬라이드 글자. 한도는 아래를 같이 씀
+      const slides = match ? [] : checkSlides(b.slides), opts = slides && !match && checkOpts(b.total, b.ctx, slides);
+      if (b.mode === "match" ? !match : !slides || !opts) return new Response("bad slides", { status: 400 });
       // 설정 확인(503)은 한도 검사 뒤에 한다: 설정 없는 테스트 환경에서도 짝짓기·한도를 확인하려고. 설정이 없으면 학과 서버는 부르지 않음
       const ip = ipOf(req); // IP당 1분 10회. 한도 키로만 쓰고 기록하지 않음
       if (env.AI_LIMIT && !(await env.AI_LIMIT.limit({ key: ip })).success) return new Response("too many", { status: 429 });
@@ -119,8 +120,13 @@ export default {
       // 학과 서버 비용 상한: 전체 하루 AI_DAILY회(기본 200), 한 사람이 다 못 쓰게 IP(/64)당 하루 AI_IP_DAILY회(기본 50)
       if (!(await inst(env, "ai").aiTake(await ipHash(env, req), Number(env.AI_IP_DAILY) || 50, Number(env.AI_DAILY) || 200))) return new Response("quota", { status: 429 });
       if (!aiOn(env)) return new Response("ai not configured", { status: 503 });
+      if (match) { // 틀린 답·업스트림 실패는 비례 배분으로 대체(fallback). 로그엔 고정 문구만
+        const m = await matchParas(env, b.lang, match);
+        track(env, m.fallback ? "ai_fail" : "ai_ok", 0); if (m.fallback) console.warn("ai match fallback", m.why);
+        return Response.json({ starts: m.starts, fallback: m.fallback });
+      }
       try {
-        const scripts = await writeScripts(env, b.lang, slides, fetch, opts);
+        const scripts = await writeScripts(env, b.lang, /** @type {any} */ (slides), fetch, opts || undefined);
         track(env, "ai_ok", 0);
         return Response.json({ scripts });
       } catch (e) {
