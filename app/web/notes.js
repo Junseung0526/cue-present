@@ -56,6 +56,16 @@ export function scriptNotes(text) {
   return r;
 }
 
+// 대본 장 매칭(#110): 장별 노트를 문단(빈 줄로 나뉜 덩어리)으로 펴고, 장마다 시작 문단 번호(1부터)를 셈
+// shortcut: 문단이 장 수보다 적으면 줄 단위로 펴서 이어 붙일 때 줄바꿈이 빈 줄이 됨, 신고가 오면 구분자를 문단마다 기억
+export function scriptParas(notes, n) {
+  const go = (re) => { const paras = [], starts = []; for (const c of notes) { starts.push(paras.length + 1); paras.push(...c.split(re).filter((p) => p.trim())); } return { paras, starts }; };
+  const r = go(/\n\n/);
+  return r.paras.length < n ? go(/\n+/) : r;
+}
+// 시작 문단 번호대로 원문 문단을 그대로 이어 붙여 장별 노트로
+export const joinParas = (paras, starts) => starts.map((s, i) => paras.slice(s - 1, (starts[i + 1] ?? paras.length + 1) - 1).join("\n\n"));
+
 // 장 순서대로 노트 문자열 배열 (노트 없으면 ""). 같은 순서의 슬라이드 글자는 배열의 .slides(#95)
 export async function pptxNotes(buf, JSZip = globalThis.JSZip) {
   const z = await JSZip.loadAsync(buf);
