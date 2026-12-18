@@ -105,7 +105,8 @@ export async function render(pdf, n, note, w, ms = 0) {
     const vp = p.getViewport({ scale: w / base.width });
     const c = document.createElement("canvas");
     c.width = vp.width; c.height = note ? vp.height / 2 : vp.height;
-    task = p.render({ canvasContext: c.getContext("2d"), viewport: vp });
+    // intent print: pdf.js는 화면용(display)이면 requestAnimationFrame마다 조금씩 그려, PC 탭이 뒤에 있으면(초당 1번) 썸네일 1장에 1초씩 걸림
+    task = p.render({ canvasContext: c.getContext("2d"), viewport: vp, intent: "print" });
     await task.promise;
     return c;
   })();
