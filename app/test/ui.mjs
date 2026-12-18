@@ -17,6 +17,7 @@ const done = (code) => { chrome.kill(); process.exit(code); };
 const csp = []; // CSP 위반 콘솔 메시지
 const errs = []; // 페이지 예외
 const SHOT = process.env.SHOT; // 지정하면 화면 캡처를 이 폴더에 저장
+const logs = [];
 async function conn(wsUrl, on) {
   const ws = new WebSocket(wsUrl), pend = new Map(); let id = 0;
   await new Promise((r) => (ws.onopen = r));
@@ -24,6 +25,7 @@ async function conn(wsUrl, on) {
     const m = JSON.parse(e.data); pend.get(m.id)?.(m); on?.(m);
     const txt = m.method === "Log.entryAdded" ? m.params.entry.text : m.method === "Runtime.consoleAPICalled" ? m.params.args.map((a) => a.value).join(" ") : "";
     if (txt.includes("Content Security Policy")) csp.push(txt);
+    if (txt) logs.push(txt.slice(0, 200)), logs.length > 40 && logs.shift(); // 실패 진단용 최근 로그
     if (m.method === "Runtime.exceptionThrown") errs.push(JSON.stringify(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
   };
   const send = (method, params = {}) => new Promise((res, rej) => {
@@ -588,7 +590,7 @@ try {
   await hm.waitFor("document.querySelectorAll('#grid img').length > 0");
   // CI 러너가 느려 썸네일 120장이 늦게 올 때가 있어(간헐 실패) 끝까지 내린 뒤에도 최대 약 40초 더 기다림. 목록은 scroll-behavior:smooth라 즉시 스크롤로 내림
   for (let i = 0; i < 160 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.querySelector('#ld .db'); l.scrollTo({ top: l.scrollTop + l.clientHeight / 2, behavior: 'instant' }); })()"); await sleep(250); }
-  await hm.waitFor("!!document.querySelector('#grid button:last-child img')", 30000).catch(async (e) => { console.error("thumbs diag", await hm.ev("JSON.stringify({ imgs: document.querySelectorAll('#grid img').length, missing: [...document.querySelectorAll('#grid button')].filter((b) => !b.querySelector('img')).map((b) => +b.dataset.n).slice(0, 40), treq: window.treq, open: document.getElementById('ld').open, top: document.getElementById('ld').scrollTop, sh: document.getElementById('ld').scrollHeight, cs: document.getElementById('cs').textContent })"), "pc", await pc4.ev("JSON.stringify({ ts: window.ts, vis: document.visibilityState, info: document.getElementById('info').textContent, cs: document.getElementById('cs')?.textContent })")); throw e; });
+  await hm.waitFor("!!document.querySelector('#grid button:last-child img')", 30000).catch(async (e) => { console.error("thumbs logs", JSON.stringify({ errs, logs: logs.slice(-20), pcws: await pc4.ev("JSON.stringify({ info: document.getElementById('info').textContent, peer: document.getElementById('peers')?.textContent, msg: document.getElementById('msg')?.textContent })") })); console.error("thumbs diag", await hm.ev("JSON.stringify({ imgs: document.querySelectorAll('#grid img').length, missing: [...document.querySelectorAll('#grid button')].filter((b) => !b.querySelector('img')).map((b) => +b.dataset.n).slice(0, 40), treq: window.treq, open: document.getElementById('ld').open, top: document.getElementById('ld').scrollTop, sh: document.getElementById('ld').scrollHeight, cs: document.getElementById('cs').textContent })"), "pc", await pc4.ev("JSON.stringify({ ts: window.ts, vis: document.visibilityState, info: document.getElementById('info').textContent, cs: document.getElementById('cs')?.textContent })")); throw e; });
   assert.ok((await hm.ev("window.treq")) <= 15, "썸네일 요청 묶음 수 " + (await hm.ev("window.treq")));
   // #82 120장은 60장씩 2번: 모두 total 120, 두 번째 묶음은 바로 앞 장(60)을 흐름 참고로
   await pc4.ev(`(() => { const f = window.fetch; window.aiReq = []; window.fetch = (u, o) => { if (u !== '/script' || o?.method !== 'POST') return f(u, o); const b = JSON.parse(o.body); window.aiReq.push(b); return Promise.resolve(new Response(JSON.stringify({ scripts: b.slides.map((x) => ({ n: x.n, script: 'S' + x.n })) }))); }; document.getElementById('ai').hidden = false; document.getElementById('nc').click(); })()`);
