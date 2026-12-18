@@ -629,7 +629,7 @@ footer a:hover{color:var(--fg)}
         <ol class="steps" style="margin-top:var(--sp-5)">
           <li><div>
             <h3>Connect your phone first</h3>
-            <p>Scripts go into the phone notes, so you can write them after scanning the QR. The button is in the PC’s "Check notes" window and under More on the phone.</p>
+            <p>Scripts go into the phone notes, so you can write them after scanning the QR. The button is in the "Check notes" window on the PC toolbar and under More on the phone.</p>
           </div></li>
           <li><div>
             <h3>Read the notice and agree</h3>
@@ -657,7 +657,7 @@ footer a:hover{color:var(--fg)}
     <section class="doc" id="rehearsal" aria-labelledby="h-rehearsal">
       <h2 id="h-rehearsal">Rehearsal<small>Practice alone</small></h2>
       <div class="body">
-        <p>Press "Rehearse" on the PC and set a goal time per slide (optional). While you practice, the phone shows time spent on this slide against its goal and alerts you when you go over.</p>
+        <p>Press "Rehearse" (the clock icon) on the PC toolbar and set a goal time per slide (optional). While you practice, the phone shows time spent on this slide against its goal and alerts you when you go over.</p>
         <p>When you finish, the time summary per slide shows the difference from each goal and your last rehearsal, and you can download it as CSV. Records stay in this browser only. Ending a rehearsal keeps the phone connected, so you can practice again or start the talk right away.</p>
         <figure class="shot r-pc" style="margin-top:var(--sp-4)"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-rehearsal-en.webp" alt="Rehearse window on the PC with a goal time (minutes) per slide" loading="lazy"></figure>
       </div>
@@ -694,26 +694,28 @@ footer a:hover{color:var(--fg)}
             <tr><td><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd></td><td>Next slide</td></tr>
             <tr><td><kbd>←</kbd> <kbd>PageUp</kbd></td><td>Previous slide</td></tr>
             <tr><td><kbd>B</kbd></td><td>Black out on and off</td></tr>
+            <tr><td><kbd>H</kbd></td><td>Collapse or expand the toolbar</td></tr>
           </tbody>
         </table>
         <p class="note">Most USB clickers send PageUp and PageDown, so they work as is.</p>
+        <p class="note">The toolbar floats vertically on the left. Click the logo at its top to collapse it, or drag it to snap to any edge of the screen.</p>
       </div>
     </section>
     <section class="doc" id="offline" aria-labelledby="h-offline">
       <h2 id="h-offline">If the connection drops<small>Your talk doesn’t stop</small></h2>
       <div class="body">
-        <p>The bar at the top of the phone shows the connection state, in color and in words.</p>
+        <p>The dot and label next to the timer on the phone show the connection state, in color and in words. If it drops, a notice slides up from the bottom.</p>
         <div class="pair">
           <div class="states" role="list" style="margin-top:0">
             <div role="listitem"><b class="s-ok">Connected</b><span>Every tap changes the slide right away.</span></div>
             <div role="listitem"><b class="s-warn">Reconnecting</b><span>Reconnects on its own. If you don’t want to wait, tap "Reconnect now". Taps in the meantime aren’t sent.</span></div>
             <div role="listitem"><b class="s-bad">Disconnected</b><span>Keep going with the PC’s arrow keys. Once it reconnects, the phone syncs to the PC’s current slide.</span></div>
           </div>
-          <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="../assets/shots/ph-reconnect-en.webp" alt="Reconnecting band and Reconnect now button at the top of the phone remote" loading="lazy"></figure>
+          <figure class="shot r-phone"><img decoding="async" width="780" height="1688" src="../assets/shots/ph-reconnect-en.webp" alt="Reconnecting notice and Reconnect now button sliding up from the bottom of the phone remote" loading="lazy"></figure>
         </div>
         <ul class="plain">
           <li>Refreshing the phone keeps the same connection and the elapsed time. On the PC, refresh and reopen the file in the same tab, and the connected phone carries on.</li>
-          <li>A connection expires after 4 hours. Both the phone and the PC tell you when it does; reconnect with "Show QR again" on the PC.</li>
+          <li>A connection expires after 4 hours. Both the phone and the PC tell you when it does; reconnect with "Show QR again" on the PC toolbar.</li>
           <li>When expiry is near, the PC makes a new QR ahead of time and the phone asks you to scan it.</li>
         </ul>
       </div>
@@ -750,7 +752,7 @@ footer a:hover{color:var(--fg)}
         <details><summary>I already have a remote. Do I need this?</summary><p>Use both. Advance and point with the remote, and read notes, the next slide and the time left on your phone. On days you forget the remote, the phone does it all.</p></details>
         <details><summary>Do animations and videos work?</summary><p>Not with PDF or PPTX. Animations and video drop out, so to reveal content step by step, export each step as its own slide. Web slides such as reveal.js keep the deck’s own transitions. If video matters, use the original app.</p></details>
         <details><summary>Does it work on school or office Wi-Fi?</summary><p>Usually, since it uses plain HTTPS like any website. If it’s blocked, switch the phone to mobile data and it still connects. The PC and phone don’t need to share a network.</p></details>
-        <details><summary>What if someone else scans the QR code?</summary><p>The remote is bound to the first phone that connects, so nobody else can join with the same code. To switch phones, choose "Show QR again" on the PC, or "Hand off to another phone" under More on your phone.</p></details>
+        <details><summary>What if someone else scans the QR code?</summary><p>The remote is bound to the first phone that connects, so nobody else can join with the same code. To switch phones, choose "Show QR again" on the PC toolbar, or "Hand off to another phone" under More on your phone.</p></details>
         <details><summary>What about Keynote, Google Slides or other formats?</summary><p>Export to PDF. Notes are read from a PPTX, a notes-page PDF or web slides.</p></details>
         <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser’s memory, and reading text inside images (OCR) happens in the browser too. The server only relays the slide number, that slide’s note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: when you press "Write script with AI" and agree, each slide’s text and notes go to the department AI server, which returns a script and stores nothing.</p></details>
         <details><summary>What if my phone screen turns off?</summary><p>Supported browsers keep the screen on while you present. If it turns off and back on, or you refresh, it reconnects and syncs to the PC’s current slide.</p></details>
