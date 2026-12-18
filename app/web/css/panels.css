@@ -1,0 +1,59 @@
+/* PC 떠 있는 창: QR 창(#qr, 끌어 옮기기·접기)과 서버 오류 창(#rerr), 알림(#toast, 밀어 닫기)·경고(#warn)·리허설 시간(#rh) */
+#qr,#rerr{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:392px;max-width:calc(100vw - 16px);max-height:calc(100vh - 72px);overflow:auto;overscroll-behavior:contain;background:var(--elev);color:var(--fg);border-radius:var(--r-xl);box-shadow:var(--shadow);padding:var(--sp-6);display:none}
+#qr{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px)))}
+#qr p,#rerr p{margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--fg-2);line-height:1.5}
+#qr img{width:min(100%,max(120px,calc(100vh - 520px))); /* 코드 상자까지 넣어도 1280×720에서 버튼이 스크롤 없이 보이게 */aspect-ratio:1;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto;background:#fff;padding:var(--sp-3);border-radius:20px}
+#qr .exp{margin:var(--sp-3) 0 0;font-size:var(--fs-xs);color:var(--fg-3)}
+.wait{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0 0;font-size:var(--fs-sm);font-weight:500;color:var(--fg-2)}
+/* 연결 코드: 주소 + 6칸 */
+#codew{margin-top:var(--sp-5)}
+#qr #codew p{display:block;margin:0 0 var(--sp-2)}
+#codew dt,#qr #codew p{font:500 12px var(--font);letter-spacing:0;color:var(--fg-3)}
+#codew dl{margin:0;display:grid;gap:2px}
+#codew dd{margin:0;overflow-wrap:break-word}
+#codew #codeu{font:500 var(--fs-sm) var(--font);margin-bottom:var(--sp-3)}
+#qr #code{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)} /* 읽기 프로그램용 글자. 보이는 건 6칸 */
+#codebx{grid-template-columns:repeat(3,1fr) 12px repeat(3,1fr);margin-top:6px}
+#codebx span{height:56px;border-radius:14px;font:800 26px/1 var(--font);font-variant-numeric:tabular-nums}
+@media (max-height:640px){#qr p:not(.exp){display:none}}
+/* #65: 낮은 화면(배율 150~200%)은 QR을 왼쪽에 두고 글자·버튼을 오른쪽에 붙여 스크롤 없이 다 보이게 */
+@media (max-height:440px){
+  #qr{width:min(560px,calc(100vw - 16px))}
+  #qr img{float:left;margin:0 var(--sp-4) 0 0;width:calc(100vh - 164px);max-width:55%}
+  #qr .step{display:none}
+  #qr .exp{text-align:left}
+  #codew{display:flow-root}
+}
+/* 손잡이로 옮기고 접기 */
+.qh{position:absolute;top:16px;right:16px;display:flex;gap:4px}
+.qh button{width:44px;min-height:44px;padding:0;border-radius:999px;background:transparent;color:var(--fg-3)}
+.qh button:hover{background:var(--surface);color:var(--fg)}
+#qgrip{cursor:grab;touch-action:none} #qgrip[data-drag]{cursor:grabbing}
+.qh svg,#toast .x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){#qmin svg{transition:rotate var(--t-base) var(--ease-out)}} #qr.min #qmin svg{rotate:180deg}
+#qr.min{width:340px}
+#qr.min :is(#qrd,#qrimg,#codew,.exp){display:none!important}
+#qr.min h2{margin-bottom:0}
+#qr.flying{display:block!important;transition:none!important} /* 폰이 붙으면 연결 점 자리로 줄며 흡수 */
+/* 알림·경고·리허설 시간: 오른쪽·왼쪽 아래 알약 */
+#toast,#warn{position:fixed;bottom:var(--sp-4);right:var(--sp-4);z-index:3;max-width:min(560px,calc(100vw - 32px));font-size:var(--fs-sm);display:none;align-items:center;gap:var(--sp-2)}
+#toast,#warn,#rh{background:var(--elev);color:var(--fg);border-radius:999px;box-shadow:var(--shadow);padding:10px 18px}
+#toast::before,#warn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+#toast.off::before{background:var(--fg-3)} #toast.warn::before{background:var(--warn)} #warn::before{background:var(--bad)}
+#warn[style*="block"]{display:flex!important}
+#rh{position:fixed;left:var(--sp-4);bottom:var(--sp-4);z-index:3;font:var(--fs-sm) var(--mono);display:none}
+#rh.over{color:var(--bad)}
+/* 알림: x로 닫거나 옆으로 밀기 */
+#toast{cursor:grab;touch-action:pan-y;padding-right:6px;user-select:none}
+#toast.drag{cursor:grabbing}
+#toast .x{position:relative;width:36px;min-height:36px;height:36px;padding:0;margin-left:4px;border-radius:999px;background:transparent;color:var(--fg-3);flex:none}
+#toast .x:hover{background:var(--surface);color:var(--fg)}
+#toast .x::after{content:"";position:absolute;inset:-4px}
+/* 등장 opacity+8px+scale(.98), 퇴장은 더 짧게 */
+#qr:not([style*="block"]),#rerr:not([style*="block"]),#toast:not([style*="flex"]),#warn:not([style*="block"]){opacity:0;translate:0 8px;scale:.98}
+@media (prefers-reduced-motion:no-preference){
+  #qr,#rerr,#toast,#warn{transition:opacity var(--t-base-out) var(--ease-out),translate var(--t-base-out) var(--ease-out),scale var(--t-base-out) var(--ease-out),transform var(--t-base) var(--ease-in-out),display var(--t-base-out) allow-discrete}
+  #qr[style*="block"],#rerr[style*="block"],#toast[style*="flex"],#warn[style*="block"]{transition-duration:var(--t-base)}
+  @starting-style{#qr[style*="block"],#rerr[style*="block"],#toast[style*="flex"],#warn[style*="block"]{opacity:0;translate:0 8px;scale:.98}}
+  #qr.drag,#toast.drag{transition:none}
+}
