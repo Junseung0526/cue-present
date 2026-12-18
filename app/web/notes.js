@@ -103,8 +103,10 @@ export async function render(pdf, n, note, w, ms = 0) {
   const c = document.createElement("canvas");
   c.width = vp.width; c.height = note ? vp.height / 2 : vp.height;
   const task = p.render({ canvasContext: c.getContext("2d"), viewport: vp });
-  const t = ms ? setTimeout(() => task.cancel(), ms) : 0;
-  try { await task.promise; } finally { clearTimeout(t); }
+  /** @type {ReturnType<typeof setTimeout> | undefined} */ let t;
+  // cancel()만으로는 워커 응답을 기다리며 안 끝날 때가 있어(CI에서 확인) 시간 초과로 직접 거부
+  const late = ms ? new Promise((_, no) => (t = setTimeout(() => { task.cancel(); no(new Error("render timeout")); }, ms))) : null;
+  try { await (late ? Promise.race([task.promise, late]) : task.promise); } finally { clearTimeout(t); }
   return c;
 }
 
