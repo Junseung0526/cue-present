@@ -586,8 +586,8 @@ try {
   await hm.waitFor("document.getElementById('cs').textContent === '연결됨' && document.getElementById('st').textContent === '1 / 120'");
   await hm.ev("window.treq = 0; const o = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('\"thumbs\"')) window.treq++; return o.call(this, d); }; document.getElementById('list').click()");
   await hm.waitFor("document.querySelectorAll('#grid img').length > 0");
-  // CI 러너가 느려 썸네일 120장이 늦게 올 때가 있어(간헐 실패) 끝까지 내린 뒤에도 최대 약 40초 더 기다림
-  for (let i = 0; i < 160 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.querySelector('#ld .db'); l.scrollTop += l.clientHeight / 2; })()"); await sleep(250); }
+  // CI 러너가 느려 썸네일 120장이 늦게 올 때가 있어(간헐 실패) 끝까지 내린 뒤에도 최대 약 40초 더 기다림. 목록은 scroll-behavior:smooth라 즉시 스크롤로 내림
+  for (let i = 0; i < 160 && !(await hm.ev("!!document.querySelector('#grid button:last-child img')")); i++) { await hm.ev("(() => { const l = document.querySelector('#ld .db'); l.scrollTo({ top: l.scrollTop + l.clientHeight / 2, behavior: 'instant' }); })()"); await sleep(250); }
   await hm.waitFor("!!document.querySelector('#grid button:last-child img')", 30000).catch(async (e) => { console.error("thumbs diag", await hm.ev("JSON.stringify({ imgs: document.querySelectorAll('#grid img').length, missing: [...document.querySelectorAll('#grid button')].filter((b) => !b.querySelector('img')).map((b) => +b.dataset.n).slice(0, 40), treq: window.treq, open: document.getElementById('ld').open, top: document.getElementById('ld').scrollTop, sh: document.getElementById('ld').scrollHeight, cs: document.getElementById('cs').textContent })"), "pc", await pc4.ev("JSON.stringify({ ts: window.ts, vis: document.visibilityState, info: document.getElementById('info').textContent, cs: document.getElementById('cs')?.textContent })")); throw e; });
   assert.ok((await hm.ev("window.treq")) <= 15, "썸네일 요청 묶음 수 " + (await hm.ev("window.treq")));
   // #82 120장은 60장씩 2번: 모두 total 120, 두 번째 묶음은 바로 앞 장(60)을 흐름 참고로
