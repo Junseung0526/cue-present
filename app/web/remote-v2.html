@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0D0D0E">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <title data-i18n="rtitle">Cue 리모컨</title>
 <style>
@@ -174,45 +174,145 @@
   #cf button{height:3.5rem;background:var(--brand);color:var(--on-brand);font-size:var(--fs-md)}
 </style>
 <style>
-  /* ===== UI v2 시안: 위 원본 규칙을 덮어씀 ===== */
-  :root{--ease:cubic-bezier(.2,.7,.2,1)}
-  /* 4. 큰 굵은 숫자: 지금 장 번호와 경과 시간 */
-  #top{align-items:flex-end}
-  #st{font:800 4.5rem/1 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-  #st span{font-size:var(--fs-lg);font-weight:600;letter-spacing:0}
-  #sn{flex-direction:column;align-items:flex-start;gap:2px}
-  #black{align-self:center}
-  #el{font-size:2.75rem;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-  /* 5. 진행 막대: 얇게, 칸 수만큼 */
-  #pg{height:3px;background:var(--raise2)}
-  @media (prefers-reduced-motion:no-preference){#pg i{transition:width .2s var(--ease)}}
-  /* 2. 도구: 떠 있는 둥근 막대 + 미끄러지는 선택 표시 */
-  #R{padding-top:var(--sp-3)}
-  #tools{position:relative;margin:0 0 var(--sp-1);padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px}
-  #tools::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 5);border-radius:999px;background:var(--accent-weak);opacity:0;transform:translateX(calc(var(--i,0) * 100%))}
-  @media (prefers-reduced-motion:no-preference){#tools::before{transition:transform .22s var(--ease),opacity .15s}}
-  #tools button{position:relative;border-radius:999px;min-height:2.75rem}
+  /* ===== UI v2 시안: 위 원본 규칙을 덮어씀. 선 대신 면(명도 2~3단계), 큰 모서리, 스프링 움직임 ===== */
+  :root{
+    --bg:#0D0D0E; --surface:#151517; --raise:#1C1C1F; --raise2:#26262A; --sheet:#151517; --grp:#1C1C1F; --sep:#2A2A2E; --track:#55555B;
+    --line:#26262A; --line-strong:#3A3A3F;
+    --fg:#F2F1EE; --fg-2:#B4B2AD; --fg-3:#8E8C87; --accent:#6ea8fe; --accent-weak:#16223A;
+    --ease:cubic-bezier(.2,.8,.2,1); --r-xl:28px;
+  }
+  :root.light{
+    --bg:#F2F1EE; --surface:#E9E7E2; --raise:#E1DED8; --raise2:#D8D5CE; --sheet:#F7F6F3; --grp:#ECEAE5; --sep:#DAD7D0; --track:#A3A09A;
+    --line:#DAD7D0; --line-strong:#B9B5AE;
+    --fg:#141413; --fg-2:#4A4845; --fg-3:#64615C; --accent:#1765cc; --accent-weak:#DCE7F8;
+  }
+  html,body{letter-spacing:-.005em}
+  ::selection{background:var(--accent-weak);color:var(--fg)}
+  input,textarea{caret-color:var(--accent)}
+  :focus:not(:focus-visible){outline:none}
+  button{font-weight:600}
+  @media (prefers-reduced-motion:no-preference){
+    button{transition:transform .22s var(--ease),background-color .22s var(--ease),color .22s var(--ease),box-shadow .22s var(--ease)}
+    button:active:not(:disabled):not([aria-disabled=true]){transform:scale(.97)}
+    #L,#R,#cf{animation:enter .32s var(--ease) both} #R{animation-delay:.04s}
+    dialog[open]{animation:enter .28s var(--ease)} #md[open]{animation:sheet .32s var(--ease)}
+    @keyframes enter{from{opacity:0;transform:translateY(12px)}}
+    @keyframes sheet{from{transform:translateY(32px);opacity:.4}}
+  }
+  button.sent{box-shadow:none;background-color:var(--raise2)}
+  #st.sent{background:none}
+
+  /* 4. 큰 굵은 숫자: 지금 장 번호는 왼쪽 위에 아주 크게, 숫자가 위로 밀려 바뀜 */
+  #L{gap:16px}
+  #top{align-items:flex-start;padding-top:4px}
+  #sn{flex-direction:column;align-items:flex-start;gap:6px}
+  #st.num{font:800 6.5rem/.9 var(--font);letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin-left:-.04em}
+  #st.num>span:not(.n){font-size:var(--fs-lg);font-weight:500;letter-spacing:0;color:var(--fg-3);margin-left:.1em}
+  #st .n{font:inherit;color:inherit;letter-spacing:inherit;display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;padding-top:.02em}
+  @media (prefers-reduced-motion:no-preference){
+    #st .n.up,#st .n.dn{animation:rin .32s var(--ease) both}
+    #st .n.dn{animation-name:rdn}
+    #st .n[data-o]::before{content:attr(data-o);position:absolute;left:0;top:.02em;animation:rout .32s var(--ease) both}
+    #st .n.dn[data-o]::before{animation-name:rdout}
+    @keyframes rin{from{transform:translateY(.55em);opacity:0}}
+    @keyframes rdn{from{transform:translateY(-.55em);opacity:0}}
+    @keyframes rout{to{transform:translateY(-1.1em);opacity:0}}
+    @keyframes rdout{to{transform:translateY(1.1em);opacity:0}}
+  }
+  #end{font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-3);padding-left:2px}
+  #black{height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--raise);font-size:var(--fs-sm);color:var(--fg-2);margin-top:4px}
+  #black.on{border:0;background:var(--kb);color:var(--kf)}
+  /* 5. 진행: 아주 얇은 막대 */
+  #pg{height:2px;border-radius:1px;background:var(--raise2);margin-top:4px}
+  #pg i{border-radius:1px}
+  @media (prefers-reduced-motion:no-preference){#pg i{transition:width .32s var(--ease)}}
+  #tm{align-items:baseline;gap:0 14px}
+  #el{font-size:2.5rem;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}
+  #tb{font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--fg-3);padding:0}
+  #conn{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--fg-3);padding:0}
+  #conn .dot{width:6px;height:6px}
+  #lk,#bandw,#toast{border-radius:20px;border:0}
+  #bandw{background:var(--raise);box-shadow:inset 3px 0 0 var(--warn)}
+  /* 노트: 본문처럼 넉넉한 행간, 폭 제한 */
+  #nw{margin:4px 0 0}
+  #notes{font-size:1.25rem;font-weight:400;line-height:1.7;max-width:34em;color:var(--fg);padding-right:4px}
+  #hv{background:var(--surface);border-radius:var(--r-xl);color:var(--fg-2);font-weight:500}
+  #stp{background:var(--raise2)}
+  #nx{margin:0;padding:16px 0 18px;background:transparent;border-radius:0;gap:0 14px}
+  #nxl{font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-3)}
+  #nxt{font-weight:600}
+  #thumb{height:64px;border:0;border-radius:12px}
+  #nxe{border:0;background:var(--surface);border-radius:16px;font-weight:500;color:var(--fg-3);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  #bandk{border:0;border-radius:999px}
+
+  /* 2. 아래 컨트롤: 떠 있는 둥근 섬 하나. 도구는 미끄러지는 선택 표시 */
+  #tools{position:relative;margin:0;padding:4px;background:transparent;border:0}
+  #tools::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 5);border-radius:999px;background:var(--raise2);opacity:0;transform:translateX(calc(var(--i,0) * 100%))}
+  @media (prefers-reduced-motion:no-preference){#tools::before{transition:transform .32s var(--ease),opacity .22s var(--ease)}}
+  #tools button{position:relative;border-radius:999px;min-height:44px;color:var(--fg-2);font-weight:500;background:transparent}
   #tools:has(#list:is(:focus-visible,:active)),body:has(#ld[open]) #tools{--i:0}
   #tools:has(#ptrq:is(:focus-visible,:active)),body:has(#pd[open]) #tools{--i:1}
   #tools:has(#fm:is(:focus-visible,:active)){--i:2}
   #tools:has(#fp:is(:focus-visible,:active)){--i:3}
   #tools:has(#more:is(:focus-visible,:active)),body:has(#md[open]) #tools{--i:4}
   #tools:has(button:not(:disabled):is(:focus-visible,:active))::before,body:has(#ld[open],#pd[open],#md[open]) #tools::before{opacity:1}
-  #tools button:is(:focus-visible,:active){color:var(--accent)}
-  body:has(#ld[open]) #list,body:has(#pd[open]) #ptrq,body:has(#md[open]) #more{color:var(--accent)}
+  #tools button:is(:focus-visible,:active),body:has(#ld[open]) #list,body:has(#pd[open]) #ptrq,body:has(#md[open]) #more{color:var(--fg)}
   #tools button:focus-visible{outline-offset:-2px}
-  #prev{border-radius:999px}
-  #next{border-radius:999px}
+  #prev,#next{border-radius:24px;border:0}
+  #prev{background:var(--raise2);font-weight:600}
+  #next{font-weight:800;letter-spacing:-.02em}
+  /* 마지막·첫 장: 조용한 비활성 면 + 작은 라벨 */
+  #prev[aria-disabled=true],#next[aria-disabled=true],#prev:disabled,#next:disabled{border:0;background:var(--raise);color:var(--fg-3);font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+  @media (orientation:portrait) and (min-width:360px) and (min-height:501px){
+    body{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+    #R,#L:has(#ni:not([hidden]))+#R{display:grid;grid-template-columns:1fr 1.85fr;gap:6px;margin:0 -8px;padding:8px;background:var(--surface);border-radius:32px}
+    #bandk,#tools{grid-column:1/-1}
+    #prev,#next{height:4.75rem;margin:0}
+    #next{font-size:1.5rem}
+  }
+  @media (orientation:portrait) and (min-width:360px) and (min-height:501px) and (max-height:699px){#prev,#next{height:4rem}}
+
   /* 1. 연결 코드: 6칸, 숫자가 들어가면 칸이 살짝 커졌다 돌아옴 */
-  .otpw{position:relative}
+  body.cf #L,body.cf #R{display:none!important}
+  #cf{padding-top:14vh;gap:var(--sp-4)}
+  #cf h1{font-size:2rem;font-weight:800;letter-spacing:-.035em}
+  #cf p{font-size:var(--fs-sm)}
+  .otpw{position:relative;margin:var(--sp-3) 0 var(--sp-2)}
   #ci{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;caret-color:transparent;border:0;padding:0}
-  .otp{display:grid;grid-template-columns:repeat(3,1fr) var(--sp-2) repeat(3,1fr);gap:6px;pointer-events:none}
-  .otp span{display:grid;place-items:center;aspect-ratio:4/5;border:1.5px solid var(--line-strong);border-radius:var(--r-md);background:var(--raise);font:700 2rem/1 var(--font);font-variant-numeric:tabular-nums;color:var(--fg)}
+  .otp{display:grid;grid-template-columns:repeat(3,1fr) 10px repeat(3,1fr);gap:6px;pointer-events:none}
+  .otp span{display:grid;place-items:center;height:64px;border-radius:16px;background:var(--surface);font:800 1.875rem/1 var(--font);font-variant-numeric:tabular-nums;color:var(--fg)}
   .otp span:nth-child(4){grid-column:5}
-  .otp span.on{border-color:var(--fg-3)}
-  .otp span.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-  @media (prefers-reduced-motion:no-preference){.otp span{transition:border-color .15s} .otp span.pop{animation:pop .18s var(--ease)} @keyframes pop{50%{transform:scale(1.08)}}}
-  #cf button{border-radius:999px}
+  .otp span.on{background:var(--raise)}
+  .otp span.cur{box-shadow:inset 0 0 0 2px var(--accent)}
+  @media (prefers-reduced-motion:no-preference){.otp span{transition:background-color .22s var(--ease),box-shadow .22s var(--ease)} .otp span.pop{animation:pop .26s var(--ease)} @keyframes pop{40%{transform:scale(1.08)}}}
+  #cf button{border-radius:999px;height:3.5rem;font-weight:700}
+
+  /* 대화상자: 머리·바닥은 고정, 본문만 스크롤. 스크롤바는 모서리 안쪽, 얇게 */
+  dialog{padding:0;border-radius:var(--r-xl);overflow:hidden}
+  dialog[open]{display:flex;flex-direction:column}
+  dialog>h2{padding:24px var(--px) 8px;margin:0;font-weight:800;letter-spacing:-.025em;flex:none}
+  dialog>.hd{margin:10px auto 0}
+  .db{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:4px calc(var(--px) - 8px) 20px var(--px);border-top:1px solid transparent;border-bottom:1px solid transparent}
+  .db.st{border-top-color:var(--sep)} .db.sb{border-bottom-color:var(--sep)}
+  @media (prefers-reduced-motion:no-preference){.db{scroll-behavior:smooth;transition:border-color .2s var(--ease)}}
+  dialog>.row,dialog>#ldx,dialog>#pdx,dialog>#mdx{flex:none;margin:0!important;border-radius:999px}
+  dialog>.row{padding:12px var(--px) max(20px,env(safe-area-inset-bottom))}
+  dialog>#ldx,dialog>#pdx,dialog>#mdx{width:calc(100% - 2 * var(--px));margin:12px var(--px) max(20px,env(safe-area-inset-bottom))!important}
+  dialog .row button{border-radius:999px}
+  #md{padding:0;border-radius:var(--r-xl) var(--r-xl) 0 0}
+  #md>.hd{margin:10px auto 0}
+  .grp{border-radius:20px}
+  .grp>*+*{border-top:0}
+  .grp>*+.it{position:relative}
+  .grp>*+.it::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--sep)}
+  #grid button{border-radius:14px;background:var(--raise)}
+  #grid .ti{border-radius:10px}
+  /* 스크롤바 */
+  *{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+  :hover{scrollbar-color:var(--fg-3) transparent}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--line-strong);border:2px solid transparent;border-radius:999px;background-clip:padding-box}
 </style>
 <form id="cf" hidden><h1 id="cft" data-i18n="cfT">연결 코드 입력</h1><p data-i18n="cfP">PC 화면의 QR 아래에 있는 6자리 코드를 입력하세요</p><div class="otpw"><input id="ci" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-labelledby="cft"><div class="otp" id="cibx" aria-hidden="true"></div></div><button data-i18n="cfGo">연결하기</button><p id="ce" role="alert"></p></form>
 <div id="L">
@@ -233,7 +333,7 @@
   <button id="prev" data-i18n="prev" data-i18n-js>이전</button>
   <button id="next" data-i18n="next" data-i18n-js>다음</button>
 </div>
-<dialog id="md" aria-labelledby="mdt"><div class="hd" aria-hidden="true"></div><h2 id="mdt" data-i18n="more">더보기</h2>
+<dialog id="md" aria-labelledby="mdt"><div class="hd" aria-hidden="true"></div><h2 id="mdt" data-i18n="more">더보기</h2><div class="db">
   <div class="grp"><button id="ptrb" class="it" data-i18n="laser">레이저 포인터</button><button id="aib" class="it" hidden data-i18n="aiBtn">AI로 대본 만들기</button></div>
   <div class="grp zo"><button id="list2" class="it" data-i18n="list">장 목록</button><div class="it"><span data-i18n="noteSize">노트 글자</span><span class="row"><button id="fm2" aria-label="노트 글자 작게" data-i18n="fm" data-i18n-aria="fmL">작게</button><button id="fp2" aria-label="노트 글자 크게" data-i18n="fp" data-i18n-aria="fpL">크게</button></span></div></div>
   <div class="grp">
@@ -252,13 +352,13 @@
     <button id="ho" class="it" data-i18n="handoff">다른 폰에 넘겨주기</button>
   </div>
   <div class="grp"><button id="end2" class="it" data-i18n="eb">발표 끝내기</button></div>
-  <button id="mdx" data-i18n="close">닫기</button>
+  </div><button id="mdx" data-i18n="close">닫기</button>
 </dialog>
-<dialog id="ld" aria-labelledby="ldt"><h2 id="ldt" data-i18n="list">장 목록</h2><p data-i18n="ldP">누르면 PC가 그 장으로 가요</p><div id="grid"></div><button id="ldx" data-i18n="close">닫기</button></dialog>
-<dialog id="pd" aria-labelledby="pdt"><h2 id="pdt" data-i18n="laser">레이저 포인터</h2><p data-i18n="pdP">누르고 있는 동안 PC 화면에 표시가 보여요</p><div class="row" id="pfx" role="group" aria-label="레이저 효과" data-i18n-aria="fxL"><button data-s="dot" aria-pressed="true" data-i18n="fxDot">점</button><button data-s="spot" aria-pressed="false" data-i18n="fxSpot">스포트라이트</button><button data-s="trail" aria-pressed="false" data-i18n="fxTrail">잔상</button></div><div id="pw"><img id="pi" alt="현재 장 미리보기" data-i18n-alt="piAlt" draggable="false"></div><button id="air" hidden aria-label="누르고 폰을 움직여 가리키기" data-i18n="air" data-i18n-aria="airL">누르고 폰을 움직이기</button><button id="airr" class="link" hidden data-i18n="airRe">다시 맞추기</button><button id="pdx" data-i18n="close">닫기</button></dialog>
-<dialog id="hd" aria-labelledby="hdt"><h2 id="hdt" data-i18n="handoff">다른 폰에 넘겨주기</h2><img id="hi" alt="넘겨받을 폰이 찍을 QR 코드" data-i18n-alt="hiAlt" width="240" height="240" hidden><p id="ht" role="status"></p><div class="row"><button id="hx" data-i18n="cancel">취소</button><button id="hn" class="primary" hidden data-i18n="hn">QR 새로 만들기</button></div></dialog>
-<dialog id="aid" aria-labelledby="aidt"><h2 id="aidt" data-i18n="aiBtn">AI로 대본 만들기</h2><p data-i18n="aiOk">슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들어요. 저장하지 않아요.</p><p id="aist" role="status"></p><div class="row"><button id="aix" data-i18n="cancel">취소</button><button id="aiy" class="primary" data-i18n="aiGo">동의하고 만들기</button></div></dialog>
-<dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><p data-i18n="edP2">PC에 장별 시간 요약이 떠요. 이 폰 연결은 닫혀요.</p><div class="row"><button id="edn" autofocus data-i18n="edn2">계속 발표하기</button><button id="edy" class="primary" data-i18n="edy">끝내기</button></div></dialog>
+<dialog id="ld" aria-labelledby="ldt"><h2 id="ldt" data-i18n="list">장 목록</h2><div class="db"><p data-i18n="ldP">누르면 PC가 그 장으로 가요</p><div id="grid"></div></div><button id="ldx" data-i18n="close">닫기</button></dialog>
+<dialog id="pd" aria-labelledby="pdt"><h2 id="pdt" data-i18n="laser">레이저 포인터</h2><div class="db"><p data-i18n="pdP">누르고 있는 동안 PC 화면에 표시가 보여요</p><div class="row" id="pfx" role="group" aria-label="레이저 효과" data-i18n-aria="fxL"><button data-s="dot" aria-pressed="true" data-i18n="fxDot">점</button><button data-s="spot" aria-pressed="false" data-i18n="fxSpot">스포트라이트</button><button data-s="trail" aria-pressed="false" data-i18n="fxTrail">잔상</button></div><div id="pw"><img id="pi" alt="현재 장 미리보기" data-i18n-alt="piAlt" draggable="false"></div><button id="air" hidden aria-label="누르고 폰을 움직여 가리키기" data-i18n="air" data-i18n-aria="airL">누르고 폰을 움직이기</button><button id="airr" class="link" hidden data-i18n="airRe">다시 맞추기</button></div><button id="pdx" data-i18n="close">닫기</button></dialog>
+<dialog id="hd" aria-labelledby="hdt"><h2 id="hdt" data-i18n="handoff">다른 폰에 넘겨주기</h2><div class="db"><img id="hi" alt="넘겨받을 폰이 찍을 QR 코드" data-i18n-alt="hiAlt" width="240" height="240" hidden><p id="ht" role="status"></p></div><div class="row"><button id="hx" data-i18n="cancel">취소</button><button id="hn" class="primary" hidden data-i18n="hn">QR 새로 만들기</button></div></dialog>
+<dialog id="aid" aria-labelledby="aidt"><h2 id="aidt" data-i18n="aiBtn">AI로 대본 만들기</h2><div class="db"><p data-i18n="aiOk">슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들어요. 저장하지 않아요.</p><p id="aist" role="status"></p></div><div class="row"><button id="aix" data-i18n="cancel">취소</button><button id="aiy" class="primary" data-i18n="aiGo">동의하고 만들기</button></div></dialog>
+<dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><div class="db"><p data-i18n="edP2">PC에 장별 시간 요약이 떠요. 이 폰 연결은 닫혀요.</p></div><div class="row"><button id="edn" autofocus data-i18n="edn2">계속 발표하기</button><button id="edy" class="primary" data-i18n="edy">끝내기</button></div></dialog>
 <script src="i18n.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="remote.js"></script>
