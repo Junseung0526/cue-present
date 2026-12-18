@@ -7,9 +7,8 @@
       qrAgain: "QR 다시 보기", qrAgainTip: "새 폰이 찍으면 지금 폰은 풀려요", mine: "내 PDF로 하기", nc: "노트 확인", rb: "리허설", eb: "발표 끝내기", full: "전체화면", fullExit: "전체화면 끝내기",
       pick: "PDF 고르기", lede: "발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨이에요.", steps: "PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음",
       drop: "PDF를 끌어다 놓거나 선택", dropSub: "PPTX나 이미지(PNG·JPG·WebP) 여러 장만 올려도 돼요. 대본 파일(TXT·MD·DOCX)을 함께 고르면 노트로 써요.", dropBtn: "파일 고르기",
-      noPdfQ: "PDF가 없나요? 파워포인트는 파일 → 내보내기 → PDF/XPS 문서 만들기.", how: "프로그램별 방법",
-      demo: "샘플로 해 보기", demoNote: "(PDF 없이 흐름만 체험) · 처음이세요?", quick: "1분 사용법",
-      local: "파일은 이 PC 밖으로 나가지 않아요.", howLocal: "어떻게?", privacy: "개인정보처리방침", terms: "이용약관",
+      demo: "샘플로 해 보기", quick: "1분 사용법",
+      privacy: "개인정보처리방침", terms: "이용약관",
       qrt: "폰으로 찍기", qrtNew: "새 폰으로 찍기",
       qrd: "아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.", qrdNew: "새 폰이 찍으면 지금 폰은 풀려요. 그 전까지는 지금 폰으로 계속 넘길 수 있어요.",
       codeL: "QR이 안 찍히면 폰 브라우저에서", codeA: "주소 열기", codeC: "코드 입력",
@@ -58,6 +57,9 @@
       thisSlide: "이 장 {a} / {b}", goalOver: "이 장 목표 시간이 지났어요", resetDone: "시간을 0으로 돌렸어요", undo: "되돌리기",
       slideLbl: "{n}장", wentTo: "{n}장으로 갔어요", backTo: "{n}장으로 돌아가기",
       hText: "받을 사람 폰 카메라로 찍게 하세요. 2분 동안 한 번만 쓸 수 있어요. 넘기면 이 폰은 잠겨요.", hExp: "만료됐어요", hMaking: "만드는 중…",
+      // 첫 화면 안내·동작 데모(#112)
+      tipPpt: "PPT는 PDF로 내보내면 돼요", tipHow: "방법", tipLocal: "파일은 이 PC 밖으로 안 나가요", tipMore: "자세히", webHelp: "주소와 페이지는 이 브라우저가 직접 불러와요. Cue 서버는 거치지 않아요.", webMore: "다른 도구로 만든 슬라이드라면",
+      d1a: "주민 발표회", d1b: "우리 동네 분리수거 개선안", d1c: "2026 · 3팀", d2a: "현재 재활용률", d2b: "전국 평균보다 9%p 낮아요", d3a: "배출 시간대별 혼입률", d3b: "아침", d3c: "낮", d3d: "밤", dlive: "연결됨", d4a: "제안", d4b: "밤 수거함 1곳 추가", d4c: "질문 받겠습니다", dn1: "인사하고 오늘 주제를 한 문장으로", dn2: "32%를 먼저 말하고 잠깐 멈추기", dn3: "밤 막대를 레이저로 짚으며 설명", dn4: "제안 한 줄 읽고 질문 받기",
     },
     en: {
       title: "Cue — Present", rtitle: "Cue Remote", kr: " (Korean)", guideHow: "https://guide.cue-present.workers.dev/en/#how", otherLang: "한국어", langRow: "언어 / Language",
@@ -65,9 +67,8 @@
       qrAgain: "Show QR again", qrAgainTip: "Scanning with a new phone disconnects the current one", mine: "Use my PDF", nc: "Check notes", rb: "Rehearse", eb: "End talk", full: "Full screen", fullExit: "Exit full screen",
       pick: "Choose a PDF", lede: "A remote for your slides: flip them from your phone and read notes and the next slide there.", steps: "Open a PDF → scan the QR with your phone → flip from your phone. No sign-up, no install",
       drop: "Drop a PDF here or choose one", dropSub: "A .pptx or several images (PNG, JPG, WebP) work on their own. Pick a script file (TXT, MD, DOCX) along with them to use it as notes.", dropBtn: "Choose file",
-      noPdfQ: "No PDF yet? In PowerPoint: File → Export → Create PDF/XPS Document.", how: "How in each app",
-      demo: "Try the sample", demoNote: "(see the flow without a PDF) · First time?", quick: "1-minute guide",
-      local: "Your files never leave this PC.", howLocal: "How?", privacy: "Privacy Policy", terms: "Terms of Use",
+      demo: "Try the sample", quick: "1-minute guide",
+      privacy: "Privacy Policy", terms: "Terms of Use",
       qrt: "Scan with your phone", qrtNew: "Scan with the new phone",
       qrd: "iPhone: use the default Camera app. Android: use Camera or a QR app.", qrdNew: "Scanning with a new phone disconnects the current one. Until then you can keep using the current phone.",
       codeL: "Can't scan the QR? On your phone's browser", codeA: "Open", codeC: "Enter code",
@@ -115,6 +116,9 @@
       thisSlide: "This slide {a} / {b}", goalOver: "Slide goal time passed", resetDone: "Timer reset to 0", undo: "Undo",
       slideLbl: "Slide {n}", wentTo: "Went to slide {n}", backTo: "Back to slide {n}",
       hText: "Have the receiving phone scan this with its camera. Works once, within 2 minutes. This phone will lock after handoff.", hExp: "Expired", hMaking: "Creating…",
+      // 첫 화면 안내·동작 데모(#112)
+      tipPpt: "Export PowerPoint as PDF", tipHow: "How", tipLocal: "Files never leave this PC", tipMore: "Details", webHelp: "This browser loads the deck directly, not through Cue's server.", webMore: "Slides made with other tools",
+      d1a: "Town meeting", d1b: "Fixing recycling on our street", d1c: "2026 · Team 3", d2a: "Recycling rate today", d2b: "9 points below the national average", d3a: "Contamination by drop-off time", d3b: "AM", d3c: "Noon", d3d: "Night", dlive: "Connected", d4a: "Proposal", d4b: "Add one night bin", d4c: "Questions?", dn1: "Greet, then state the topic in one line", dn2: "Say 32% first, then pause", dn3: "Point at the night bar with the laser", dn4: "Read the proposal, take questions",
     },
   };
   const ok = (v) => v === "ko" || v === "en";
