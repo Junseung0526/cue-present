@@ -3,9 +3,10 @@
 export const $ = (/** @type {string} */ id) => document.getElementById(id);
 export const en = () => document.documentElement.lang === "en";
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const css = getComputedStyle(document.documentElement), tok = (/** @type {string} */ k) => css.getPropertyValue(k).trim();
-const ms = (/** @type {string} */ k) => parseFloat(tok(k)) || 0;
-export const EO = tok("--ease-out"), EIO = tok("--ease-in-out"), SPR = tok("--spring"), TF = ms("--t-fast"), TB = ms("--t-base"), TS = ms("--t-slow");
+// 기본값은 tokens.css와 같음: 스타일시트가 늦게 붙어 변수가 비어 있어도 animate()가 빈 easing으로 실패하지 않게
+const css = getComputedStyle(document.documentElement), tok = (/** @type {string} */ k, /** @type {string} */ d) => css.getPropertyValue(k).trim() || d;
+const ms = (/** @type {string} */ k, /** @type {number} */ d) => parseFloat(tok(k, "")) || d;
+export const EO = tok("--ease-out", "cubic-bezier(.16,1,.3,1)"), EIO = tok("--ease-in-out", "cubic-bezier(.65,0,.35,1)"), SPR = tok("--spring", "cubic-bezier(.2,.9,.25,1.12)"), TF = ms("--t-fast", 140), TB = ms("--t-base", 240), TS = ms("--t-slow", 380);
 /** 글자·자식이 바뀌면 f */
 export const watch = (/** @type {Node} */ n, /** @type {() => void} */ f) => new MutationObserver(f).observe(n, { childList: true, characterData: true, subtree: true });
 
