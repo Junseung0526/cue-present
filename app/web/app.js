@@ -94,7 +94,7 @@ async function show(/** @type {number} */ n) {
       try { showLinks(await p.getAnnotations({ intent: "display" }), vp, vp.width, h); } catch { $("links").replaceChildren(); }
       $("info").textContent = `${page} / ${pdf.numPages}`;
       const nt = doc.pptx ? doc.pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined;
-      doc.curNt = nt; doc.cur = { notes: mix(nt, page - 1), thumb: await thumbC(nextStart(page)), title: await chTitle(nextStart(page)) };
+      doc.curNt = nt; doc.cur = { notes: mix(nt, page - 1), thumb: await thumbC(nextStart(page)).catch(() => undefined), title: await chTitle(nextStart(page)) };
     } while (doc.page !== doc.target);
   } catch (e) { if (d === doc.pdf) err(e); } finally { doc.rendering = false; }
   if (d !== doc.pdf) return show(doc.target); // 그리는 사이 다른 문서를 열었으면(옛 문서는 닫혀 실패할 수 있음) 새 문서로 다시
@@ -116,7 +116,7 @@ const sendThumbs = (/** @type {{ from: number, n: number, big?: true }} */ m) =>
   if (!doc.pdf || net.ws?.readyState !== 1) return;
   const w = m.big ? 320 : 160, list = []; let len = 0;
   for (let n = m.from; n < m.from + m.n && n <= doc.pdf.numPages; n++) {
-    const img = await thumbC(n, w);
+    const img = await thumbC(n, w).catch(() => undefined); // 한 장 실패(시간 초과 등)로 묶음 전체를 버리지 않음. 폰이 3초 뒤 다시 요청
     if (!img) continue;
     if (len + img.length > 65000) break;
     len += img.length; list.push({ page: n, img });
