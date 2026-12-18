@@ -44,7 +44,7 @@
     <p class="crumb"><a href="../">법적 문서</a></p>
     <header class="doc-head">
       <h1>개인정보처리방침</h1>
-      <dl class="meta"><div><dt>시행일</dt><dd><mark class="blank" title="원문: [정식 출시일]"><span class="blank-val">정식 출시일</span><span class="blank-tag">미정</span></mark></dd></div><div><dt>최근 변경일</dt><dd><time datetime="2026-12-17">2026년 12월 17일</time></dd></div><div><dt>읽는 시간</dt><dd>약 12분</dd></div></dl>
+      <dl class="meta"><div><dt>시행일</dt><dd><mark class="blank" title="원문: [정식 출시일]"><span class="blank-val">정식 출시일</span><span class="blank-tag">미정</span></mark></dd></div><div><dt>최근 변경일</dt><dd><time datetime="2026-12-18">2026년 12월 18일</time></dd></div><div><dt>읽는 시간</dt><dd>약 12분</dd></div></dl>
       <p class="head-links"><a class="ext" href="https://github.com/Junseung0526/cue-present/commits/main/legal/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EB%B0%A9%EC%B9%A8.md" rel="noopener">변경 이력<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><a class="ext" href="https://github.com/Junseung0526/cue-present/blob/main/legal/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EB%B0%A9%EC%B9%A8.md" rel="noopener">GitHub에서 원문 보기<span class="ext-mark" aria-hidden="true"></span><span class="sr"> (외부 사이트)</span></a><button type="button" class="linkbtn" data-print hidden>인쇄 / PDF로 저장</button></p>
     </header>
     <div class="band" role="note"><p><strong>출시 전 전문가 검토 중인 문서입니다.</strong> 「개인정보 보호법」(이하 &quot;법&quot;) 제30조와 같은 법 시행령 제31조를 기준으로 썼다. 운영자 이름·연락처·시행일은 정식 출시 때 확정해 채운다.</p></div>
@@ -55,6 +55,7 @@
 <li>웹 슬라이드 주소로 열면 그 주소와 슬라이드 페이지는 이용자 브라우저가 해당 사이트에서 직접 불러오고 Cue 서버를 거치지 않는다. 장 번호와 (사이트가 주는 경우) 노트 글자만 위와 같이 중계 서버를 지나간다.</li>
 <li>발표 중 장 번호·노트 글자·미리보기 그림이 중계 서버(Cloudflare)를 <strong>지나가지만 저장하지 않는다.</strong> 방 상태(장 번호 등)만 마지막 연결이 끊긴 뒤 6시간 안에 지운다.</li>
 <li>&quot;AI로 대본 만들기&quot;를 직접 누르고 동의할 때만 슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들고, 서버는 저장하지 않는다(2번 표). 글자가 그림 속에만 있는 장은 이용자 브라우저 안에서 글자를 읽어(OCR) 그 글자만 보내고, 슬라이드 그림은 어디로도 보내지 않는다. 돌려받은 대본은 이용자 PC 브라우저(localStorage)에만 저장하고 &quot;AI 대본 지우기&quot; 버튼으로 지울 수 있다(9번 표).</li>
+<li>올린 대본 파일(TXT·MD·DOCX)이 발표 장 수와 맞지 않을 때 &quot;AI로 장에 맞춰 나누기&quot;를 누르고 동의하면, 대본 원문(문단)과 장별 슬라이드 글자가 학과 AI 서버로 보내져 장마다 시작 문단 번호만 돌려받는다. 대본 글자는 바꾸지 않고, 서버는 저장하지 않는다(2번 표).</li>
 <li>쿠키와 광고 추적을 쓰지 않는다. 사용 단계(방 생성·첫 연결 등)만 개인을 알 수 없는 익명 숫자로 센다.</li>
 <li>폰·PC 브라우저에 설정값과 리허설 기록, AI 대본을 저장하지만 서버로 보내지 않는다(예외 하나는 9번).</li>
 <li>중계 서버와 안내 사이트가 미국 회사(Cloudflare, GitHub) 것이라 데이터가 해외를 거칠 수 있다(아래 7번).</li>
@@ -112,6 +113,12 @@
 <td>중계 서버를 거쳐 학과 AI 서버(대본 생성 후 결과만 돌려줌)</td>
 <td>서버는 저장하지 않음(대본을 돌려주면 사라짐). 돌려받은 대본은 이용자 PC 브라우저에만 남는다(9번 표)</td>
 <td>이용자가 버튼을 누르고 전송 안내에 동의할 때만 보낸다. 장 하나를 다시 만들 때는 그 장과 앞뒤 장(최대 4장, 장당 300자 이하)의 슬라이드 글자를 흐름 참고로 함께 보낸다. 글자와 대본은 서버 로그에 남기지 않고 성공·실패 횟수만 익명으로 센다(<code>ai_ok</code>·<code>ai_fail</code>). 노트에 이용자가 쓴 개인정보가 있을 수 있다</td>
+</tr>
+<tr>
+<td>(대본 파일 장 매칭을 누르고 동의한 경우만) 대본 원문(문단, 400개·2만 자 이하)과 장별 슬라이드 글자(장당 200자 이하)</td>
+<td>중계 서버를 거쳐 학과 AI 서버(장마다 시작 문단 번호만 돌려줌)</td>
+<td>서버는 저장하지 않음(번호를 돌려주면 사라짐)</td>
+<td>이용자가 버튼을 누르고 전송 안내에 동의할 때만 보낸다. AI 대본과 같은 한도를 함께 쓴다. 대본과 슬라이드 글자는 서버 로그에 남기지 않고 성공·실패 횟수만 익명으로 센다. 대본에 이용자가 쓴 개인정보가 있을 수 있다</td>
 </tr>
 <tr>
 <td>방 상태(현재 장 번호, 전체 장 수, 블랙아웃 여부)</td>
@@ -183,7 +190,7 @@
 </tr>
 <tr>
 <td>연암공과대학교 AI소프트웨어학과(학과 GPU 서버)</td>
-<td>AI 대본 기능의 대본 생성(슬라이드 글자·노트를 받아 대본을 돌려줌, 저장하지 않음)</td>
+<td>AI 대본 기능의 대본 생성(슬라이드 글자·노트를 받아 대본을 돌려줌, 저장하지 않음), 대본 파일 장 매칭(대본 원문과 슬라이드 글자를 받아 장별 시작 문단 번호만 돌려줌, 저장하지 않음)</td>
 </tr>
 </tbody></table>
 </div>
