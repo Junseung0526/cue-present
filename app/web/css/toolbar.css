@@ -1,0 +1,69 @@
+/* PC 도구 막대(#bar): 떠 있는 아이콘 막대. 로고(#grip)로 끌면 가까운 가장자리에 붙고(위·아래면 가로), 누르면 접힘. 라벨은 마우스를 올리면 펼쳐짐. 진행 링과 장 번호 */
+#bar{
+  --bg:#151517; --raise:#232326; --fg:#F2F1EE; --fg-2:#B4B2AD; --fg-3:#8E8C87;
+  position:fixed;z-index:4;top:calc(50% - 220px);left:16px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:var(--r-xl);background:var(--bg);color:var(--fg);box-shadow:0 24px 64px rgba(0,0,0,.28);touch-action:none
+}
+#bar[data-e=t],#bar[data-e=b]{flex-direction:row}
+#bar,#bar button,#bar label,#peer{white-space:nowrap}
+@media (max-width:1000px){#bar{gap:2px}}
+/* 첫 화면: 막대 대신 왼쪽 위 로고 글자 */
+body:not(.has-pdf) #bar{top:20px!important;left:20px!important;flex-direction:row;padding:8px 16px 8px 10px;background:transparent;box-shadow:none;--fg:var(--fg)}
+body:not(.has-pdf) #bar .brand{color:var(--fg);font-size:var(--fs-md);font-weight:800;letter-spacing:-.02em;width:auto;cursor:default;pointer-events:none}
+body:not(.has-pdf) #grip .lb{display:none!important}
+body:not(.has-pdf) #full,body:not(.has-pdf) #bar label,body:not(.has-pdf) #peer,body:not(.has-pdf) #bar .pv,body:not(.has-pdf) #bar hr,body:not(.has-pdf) #pgw{display:none}
+body.scrolled:not(.has-pdf) #bar{opacity:0;pointer-events:none} /* 첫 화면을 내리면 로고는 비켜 줌(글과 겹치지 않게) */
+@media (prefers-reduced-motion:no-preference){body:not(.has-pdf) #bar{transition:opacity var(--t-base) var(--ease-out)}}
+.brand{display:flex;align-items:center;gap:var(--sp-2);margin:0;font-weight:700;letter-spacing:-.01em}
+.brand img{width:22px;height:22px;pointer-events:none}
+body.has-pdf .brand{font-size:0;gap:0}
+#grip{cursor:grab;color:var(--fg)}
+#grip[data-drag]{cursor:grabbing}
+/* 아이콘 버튼 */
+#bar label{display:flex;gap:var(--sp-2);align-items:center;cursor:pointer}
+#peer{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
+#bar button,#bar label,#peer{position:relative;width:40px;height:40px;min-height:40px;padding:0;border-radius:14px;justify-content:center;background:transparent;color:var(--fg-2)}
+#bar button:hover,#bar label:hover,#bar label:has(:focus-visible){background:var(--raise);color:var(--fg)}
+#bar :focus-visible,#bar label:has(:focus-visible){outline:2px solid #6ea8fe;outline-offset:2px}
+#bar label:has(:checked){background:#1F2A40;color:#cfe0ff}
+#bar svg{width:20px;height:20px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#eb{color:#f3a19b!important}
+#peer .dot{background:var(--fg-3);transition:background-color var(--t-slow) var(--ease-out)}
+#peer.on .dot{background:#4ade80}
+.qrw{display:flex;flex-direction:column;align-items:center;gap:2px}
+#bar hr{width:24px;height:0;border:0;border-top:1px solid #2A2A2E;margin:4px 0}
+#bar:is([data-e=t],[data-e=b]) hr{width:0;height:24px;border-top:0;border-left:1px solid #2A2A2E;margin:0 4px}
+/* 라벨 */
+#bar .lb{display:block!important;position:absolute;left:calc(100% + 20px);top:50%;translate:-6px -50%;opacity:0;pointer-events:none;white-space:nowrap;padding:6px 12px;border-radius:999px;background:#151517;color:#F2F1EE;font:500 13px var(--font);letter-spacing:.01em}
+#bar[data-e=r] .lb{left:auto;right:calc(100% + 20px);translate:6px -50%}
+#bar[data-e=t] .lb{left:50%;top:calc(100% + 20px);translate:-50% -6px}
+#bar[data-e=b] .lb{left:50%;top:auto;bottom:calc(100% + 20px);translate:-50% 6px}
+#bar:hover .lb,#bar:focus-within .lb{opacity:1;translate:0 -50%}
+#bar[data-e=r]:is(:hover,:focus-within) .lb{translate:0 -50%}
+#bar:is([data-e=t],[data-e=b]):is(:hover,:focus-within) .lb{opacity:0;translate:-50% 0}
+#bar:is([data-e=t],[data-e=b]) :is(button,label,#peer):is(:hover,:focus-visible,:has(:focus-visible))>.lb{opacity:1}
+#bar.drag .lb,#bar.anim .lb{opacity:0!important}
+/* 접힘: 로고만 남은 둥근 점. 누르면 펼침, 끌면 이동 */
+#bar.min{padding:6px;border-radius:999px}
+#bar.min>:not(#grip){display:none!important}
+#bar.min #grip{width:44px;height:44px;border-radius:999px;cursor:pointer}
+/* 발표 중 자동 숨김: 붙은 가장자리 쪽으로 살짝 빠짐. 폰이 붙거나 리모컨 없이 시작하기 전에는 숨기지 않음 */
+body.started.has-pdf:not(.show) #bar{opacity:0;pointer-events:none;translate:-16px 0}
+body.started.has-pdf:not(.show) #bar[data-e=r]{translate:16px 0}
+body.started.has-pdf:not(.show) #bar[data-e=t]{translate:0 -16px}
+body.started.has-pdf:not(.show) #bar[data-e=b]{translate:0 16px}
+#bar:focus-within,#bar:hover,body.has-pdf #bar.drag{opacity:1!important;pointer-events:auto!important}
+body.has-pdf #bar:focus-within,body.has-pdf #bar:hover,body.has-pdf #bar.drag{translate:0 0!important}
+#bar.peek{opacity:1!important;translate:0 0!important} /* 폰이 붙을 때 QR이 연결 점으로 흡수되는 동안 */
+@media (prefers-reduced-motion:no-preference){
+  #bar .lb{transition:opacity var(--t-fast) var(--ease-out),translate var(--t-base) var(--ease-out)}
+  #bar{transition:opacity var(--t-base) var(--ease-out),translate var(--t-base) var(--ease-out)}
+}
+/* 진행 링 + 장 번호 */
+#pgw{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0}
+#bar:is([data-e=t],[data-e=b]) #pgw{flex-direction:row;margin:0 4px;gap:8px}
+#ring{width:32px;height:32px;transform:rotate(-90deg)}
+#ring circle{fill:none;stroke-width:3}
+#ring .tr{stroke:#2A2A2E}
+#ring .pr{stroke:#6ea8fe;stroke-linecap:round;stroke-dasharray:87.96;stroke-dashoffset:calc(87.96 * (1 - var(--p,0)))}
+@media (prefers-reduced-motion:no-preference){#ring .pr{transition:stroke-dashoffset var(--t-base) var(--ease-out)}}
+#info{font:700 11px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--fg-2);letter-spacing:0;white-space:nowrap}
