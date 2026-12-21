@@ -1,6 +1,9 @@
 /* 대화상자 공통 틀: 머리·바닥은 고정하고 본문(.db)만 스크롤, 등장·퇴장 움직임 */
 html:has(dialog[open]){overflow:hidden}
 dialog{border:0;padding:0;overflow:hidden;overscroll-behavior:contain;border-radius:var(--r-xl);color:var(--fg)}
+dialog::backdrop{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+dialog h2{letter-spacing:-.035em;line-height:1.25}
+dialog p{line-height:1.6}
 dialog[open]{display:flex;flex-direction:column}
 dialog p{margin:0 0 var(--sp-3);color:var(--fg-2);font-size:var(--fs-sm)}
 .db{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;border-top:1px solid transparent;border-bottom:1px solid transparent}
