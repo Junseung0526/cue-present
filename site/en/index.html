@@ -6,7 +6,7 @@
 <title>Cue — Your phone is the presentation remote</title>
 <meta name="description" content="Open a PDF, a PPTX or web slides in your browser, scan one QR code, and your phone becomes the remote, with speaker notes, next-slide preview, a timer and AI scripts. Your file is never uploaded.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b1121">
+<meta name="theme-color" content="#101011">
 <link rel="alternate" hreflang="ko" href="https://guide.cue-present.workers.dev/">
 <link rel="alternate" hreflang="en" href="https://guide.cue-present.workers.dev/en/">
 <link rel="alternate" hreflang="x-default" href="https://guide.cue-present.workers.dev/">
@@ -26,16 +26,16 @@
 <meta name="twitter:title" content="Cue — Your phone is the presentation remote">
 <meta name="twitter:description" content="Open a PDF, scan once. Your phone becomes the remote. Nothing to install.">
 <meta name="twitter:image" content="https://guide.cue-present.workers.dev/assets/media/og.jpg">
-<link rel="icon" href="../assets/favicon.svg?v=studio1" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon.svg?v=studio2" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <style>
 /* 토큰: design/디자인가이드.md 와 같은 이름·값 */
 :root{
   color-scheme:dark;
-  --bg:#0b1121; --surface:#111b30; --line:#263553; --line-strong:#435677;
-  --fg:#f3f6fc; --fg-2:#bfcee7; --fg-3:#96a9c7;
-  --accent:#91b4ff; --accent-fg:#fff; --accent-weak:#1d3263;
+  --bg:#101011; --surface:#19191b; --line:#303033; --line-strong:#49494e;
+  --fg:#f5f5f6; --fg-2:#d1d1d4; --fg-3:#a4a4ab;
+  --accent:#80b4ff; --accent-fg:#fff; --accent-weak:#1a304f;
   --ok:#54e7b4; --warn:#facc15; --bad:#f87171;
   --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
@@ -192,14 +192,14 @@ footer a:hover{color:var(--fg)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 <link rel="stylesheet" href="../assets/type.css">
-<link rel="stylesheet" href="../assets/story.css?v=studio1">
-<link rel="stylesheet" href="../assets/guide.css?v=studio1">
+<link rel="stylesheet" href="../assets/story.css?v=studio2">
+<link rel="stylesheet" href="../assets/guide.css?v=studio2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img decoding="async" src="../assets/logo.svg?v=studio1" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
+    <a class="brand" href="./"><img decoding="async" src="../assets/logo.svg?v=studio2" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="Page sections">
       <a href="#setup">Setup</a><a href="#deck">Demo</a><a href="#story">Walkthrough</a><a href="#features">Features</a><a href="#faq">FAQ</a>
     </nav>
@@ -223,24 +223,38 @@ footer a:hover{color:var(--fg)}
   <section class="launch" aria-labelledby="launch-title">
     <div class="launch-inner">
       <div>
-        <h1 id="launch-title">Your phone.<br><em>Your remote.</em></h1>
+        <h1 id="launch-title">Change slides<br><em>from your phone.</em></h1>
         <p>Open slides on a computer and scan the QR code. Your phone shows your notes, the next slide and the time left.</p>
         <div class="launch-links">
           <a class="btn" href="https://cue.cue-present.workers.dev/?lang=en">Start presenting ↗</a>
           <a href="#deck">Try the remote ↓</a>
         </div>
       </div>
-      <figure class="product" aria-label="Slide 2 on the monitor and the same slide’s speaker notes on the remote">
-        <div class="display-frame">
-          <img fetchpriority="high" src="../assets/media/display-en.webp" width="1440" height="810" alt="Audience view">
+      <figure class="product" aria-label="Sample slides and speaker notes changing together">
+        <div class="display-frame" aria-hidden="true">
+          <div class="sample-screen">
+            <small>SEONGSU  /  JUNE REPORT</small>
+            <div class="sample-page"><b>Orders per day</b><strong>248</strong></div>
+            <div class="sample-page" hidden><b>Peak hour</b><strong>12–1 PM</strong></div>
+            <div class="sample-page" hidden><b>Takeaway orders</b><strong>72%</strong></div>
+            <div class="sample-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
         </div>
-        <img class="phone-frame" fetchpriority="high" src="../assets/media/phone-en.webp" width="390" height="844" alt="Presenter view">
+        <div class="phone-frame" aria-hidden="true">
+          <div><b>1</b> / 3 <time>00:00</time></div>
+          <div class="sample-progress"></div>
+          <div class="sample-note">We served 248 cups a day, up 32 from May.</div>
+          <div class="sample-note" hidden>Most orders came in at lunch. Let’s add a shift at noon.</div>
+          <div class="sample-note" hidden>Seven in ten took their coffee to go. Could we widen the pickup counter?</div>
+          <span>Previous</span><span>Next</span>
+        </div>
+        <button class="sample-toggle" type="button" hidden>Pause</button>
       </figure>
     </div>
   </section>
   <section class="setup" id="setup" aria-labelledby="setup-title">
     <div class="setup-inner">
-      <h2 id="setup-title">From rehearsal to the stage</h2>
+      <h2 id="setup-title">Before you present</h2>
       <div class="setup-grid">
         <div>
           <details name="setup" open><summary>Pack your talk into one file</summary><p>Open a PDF, PPTX or images. After rehearsal, choose Presentation setup → Save .cue. Take your slides, notes, time target and up to ten rehearsals to another PC. Save again after edits.</p><a href="#formats">Supported files →</a></details>
@@ -382,7 +396,7 @@ footer a:hover{color:var(--fg)}
           <div class="pc-bar"><i></i><i></i><i></i><span>cue.cue-present.workers.dev</span></div>
           <div class="pc-scr">
             <div class="home">
-              <div class="h-bar"><img decoding="async" src="../assets/logo.svg?v=studio1" alt="" width="24" height="24">Cue</div>
+              <div class="h-bar"><img decoding="async" src="../assets/logo.svg?v=studio2" alt="" width="24" height="24">Cue</div>
               <div class="h-body">
                 <span class="h-step">01</span>
                 <b class="h-t">Pick a PDF</b>
@@ -831,6 +845,6 @@ footer a:hover{color:var(--fg)}
     <a href="https://github.com/Junseung0526/cue-present/issues/new/choose">Report a bug</a>
   </div>
 </footer>
-<script src="../assets/story.js?v=studio1" defer></script>
+<script src="../assets/story.js?v=studio2" defer></script>
 </body>
 </html>
