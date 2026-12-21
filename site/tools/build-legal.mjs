@@ -190,7 +190,7 @@ const page = ({ ctx, title, desc, path, ogType = 'article', robots = '', main, e
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b1121">
+<meta name="theme-color" content="#101011">
 ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonical" href="${ORIGIN}${BASE}${path}">
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="Cue">
@@ -209,7 +209,7 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonica
 <link rel="icon" href="${ctx.root}assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="${ctx.root}assets/apple-touch-icon.png">
 <link rel="stylesheet" href="${ctx.root}assets/type.css">
-<link rel="stylesheet" href="${ctx.root}assets/legal.css?v=studio1">
+<link rel="stylesheet" href="${ctx.root}assets/legal.css?v=studio2">
 <script src="${ctx.root}assets/legal.js" defer></script>
 </head>
 <body id="top">
