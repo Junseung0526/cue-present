@@ -1,9 +1,8 @@
 <!doctype html>
 <html lang="ko">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F2F1EE" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0D0D0E" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1121">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <title data-i18n="title">Cue — 발표</title>
 <link rel="stylesheet" href="css/tokens.css">
@@ -16,6 +15,7 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/panels.css">
 <link rel="stylesheet" href="css/ai.css">
+<link rel="stylesheet" href="css/preflight.css">
 <div id="bar">
   <button type="button" id="grip" class="brand" aria-expanded="true"><img src="assets/logo.svg" alt="" width="24" height="24">Cue<span class="lb"></span></button>
   <span id="pgw"><svg id="ring" aria-hidden="true" viewBox="0 0 32 32"><circle class="tr" cx="16" cy="16" r="14"/><circle class="pr" cx="16" cy="16" r="14"/></svg><span id="info" aria-live="polite"></span></span>
@@ -25,26 +25,35 @@
   <span class="qrw" id="qrw" hidden><button id="qrbtn" aria-label="QR 다시 보기" title="새 폰이 찍으면 지금 폰은 풀려요" data-i18n-aria="qrAgain" data-i18n-title="qrAgainTip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 20h2M20 14v2"/></svg><span class="lb" data-i18n="qrAgain">QR 다시 보기</span></button></span>
   <button id="mine" class="pv" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span class="lb" data-i18n="mine">내 PDF로 하기</span></button>
   <button id="nc" class="pv"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="lb" data-i18n="nc">노트 확인</span></button>
+  <button id="projectBtn" class="pv" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3zM9 14l2 2 4-4"/></svg><span class="lb" data-i18n="project">발표 준비</span></button>
   <button id="rb" class="pv"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 3h5"/></svg><span class="lb" data-i18n="rb">리허설</span></button>
   <button id="eb" class="pv"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/></svg><span class="lb" data-i18n="eb">발표 끝내기</span></button>
   <button id="full" aria-label="전체화면" data-i18n-aria="full"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="lb" data-i18n="full">전체화면</span></button>
 </div>
-<main id="home"><div class="hw"><div class="hl">
-  <span class="step">01</span>
-  <h1 data-i18n="pick">PDF 고르기</h1>
-  <p class="lede" data-i18n="lede">발표 PDF를 폰으로 넘기고, 노트와 다음 장을 폰에서 보는 리모컨입니다.</p>
-  <p class="steps" data-i18n="steps">PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음</p>
-  <div class="card">
-  <input type="file" id="file" class="sr" accept="application/pdf,.pdf,.pptx,.png,.jpg,.jpeg,.webp,.txt,.md,.docx" multiple>
-  <label class="drop" id="drop" for="file">
-    <b data-i18n="drop">PDF를 끌어다 놓거나 선택</b>
-    <span data-i18n="dropSub">PPTX나 이미지(PNG·JPG·WebP) 여러 장만 올려도 돼요. 대본 파일(TXT·MD·DOCX)을 함께 고르면 노트로 써요.</span>
-    <span class="btn" data-i18n="dropBtn">파일 고르기</span>
-  </label>
-  <p class="tips"><span><span data-i18n="tipPpt">PPT는 PDF로 내보내면 돼요</span> · <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="tipHow" data-i18n-href="guideHow">방법</a></span><span><span data-i18n="tipLocal">파일은 이 PC 밖으로 안 나가요</span> · <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="tipMore">자세히</a></span></p>
-  </div>
-  <p id="msg" role="alert"></p>
-  <div class="acts"><a href="?demo=1" id="demo" data-i18n="demo">샘플로 해 보기</a><a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="quick" data-i18n-href="guideHow">1분 사용법</a></div>
+<main id="home">
+  <header class="mast">
+    <div class="wordmark"><img src="assets/logo.svg" alt="" width="34" height="34">Cue</div>
+    <nav><a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="quick" data-i18n-href="guideHow">1분 사용법</a><button class="link" id="lang" data-i18n="otherLang">English</button></nav>
+  </header>
+  <div class="hw">
+    <section class="hl" aria-labelledby="pickTitle">
+      <h1 id="pickTitle" data-i18n="pick">발표 자료 열기</h1>
+      <div class="card">
+        <input type="file" id="file" class="sr" accept=".cue,application/pdf,.pdf,.pptx,.png,.jpg,.jpeg,.webp,.txt,.md,.docx" multiple>
+        <label class="drop" id="drop" for="file">
+          <svg class="upload" viewBox="0 0 56 56" aria-hidden="true">
+            <rect x="7" y="9" width="34" height="40" rx="7" fill="currentColor" opacity=".16" transform="rotate(-13 24 29)"/>
+            <path d="M21 5h15l12 12v23a7 7 0 0 1-7 7H21a7 7 0 0 1-7-7V12a7 7 0 0 1 7-7Z" fill="currentColor"/>
+            <path d="M36 5v8a4 4 0 0 0 4 4h8" fill="#fff" opacity=".5"/>
+            <path d="M31 37V21m-7 7 7-7 7 7" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" fill="none"/>
+          </svg>
+          <b data-i18n="drop">발표 자료를 여기에 놓으세요</b>
+          <span data-i18n="dropSub">PDF · PPTX · .cue · PNG · JPG · WebP</span>
+          <span class="btn" data-i18n="dropBtn">파일 고르기</span>
+        </label>
+      </div>
+      <p id="msg" role="alert"></p>
+      <p class="script-hint" data-i18n="scriptHint">TXT·MD·DOCX 대본을 함께 고르면 발표 노트로 열려요.</p>
   <form id="wf"><label for="wu" data-i18n="webT">웹 슬라이드 주소로 열기</label>
     <div class="in"><input id="wu" type="url" inputmode="url" autocomplete="url" placeholder="https://" spellcheck="false" required aria-describedby="wuh"><button class="primary" data-i18n="webGo">열기</button></div>
     <p class="help" id="wuh" data-i18n="webHelp">주소와 페이지는 이 브라우저가 직접 불러와요. Cue 서버는 거치지 않아요.</p>
@@ -54,8 +63,12 @@
       <div id="embw"><code id="embc"></code><button type="button" id="embcp" data-i18n="embCopy">스크립트 복사</button></div>
     </details>
   </form>
-  <p class="foot"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener" data-i18n="privacy">개인정보처리방침</a><span data-i18n="kr"></span><span class="sep" aria-hidden="true">·</span><a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener" data-i18n="terms">이용약관</a><span data-i18n="kr"></span><span class="sep" aria-hidden="true">·</span><button class="link" id="lang" data-i18n="otherLang">English</button></p>
-</div>
+    </section>
+    <section class="preview" aria-labelledby="studioTitle">
+      <div>
+        <h2 id="studioTitle" data-i18n="studioTitle">폰 하나로, 자유롭게 발표하세요.</h2>
+        <p class="steps" data-i18n="steps">자료를 열고 QR을 찍으면 폰이 리모컨이 돼요.</p>
+      </div>
 <div class="demo" aria-hidden="true"><div class="stage">
   <div class="scr"><div class="vp"><div class="sl">
     <div class="s s1"><em data-i18n="d1a">주민 발표회</em><strong data-i18n="d1b">우리 동네 분리수거 개선안</strong><span data-i18n="d1c">2026 · 3팀</span><span class="pgn">1</span></div>
@@ -65,17 +78,26 @@
   </div><span class="lz"></span><span class="lzm"></span></div></div>
   <div class="ph"><div class="phs"><div class="pn"><span class="d"><i><b>1</b><b>2</b><b>3</b><b>4</b></i></span><small>/ 4</small></div><div class="pg2"><i></i></div><div class="ptm">04:12<small data-i18n="dlive">연결됨</small></div><div class="pt"><p data-i18n="dn1">인사하고 오늘 주제를 한 문장으로</p><p data-i18n="dn2">32%를 먼저 말하고 잠깐 멈추기</p><p data-i18n="dn3">밤 막대를 레이저로 짚으며 설명</p><p data-i18n="dn4">제안 한 줄 읽고 질문 받기</p></div><div class="pb"><span data-i18n="prev">이전</span><span class="nx" data-i18n="next">다음</span></div></div></div>
 </div></div>
-</div></main>
+      <a href="?demo=1" id="demo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l12-7z" fill="currentColor"/></svg><span data-i18n="demo">샘플로 해 보기</span></a>
+    </section>
+  </div>
+  <footer>
+  <p class="tips"><span><span data-i18n="tipPpt">PPT는 PDF로 내보내면 돼요</span> · <a href="https://guide.cue-present.workers.dev/#how" target="_blank" rel="noopener" data-i18n="tipHow" data-i18n-href="guideHow">방법</a></span><span><span data-i18n="tipLocal">파일은 이 PC 밖으로 안 나가요</span> · <a href="https://github.com/Junseung0526/cue-present/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="tipMore">자세히</a></span></p>
+  <p class="foot"><a href="https://guide.cue-present.workers.dev/legal/privacy/" rel="noopener" data-i18n="privacy">개인정보처리방침</a><span data-i18n="kr"></span><span class="sep" aria-hidden="true">·</span><a href="https://guide.cue-present.workers.dev/legal/terms/" rel="noopener" data-i18n="terms">이용약관</a><span data-i18n="kr"></span></p>
+  </footer>
+</main>
 <canvas id="c"></canvas><canvas id="cg" aria-hidden="true"></canvas><iframe id="deckf" title="웹 슬라이드" tabindex="-1" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe><div id="black"></div>
 <div id="qr">
   <div class="qh"><button type="button" id="qgrip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/></svg></button><button type="button" id="qmin" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
-  <span class="step">02</span>
+
+  <div class="wait"><span class="dot"></span><span data-i18n="wait">폰 기다리는 중</span></div>
   <h2 id="qrt" data-i18n="qrt" data-i18n-js>폰으로 찍기</h2>
   <p id="qrd" data-i18n="qrd" data-i18n-js>아이폰은 기본 카메라, 안드로이드는 카메라나 QR 앱으로 찍으세요.</p>
+  <div class="pair-body">
   <img id="qrimg" alt="리모컨 연결 QR 코드" data-i18n-alt="qrAlt">
   <div id="codew" hidden><p data-i18n="codeL">QR이 안 찍히면 폰 브라우저에서</p><dl><dt data-i18n="codeA">주소 열기</dt><dd id="codeu"></dd><dt data-i18n="codeC">코드 입력</dt><dd><span id="code"></span><span class="otp" id="codebx" aria-hidden="true"></span></dd></dl></div>
+  </div>
   <p class="exp" data-i18n="exp">4시간 뒤 자동 만료</p>
-  <div class="wait"><span class="dot"></span><span data-i18n="wait">폰 기다리는 중</span></div>
   <div class="row"><button class="link" id="qrclose" data-i18n="qrclose" data-i18n-js>리모컨 없이 시작</button><button id="copy" data-i18n="copy" data-i18n-js>주소 복사</button></div>
 </div>
 <div id="rerr" role="alert">
@@ -87,6 +109,17 @@
 <div id="ptr"></div><div id="spot"></div><canvas id="trail"></canvas>
 <div id="rh" role="status"></div>
 <dialog id="nd" aria-labelledby="ndt"><h2 id="ndt" data-i18n="ndt">장별 노트 확인</h2><div class="db"><p id="ndw" class="bad" hidden></p><div id="mw" hidden><p id="mwo" data-i18n="matchOk" hidden>대본 원문과 슬라이드 글자가 학과 AI 서버로 보내져 장 경계만 정해요. 대본 글자는 바뀌지 않고, 서버는 저장하지 않아요.</p><p id="mws" role="status"></p><div class="row"><button id="aim" data-i18n="matchBtn" data-i18n-js>AI로 장에 맞춰 나누기</button></div></div><p id="nds"></p><p id="aih" data-i18n="aiHint" hidden>AI 대본은 고치면 바로 폰 노트에 반영되고, 이 브라우저에만 저장돼요.</p><ol class="nl" id="ndl"></ol><div id="aiw" hidden><p data-i18n="aiOk">슬라이드 글자와 노트가 학과 AI 서버로 보내져 대본을 만들어요. 서버는 저장하지 않아요.</p><p id="ais" role="status"></p><div class="row" id="aiq" hidden><button id="aire" hidden></button><button id="aicp" data-i18n="aiCopy">대본 복사</button><button id="aitx" data-i18n="aiTxt">텍스트 파일로 저장</button><button class="link" id="aiclr" data-i18n="aiClr" data-i18n-js>AI 대본 지우기</button></div></div></div><div class="row"><button id="ai" hidden data-i18n="aiBtn">AI로 대본 만들기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
+<dialog id="project" aria-labelledby="projectTitle">
+  <h2 id="projectTitle" data-i18n="project">발표 준비</h2>
+  <div class="db">
+    <label class="duration"><span data-i18n="duration">목표 시간(분)</span><input type="number" min="0" max="1440" placeholder="0" id="minutes"></label>
+    <div id="checks"></div>
+    <button class="link" id="recheck" data-i18n="recheck">다시 점검</button>
+    <p id="saveHint" data-i18n="saveHint"></p>
+    <p class="bad" id="saveError" hidden role="alert" data-i18n="saveError"></p>
+  </div>
+  <div class="row"><button data-close data-i18n="close">닫기</button><button class="primary" id="saveCue" data-i18n="saveCue">.cue 저장</button></div>
+</dialog>
 <dialog id="rd" aria-labelledby="rdt"><h2 id="rdt" data-i18n="rdt">리허설</h2><div class="db"><p data-i18n="rdP">혼자 연습하며 장별 시간을 재요. 장별 목표 시간(분)은 적지 않아도 돼요. 기록은 이 브라우저에만 남아요.</p><div id="rdl"></div></div><div class="row"><button data-close data-i18n="cancel">취소</button><button class="primary" id="rds" data-i18n="rds">리허설 시작</button></div></dialog>
 <dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><div class="db"><p data-i18n="edP">폰 연결이 닫히고 장별 시간 요약이 떠요.</p></div><div class="row"><button data-close data-i18n="edn">계속 발표하기</button><button class="primary" id="edy" data-i18n="edy">끝내기</button></div></dialog>
 <dialog id="sd" aria-labelledby="sdt"><h2 id="sdt" data-i18n="sdt">장별 시간 요약</h2><div class="db"><p id="sds"></p><table id="sdt2"></table><p data-i18n="sdP">시간 기록은 이 PC 화면에만 있고 서버에 저장되지 않아요.</p></div><div class="row"><button id="csv" data-i18n="csv">CSV 내려받기</button><button class="primary" data-close data-i18n="close">닫기</button></div></dialog>
