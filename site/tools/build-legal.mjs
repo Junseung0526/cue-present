@@ -189,9 +189,8 @@ const page = ({ ctx, title, desc, path, ogType = 'article', robots = '', main, e
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1121">
 ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonical" href="${ORIGIN}${BASE}${path}">
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="Cue">
@@ -209,7 +208,8 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonica
 <link rel="icon" href="${ctx.root}assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${ctx.root}assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="${ctx.root}assets/apple-touch-icon.png">
-<link rel="stylesheet" href="${ctx.root}assets/legal.css">
+<link rel="stylesheet" href="${ctx.root}assets/type.css">
+<link rel="stylesheet" href="${ctx.root}assets/legal.css?v=studio1">
 <script src="${ctx.root}assets/legal.js" defer></script>
 </head>
 <body id="top">
@@ -218,7 +218,7 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonica
   <div class="wrap">
     <a class="brand" href="${ctx.root}"><img src="${ctx.root}assets/logo.svg" alt="" width="22" height="22">Cue</a>
     <a class="hub-link" href="${ctx.legal}">법적 문서</a>
-    <a class="btn sm" href="${APP}">서비스 열기</a>
+    <a class="btn sm" href="${APP}">발표 시작</a>
   </div>
 </header>
 ${main}
