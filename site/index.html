@@ -26,7 +26,7 @@
 <meta name="twitter:title" content="Cue — 설치 없이 폰을 발표 리모컨으로">
 <meta name="twitter:description" content="PDF를 열고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다.">
 <meta name="twitter:image" content="https://guide.cue-present.workers.dev/assets/media/og.jpg">
-<link rel="icon" href="assets/favicon.svg?v=studio2" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.svg?v=stage3" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <style>
@@ -192,14 +192,14 @@ footer a:hover{color:var(--fg)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 <link rel="stylesheet" href="assets/type.css">
-<link rel="stylesheet" href="assets/story.css?v=studio2">
-<link rel="stylesheet" href="assets/guide.css?v=studio2">
+<link rel="stylesheet" href="assets/story.css?v=stage3">
+<link rel="stylesheet" href="assets/guide.css?v=stage3">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img decoding="async" src="assets/logo.svg?v=studio2" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
+    <a class="brand" href="./"><img decoding="async" src="assets/logo.svg?v=stage3" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="페이지 목차">
       <a href="#setup">발표 준비</a><a href="#deck">체험</a><a href="#story">발표 흐름</a><a href="#features">기능</a><a href="#faq">FAQ</a>
     </nav>
@@ -221,10 +221,11 @@ footer a:hover{color:var(--fg)}
 
 <main id="main">
   <section class="launch" aria-labelledby="launch-title">
+    <canvas class="signal" aria-hidden="true"></canvas>
     <div class="launch-inner">
       <div>
         <h1 id="launch-title">슬라이드는<br><em>폰으로 넘겨요.</em></h1>
-        <p>PC에서 발표 자료를 열고 폰으로 QR을 찍으세요. 청중에게는 슬라이드만, 내 손에는 대본과 다음 장이 보입니다.</p>
+        <p>PC에서 자료를 열고 QR을 찍으세요.<br>대본과 다음 장은 내 폰에만 보여요.</p>
         <div class="launch-links">
           <a class="btn" href="https://cue.cue-present.workers.dev/?lang=ko">발표 시작하기 ↗</a>
           <a href="#deck">리모컨 체험하기 ↓</a>
@@ -235,18 +236,18 @@ footer a:hover{color:var(--fg)}
           <div class="sample-screen">
             <small>성수점  /  6월 영업 보고</small>
             <div class="sample-page"><b>하루 평균 주문</b><strong>248</strong></div>
-            <div class="sample-page" hidden><b>가장 바쁜 시간</b><strong>12–1 PM</strong></div>
+            <div class="sample-page" hidden><b>가장 바쁜 시간</b><strong>12–13시</strong></div>
             <div class="sample-page" hidden><b>테이크아웃 비율</b><strong>72%</strong></div>
             <div class="sample-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           </div>
         </div>
-        <div class="phone-frame" aria-hidden="true">
-          <div><b>1</b> / 3 <time>00:00</time></div>
+        <div class="phone-frame">
+          <div><b>1</b> / 3 <time aria-hidden="true">00:00</time></div>
           <div class="sample-progress"></div>
           <div class="sample-note">하루 평균 248잔이 나갔어요. 지난달보다 32잔 늘었습니다.</div>
           <div class="sample-note" hidden>점심 한 시간에 주문이 몰려요. 이때 한 명을 더 배치해 봅시다.</div>
           <div class="sample-note" hidden>열 명 중 일곱은 커피를 들고 나가요. 픽업대를 넓히면 어떨까요?</div>
-          <span>이전</span><span>다음</span>
+          <button type="button">이전</button><button type="button">다음</button>
         </div>
         <button class="sample-toggle" type="button" hidden>일시정지</button>
       </figure>
@@ -400,7 +401,7 @@ footer a:hover{color:var(--fg)}
           <div class="pc-bar"><i></i><i></i><i></i><span>cue.cue-present.workers.dev</span></div>
           <div class="pc-scr">
             <div class="home">
-              <div class="h-bar"><img decoding="async" src="assets/logo.svg?v=studio2" alt="" width="24" height="24">Cue</div>
+              <div class="h-bar"><img decoding="async" src="assets/logo.svg?v=stage3" alt="" width="24" height="24">Cue</div>
               <div class="h-body">
                 <span class="h-step">01</span>
                 <b class="h-t">PDF 고르기</b>
@@ -850,6 +851,6 @@ footer a:hover{color:var(--fg)}
     <a href="https://github.com/Junseung0526/cue-present/issues/new/choose">버그 신고</a>
   </div>
 </footer>
-<script src="assets/story.js?v=studio2" defer></script>
+<script src="assets/story.js?v=stage3" defer></script>
 </body>
 </html>
