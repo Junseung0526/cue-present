@@ -2,27 +2,46 @@
 #qr,#rerr{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:392px;max-width:calc(100vw - 16px);max-height:calc(100vh - 72px);overflow:auto;overscroll-behavior:contain;background:var(--elev);color:var(--fg);border-radius:var(--r-xl);box-shadow:var(--shadow);padding:var(--sp-6);display:none}
 #qr{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px)))}
 #qr p,#rerr p{margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--fg-2);line-height:1.5}
-#qr img{width:min(100%,max(120px,calc(100vh - 520px))); /* 코드 상자까지 넣어도 1280×720에서 버튼이 스크롤 없이 보이게 */aspect-ratio:1;max-width:100%;image-rendering:pixelated;display:block;margin:0 auto;background:#fff;padding:var(--sp-3);border-radius:20px}
-#qr .exp{margin:var(--sp-3) 0 0;font-size:var(--fs-xs);color:var(--fg-3)}
-.wait{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0 0;font-size:var(--fs-sm);font-weight:500;color:var(--fg-2)}
-/* 연결 코드: 주소 + 6칸 */
-#codew{margin-top:var(--sp-5)}
-#qr #codew p{display:block;margin:0 0 var(--sp-2)}
-#codew dt,#qr #codew p{font:500 12px var(--font);letter-spacing:0;color:var(--fg-3)}
-#codew dl{margin:0;display:grid;gap:2px}
-#codew dd{margin:0;overflow-wrap:break-word}
-#codew #codeu{font:500 var(--fs-sm) var(--font);margin-bottom:var(--sp-3)}
-#qr #code{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)} /* 읽기 프로그램용 글자. 보이는 건 6칸 */
-#codebx{grid-template-columns:repeat(3,1fr) 12px repeat(3,1fr);margin-top:6px}
-#codebx span{height:56px;border-radius:14px;font:800 26px/1 var(--font);font-variant-numeric:tabular-nums}
-@media (max-height:640px){#qr p:not(.exp){display:none}}
-/* #65: 낮은 화면(배율 150~200%)은 QR을 왼쪽에 두고 글자·버튼을 오른쪽에 붙여 스크롤 없이 다 보이게 */
-@media (max-height:440px){
-  #qr{width:min(560px,calc(100vw - 16px))}
-  #qr img{float:left;margin:0 var(--sp-4) 0 0;width:calc(100vh - 164px);max-width:55%}
-  #qr .step{display:none}
-  #qr .exp{text-align:left}
-  #codew{display:flow-root}
+#qr { width: 396px; }
+#qr, #rerr { border: 1px solid var(--line); }
+#qr .pair-body { display: grid; gap: 20px; align-items: center; }
+#qr img {
+  width: min(100%, max(160px, calc(100vh - 460px)));
+  aspect-ratio: 1;
+  max-width: 100%;
+  image-rendering: pixelated;
+  display: block;
+  margin: 0 auto;
+  background: white;
+  padding: 12px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+#qr .exp { margin: 14px 0 0; font-size: var(--fs-xs); color: var(--fg-3); }
+.wait { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: var(--fs-xs); font-weight: 630; color: var(--fg-2); }
+.wait .dot { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-weak); }
+#copy { background: var(--brand); color: white; }
+#copy:hover { background: var(--brand-2); }
+#qr .row { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--line); justify-content: space-between; }
+#qr #codew p { margin: 0 0 16px; font-size: 15px; font-weight: 640; color: var(--fg); }
+#codew dt { font-size: 13px; color: var(--fg-3); }
+#codew dl { margin: 0; display: grid; gap: 4px; }
+#codew dd { margin: 0; overflow-wrap: anywhere; }
+#codew #codeu { font-size: 16px; font-weight: 640; color: var(--accent); margin-bottom: 14px; }
+#qr #code { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#codebx { grid-template-columns: repeat(3,1fr) 6px repeat(3,1fr); margin-top: 4px; gap: 4px; }
+#codebx span { height: 50px; border-radius: 10px; font: 730 24px/1 var(--font); font-variant-numeric: tabular-nums; }
+@media (min-width: 790px) {
+  #qr:has(#codew:not([hidden])) { width: 710px; }
+  #qr .pair-body:has(#codew:not([hidden])) { grid-template-columns: 320px minmax(0, 1fr); gap: 28px; }
+  #qr img { width: min(100%, max(180px, calc(100vh - 370px))); }
+}
+@media (max-width: 520px), (max-height: 600px) {
+  #qr, #rerr { padding: 20px; max-height: calc(100vh - 24px); }
+  #qr .pair-body { gap: 14px; }
+  #qr #codew p, #codew #codeu { margin-bottom: 6px; }
+  #qr h2 { padding-right: 80px; }
+  #qr .row { flex-wrap: wrap-reverse; }
 }
 /* 손잡이로 옮기고 접기 */
 .qh{position:absolute;top:16px;right:16px;display:flex;gap:4px}
@@ -31,8 +50,8 @@
 #qgrip{cursor:grab;touch-action:none} #qgrip[data-drag]{cursor:grabbing}
 .qh svg,#toast .x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
 @media (prefers-reduced-motion:no-preference){#qmin svg{transition:rotate var(--t-base) var(--ease-out)}} #qr.min #qmin svg{rotate:180deg}
-#qr.min{width:340px}
-#qr.min :is(#qrd,#qrimg,#codew,.exp){display:none!important}
+#qr.min, #qr.min:has(#codew:not([hidden])) { width: 360px; }
+#qr.min :is(#qrd,.pair-body,.exp){display:none!important}
 #qr.min h2{margin-bottom:0}
 #qr.flying{display:block!important;transition:none!important} /* 폰이 붙으면 연결 점 자리로 줄며 흡수 */
 /* 알림·경고·리허설 시간: 오른쪽·왼쪽 아래 알약 */
