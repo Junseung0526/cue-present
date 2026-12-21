@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" class="remote">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0D0D0E">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1121">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <title data-i18n="rtitle">Cue 리모컨</title>
 <link rel="stylesheet" href="css/tokens.css">
@@ -9,22 +9,67 @@
 <link rel="stylesheet" href="css/dialog.css">
 <link rel="stylesheet" href="css/code.css">
 <link rel="stylesheet" href="css/remote.css">
-<form id="cf" hidden><h1 id="cft" data-i18n="cfT">연결 코드 입력</h1><p data-i18n="cfP">PC 화면의 QR 아래에 있는 6자리 코드를 입력하세요</p><div class="otpw"><input id="ci" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-labelledby="cft"><div class="otp" id="cibx" aria-hidden="true"></div></div><button data-i18n="cfGo">연결하기</button><p id="ce" role="alert"></p></form>
+<form id="cf" hidden><div class="wordmark"><img src="/assets/logo.svg" alt="">Cue</div><h1 id="cft" data-i18n="cfT">연결 코드 입력</h1><p data-i18n="cfP">PC 화면의 QR 아래에 있는 6자리 코드를 입력하세요</p><div class="otpw"><input id="ci" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-labelledby="cft"><div class="otp" id="cibx" aria-hidden="true"></div></div><button data-i18n="cfGo">연결하기</button><p id="ce" role="alert"></p></form>
 <div id="L">
-  <div id="top"><div id="sn"><div id="st" aria-live="polite" data-i18n="connecting" data-i18n-js>연결 중…</div><span id="end"></span></div><span id="late" role="status" hidden data-i18n="late">전달 늦음</span><button id="black" aria-pressed="false" data-i18n="black" data-i18n-js>화면 가리기</button></div>
-  <div id="pg" role="progressbar" aria-label="진행" data-i18n-aria="progress" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1" hidden><i></i></div>
-  <div id="tm"><span id="el">00:00</span><div id="tb"><span id="rem"></span><span id="pace" role="status"></span></div><span id="conn" role="status"><span class="dot"></span><span id="cs" data-i18n="connectingS" data-i18n-js>연결 중</span></span><span id="gt"></span><span id="tmsg" role="status"></span></div>
+  <header id="top">
+    <div class="wordmark"><img src="/assets/logo.svg" alt="">Cue</div>
+    <span id="conn" role="status"><span class="dot"></span><span id="cs" data-i18n="connectingS" data-i18n-js>연결 중</span></span>
+    <button id="black" aria-pressed="false" data-i18n="black" data-i18n-js>화면 가리기</button>
+  </header>
+  <div id="console">
+    <div id="sn">
+      <span class="caption" data-i18n="currentSlide">현재 장</span>
+      <div id="st" aria-live="polite" data-i18n="connecting" data-i18n-js>연결 중…</div>
+    </div>
+    <div id="tm">
+      <span class="caption" data-i18n="elapsed">경과 시간</span>
+      <span id="el">00:00</span>
+    </div>
+    <div id="pg" role="progressbar" aria-label="진행" data-i18n-aria="progress" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1" hidden><i></i></div>
+    <div id="tb">
+      <span id="rem"></span><span id="pace" role="status"></span>
+      <span id="forecast"></span><span id="gt"></span><span id="tmsg" role="status"></span>
+      <span id="late" role="status" hidden data-i18n="late">전달 늦음</span>
+    </div>
+  </div>
   <p id="lk" role="alert" hidden></p>
   <div id="bandw" role="status"><span data-i18n="reconBand">다시 연결하는 중이에요. 그동안 누른 것은 전달되지 않아요</span><button id="rc" data-i18n="rcBtn">지금 다시 연결</button></div>
   <div id="toast" role="status" hidden></div>
   <div id="ni">
-    <div id="nw"><div id="notes" aria-label="발표 노트" data-i18n-aria="notesLabel" tabindex="0"></div><button id="hv" hidden data-i18n="hv">누르고 있는 동안만 노트가 보여요</button><button id="stp" hidden data-i18n="stp">멈춤</button></div>
+    <div id="reading">
+      <div class="notes-head">
+        <span class="caption" data-i18n="notesLabel">발표 노트</span>
+        <span id="end"></span>
+      </div>
+      <div id="nw"><div id="notes" aria-label="발표 노트" data-i18n-aria="notesLabel" tabindex="0"></div><button id="hv" hidden data-i18n="hv">누르고 있는 동안만 노트가 보여요</button><button id="stp" hidden data-i18n="stp">멈춤</button></div>
+    </div>
     <div id="nx"><img id="thumb" alt="다음 장 미리보기" data-i18n-alt="thumbAlt" hidden><div id="nxx"><span id="nxl"><span data-i18n="nextSlide">다음 장</span> <span id="nxn"></span></span><b id="nxt"></b></div><span id="nxe" data-i18n="lastMsg">마지막 장이에요</span></div>
   </div>
 </div>
 <div id="R">
   <div id="bandk" role="status" data-i18n="bandk">청중 화면을 가리는 중</div>
-  <div id="tools"><button id="list" data-i18n="list">장 목록</button><button id="ptrq" data-i18n="laserS">레이저</button><button id="fm" aria-label="노트 글자 작게" data-i18n="fm" data-i18n-aria="fmL">작게</button><button id="fp" aria-label="노트 글자 크게" data-i18n="fp" data-i18n-aria="fpL">크게</button><button id="more" data-i18n="more">더보기</button></div>
+  <div id="tools">
+    <button id="list">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span data-i18n="list">장 목록</span>
+    </button>
+    <button id="ptrq">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 9-9 3 3-9 9zM16 8l5-5m-7 2V2m5 8h3"/></svg>
+      <span data-i18n="laserS">레이저</span>
+    </button>
+    <button id="fm" aria-label="노트 글자 작게" data-i18n-aria="fmL">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 19 6-14 6 14M4 15h8m4-4h6"/></svg>
+      <span data-i18n="fm">작게</span>
+    </button>
+    <button id="fp" aria-label="노트 글자 크게" data-i18n-aria="fpL">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 19 6-14 6 14M4 15h8m4-4h6m-3-3v6"/></svg>
+      <span data-i18n="fp">크게</span>
+    </button>
+    <button id="more">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
+      <span data-i18n="more">더보기</span>
+    </button>
+  </div>
   <button id="prev" data-i18n="prev" data-i18n-js>이전</button>
   <button id="next" data-i18n="next" data-i18n-js>다음</button>
 </div>
@@ -37,7 +82,7 @@
     <button id="hm" class="it" aria-pressed="false"><span data-i18n="peekMode">누를 때만 노트 보기</span><span class="sw" aria-hidden="true" data-i18n="off" data-i18n-js>끔</span></button>
   </div>
   <div class="grp">
-    <div class="it"><label for="min" data-i18n="dur">발표 시간</label><span class="num"><input id="min" type="number" min="0" inputmode="numeric" placeholder="분" data-i18n-ph="min"><span data-i18n="min">분</span></span></div>
+    <div class="it"><label for="min" data-i18n="dur">발표 시간</label><span class="num"><input id="min" type="number" min="0" max="1440" inputmode="numeric" placeholder="분" data-i18n-ph="min"><span data-i18n="min">분</span></span></div>
     <button id="rst" class="it" data-i18n="resetT">시간 0부터 다시</button>
   </div>
   <div class="grp">
@@ -56,5 +101,5 @@
 <dialog id="ed" aria-labelledby="edt"><h2 id="edt" data-i18n="edt">발표를 끝낼까요?</h2><div class="db"><p data-i18n="edP2">PC에 장별 시간 요약이 떠요. 이 폰 연결은 닫혀요.</p></div><div class="row"><button id="edn" autofocus data-i18n="edn2">계속 발표하기</button><button id="edy" class="primary" data-i18n="edy">끝내기</button></div></dialog>
 <script src="i18n.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="remote.js"></script>
+<script type="module" src="remote.js"></script>
 <script type="module" src="ui-remote.js"></script>
