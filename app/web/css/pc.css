@@ -6,11 +6,10 @@ body.started.has-pdf:not(.show){cursor:none}
 a:focus-visible{border-radius:var(--r-sm)}
 h1,h2{text-wrap:balance} p{text-wrap:pretty}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.step{font:600 12px var(--font);font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--fg-3)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
 input[type=checkbox]{accent-color:var(--brand);margin:0}
 
-button{font:600 var(--fs-sm) var(--font);cursor:pointer;-webkit-user-select:none;user-select:none;border:0;border-radius:999px;min-height:44px;padding:0 var(--sp-5);display:inline-flex;align-items:center;justify-content:center;background:var(--raise);color:var(--fg)}
+button{font:640 var(--fs-sm) var(--font);cursor:pointer;-webkit-user-select:none;user-select:none;border:0;border-radius:13px;min-height:44px;padding:0 var(--sp-5);display:inline-flex;align-items:center;justify-content:center;background:var(--raise);color:var(--fg)}
 button:hover{background:var(--line)}
 button.primary{background:var(--brand);color:var(--on-brand)}
 button.primary:hover{background:var(--brand-2)}
@@ -48,24 +47,47 @@ body:has(#sd[open]) :is(canvas#c,#deckf,#cg){scale:.98;opacity:.5}
 
 /* 대화상자 내용(공통 틀은 dialog.css) */
 dialog{width:min(92vw,560px);max-height:min(85vh,760px);background:var(--elev);box-shadow:var(--shadow)}
-dialog::backdrop{background:rgba(8,8,9,.55)}
-#qr h2,#rerr h2,dialog h2{margin:0 0 var(--sp-2);font-size:24px;font-weight:800;letter-spacing:-.025em;line-height:1.35}
-dialog>h2{padding:28px 32px 12px;margin:0;flex:none}
+dialog::backdrop{background:rgba(5,15,39,.56);backdrop-filter:blur(6px)}
+#qr h2,#rerr h2,dialog h2{margin:0 0 var(--sp-2);font-size:26px;font-weight:760;letter-spacing:-.04em;line-height:1.35}
+dialog>h2{padding:28px 32px 18px;margin:0;flex:none}
 .db{padding:4px 20px 24px 32px}
 .db.st{border-top-color:var(--line)} .db.sb{border-bottom-color:var(--line)}
 #qr .row,#rerr .row,dialog .row{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-2);margin-top:var(--sp-5);flex-wrap:wrap} /* 오른쪽 정렬, 보조 → 주 순서(폰도 같은 순서) */
 #qr .row button.link,#rerr .row button.link,dialog .row button.link{padding:0 var(--sp-2);min-height:40px}
-dialog>.row{flex:none;margin:0!important;padding:16px 32px 24px;background:var(--elev)}
+dialog>.row{flex:none;margin:0!important;padding:16px 32px 20px;background:var(--elev);border-top:1px solid var(--line)}
 dialog p.bad{color:var(--bad);font-weight:600}
 dialog table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);margin-bottom:var(--sp-3)}
 dialog th,dialog td{text-align:left;padding:var(--sp-2);border-bottom:1px solid var(--line)}
 dialog th{font-size:var(--fs-xs);font-weight:600;color:var(--fg-3)}
 dialog td.num,dialog th.num{text-align:right;font-variant-numeric:tabular-nums}
-dialog td.num{font-family:var(--mono)}
+dialog td.num{font-weight:580}
 dialog tr:last-child td{font-weight:600}
 dialog td.over{color:var(--bad);font-weight:600}
 #ad{width:min(92vw,800px)} #ad h2{font-size:var(--fs-xl)} #ad p{font-size:24px;color:var(--fg)} #ad .row button{font-size:24px;min-height:64px;padding:0 var(--sp-6)} /* 새 폰 허용 확인은 프로젝터 거리에서 읽혀야 함(#100) */
 /* 리허설 목표 시간 */
 #rdl{display:grid;grid-template-columns:max-content auto 1fr;align-items:center;gap:var(--sp-2) var(--sp-3);margin-bottom:var(--sp-2)}
 .gl{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center} /* 장 번호 글자 폭이 달라도 입력칸이 한 줄로 맞게 */
-.gl input{width:5em;min-height:40px;font:var(--fs-md) var(--mono);font-variant-numeric:tabular-nums;background:var(--surface);color:var(--fg);border:0;border-radius:12px;padding:0 var(--sp-2)}
+.gl input,.duration input{width:5em;min-height:40px;font:550 var(--fs-md) var(--font);font-variant-numeric:tabular-nums;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:0 var(--sp-2)}
+
+.duration{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+#saveHint{margin:var(--sp-4) 0 0;line-height:1.6}
+#saveError{margin-top:var(--sp-3)}
+
+#nd, #sd { width: min(92vw, 680px); }
+#edy { background: #bc2639; }
+#edy:hover { background: #a51d31; }
+#sds { font-size: 18px; font-weight: 650; color: var(--fg); }
+#sdt2 tr:last-child { background: var(--surface); }
+#sdt2 td { padding-block: 12px; }
+#rdl { gap: 12px 20px; font-size: var(--fs-sm); }
+.duration { font-weight: 620; }
+#minutes { width: 6em; min-height: 44px; }
+#recheck { color: var(--accent); text-decoration-color: currentColor; }
+#saveHint { padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; }
+@media (max-width: 520px), (max-height: 500px) {
+  dialog { max-height: 94vh; }
+  dialog > h2 { padding: 18px 20px 12px; }
+  .db { padding: 4px 12px 16px 20px; }
+  dialog > .row { padding: 12px 20px; }
+  dialog > .row button { padding-inline: 16px; }
+}
