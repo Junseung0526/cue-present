@@ -473,3 +473,99 @@ section.doc > h2 small { font-size: 16px; margin-top: 10px; line-height: 1.4; }
   .sample-page strong { font-size: 9cqw; }
 }
 @media (forced-colors:active) { .launch h1 em { color: CanvasText; } }
+
+/* Movement along the guide follows the active section. */
+.setup figure { position: relative; overflow: hidden; }
+.setup figure::after, .news-list li::after, section.doc > h2::after {
+  display: block; content: ""; height: 2px; transform-origin: left;
+  background: linear-gradient(90deg, #2668f4, #8ccaff);
+}
+.setup figure::after { position: absolute; bottom: 0; inset-inline: 0; transform: scaleX(0); }
+.setup[data-cycle] figure::after { animation: guide-progress 7s linear both; }
+@keyframes guide-progress { to { transform: scaleX(1); } }
+.news-list li { position: relative; }
+.news-list li::after { position: absolute; inset: -1px 0 auto; transform: scaleX(0); }
+.news-list li:is(:hover,:focus-within)::after { transform: scaleX(1); }
+section.doc > h2::after { margin-top: 20px; width: 72px; }
+.guide-pause {
+  position: fixed; z-index: 9; bottom: max(16px,env(safe-area-inset-bottom)); right: 16px;
+  border-radius: 50%; width: 44px; height: 44px; padding: 0; cursor: pointer;
+  background: #171719ee; border: 1px solid #ffffff42; color: white; font-size: 15px;
+  box-shadow: 0 3px 15px #0003;
+}
+.guide-pause:hover { border-color: var(--accent); }
+.cta { position: relative; isolation: isolate; overflow: hidden; }
+.echo {
+  position: absolute; z-index: -1; pointer-events: none; width: min(63vw, 1000px);
+  aspect-ratio: 1; top: 50%; right: -10%; translate: 0 -50%;
+}
+.echo i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid #fff6; }
+.setup figcaption { margin: 18px 0 -2%; color: var(--fg-2); font-size: 15px; text-align: center; }
+.echo-play {
+  position: absolute; top: 50%; right: calc(min(31.5vw, 500px) - 10%); translate: 50% -50%;
+  width: min(9vw,140px); aspect-ratio: 1; border-radius: 50%;
+}
+.echo-play::after {
+  content: ""; position: absolute; inset: 0; background: white;
+  clip-path: polygon(17% 0, 100% 50%, 17% 100%);
+}
+.bleed { position: relative; isolation: isolate; overflow: hidden; }
+.bleed::before {
+  content: ""; position: absolute; z-index: -1; inset: -40% 0; pointer-events: none;
+  background: radial-gradient(ellipse closest-side at 70% 50%, #1456c890, transparent);
+}
+@media (max-width: 960px) {
+  .echo { right: -32%; opacity: .6; }
+  .echo-play { display: none; }
+  .guide-pause { bottom: max(10px,env(safe-area-inset-bottom)); right: 10px; }
+  footer { padding-bottom: 60px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .news-list li::after { transition: transform .42s ease-out; }
+  .echo-play { transition: scale .3s ease; }
+  .echo-play:is(:hover,:focus-visible) { scale: 1.12; }
+  .echo i { animation: broadcast 6s linear infinite; }
+  @keyframes broadcast {
+    from { transform: scale(.16); opacity: 0; }
+    15% { opacity: 1; }
+    to { transform: scale(1); opacity: 0; }
+  }
+  .bleed::before { animation: spotlight 8s ease-in-out infinite alternate; }
+  @keyframes spotlight { from { translate: -16% 3%; } to { translate: 12% -6%; } }
+  .uc { --delay: 0s; }
+  .uc:nth-child(2) { --delay: 3s; }
+  .uc:nth-child(3) { --delay: 6s; }
+  .uc-ph { animation: rim 9s ease-in-out var(--delay) infinite; }
+  .uc-ic, .nums .count { animation: tint 9s ease-in-out var(--delay,0s) infinite; }
+  .nums dl>div:nth-child(2) { --delay: 1s; }
+  .nums dl>div:nth-child(3) { --delay: 2s; }
+  @keyframes tint { 0%,36%,100% { color: var(--fg); } 15% { color: #72b3ff; } }
+  @keyframes rim {
+    0%,36%,100% { border-color: var(--line-strong); box-shadow: 0 0 0 transparent; }
+    15% { border-color: #80b4ff; box-shadow: 0 0 50px -10px #2171fb66; }
+  }
+  @media (min-width:901px) {
+    .cinema .devices .phone::before {
+      content: ""; position: absolute; right: 100%; top: 50%; width: 4vw; height: 2px;
+      background: linear-gradient(90deg,transparent,#b4e1ff,#187aff,transparent) no-repeat;
+      background-size: 60% 100%; animation: transmit 2.5s ease-in-out infinite;
+      filter: drop-shadow(0 0 5px #5198ff);
+    }
+    @keyframes transmit { from { background-position: 250% 0; } 65%,to { background-position: -150% 0; } }
+  }
+  @supports (animation-timeline:view()) {
+    section.doc { view-timeline: --chapter; }
+    section.doc > h2::after {
+      animation: chapter linear both; animation-timeline: --chapter;
+      animation-range: entry 15% exit 80%; width: min(100%,180px);
+    }
+    @keyframes chapter { from { transform: scaleX(.08); } to { transform: scaleX(1); } }
+    .news-list li, .uc, .compare tr, .use li {
+      animation: settle linear both; animation-timeline: view(); animation-range: entry 0% cover 22%;
+    }
+    @keyframes settle { from { opacity: .5; translate: 0 22px; } to { opacity: 1; translate: 0; } }
+  }
+}
+.guide-still :is(.uc-ph,.uc-ic,.nums .count,.echo i,.lm-flow path,.lm-pkt),
+.guide-still .bleed::before, .guide-still .cinema .devices .phone::before,
+.guide-still .setup figure::after { animation-play-state: paused; }
