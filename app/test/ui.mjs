@@ -1,6 +1,6 @@
 // PC↔폰 UI 흐름 (크롬 헤드리스 CDP). wrangler dev 필요: BASE=http://127.0.0.1:8799 node test/ui.mjs
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -10,10 +10,18 @@ import assert from "node:assert/strict";
 const BASE = process.env.BASE || "http://127.0.0.1:8799";
 const dir = dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Avoid inheriting earlier runs' saved decks, AI notes or paired phones.
+const profile = mkdtempSync(join(tmpdir(), "cue-ui-"));
 const chrome = spawn(process.env.CHROME || (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome"),
-  ["--headless=new", "--accept-lang=ko", "--disable-features=LocalNetworkAccessChecks", /* #97: https 흉내 덱이 http://127.0.0.1의 embed.js를 불러오게 */ "--remote-debugging-port=9334", "--user-data-dir=" + join(dir, ".chrome-profile-ui"),
+  ["--headless=new", "--accept-lang=ko", "--disable-features=LocalNetworkAccessChecks", /* #97: https 흉내 덱이 http://127.0.0.1의 embed.js를 불러오게 */ "--remote-debugging-port=9334", "--user-data-dir=" + profile,
     "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
-const done = (code) => { chrome.kill(); process.exit(code); };
+const done = (code) => {
+  chrome.once("exit", () => {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+    process.exit(code);
+  });
+  chrome.kill();
+};
 const csp = []; // CSP 위반 콘솔 메시지
 const errs = []; // 페이지 예외
 const SHOT = process.env.SHOT; // 지정하면 화면 캡처를 이 폴더에 저장
@@ -66,22 +74,22 @@ try {
   await pc.send("Page.enable"); await pc.send("DOM.enable");
   await pc.waitFor("!!document.getElementById('file').onchange"); // 모듈 스크립트 로드 후여야 change를 받음
   // #25 첫 화면: 설명·3단계 글자, 어떻게? 링크, 방 만들기 버튼 없음
-  assert.ok(await pc.ev("document.body.innerText.includes('PDF 열기 → 폰으로 QR 찍기 → 폰으로 넘기기. 가입·설치 없음')"));
+  assert.ok(await pc.ev("document.body.innerText.includes('자료를 열고 QR을 찍으면 폰이 리모컨이 돼요.')"));
   assert.ok(await pc.ev("[...document.querySelectorAll('a')].some((a) => a.textContent === '자세히' && a.href.endsWith('SECURITY.md'))"));
   assert.equal(await pc.ev("!!document.getElementById('make')"), false);
   // 언어 전환 버튼: 새로고침 없이 html lang과 문구가 바뀌고, 다시 눌러 한국어로 되돌린다
   assert.equal(await pc.ev("document.getElementById('lang').textContent"), "English");
   await pc.ev("document.getElementById('lang').click()");
-  assert.ok(await pc.ev("document.documentElement.lang === 'en' && document.querySelector('h1').textContent === 'Choose a PDF' && localStorage.lang === 'en' && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/en/#how')")); // 영어면 영문 안내로
+  assert.ok(await pc.ev("document.documentElement.lang === 'en' && document.querySelector('h1').textContent === 'Open a presentation' && localStorage.lang === 'en' && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/en/#how')")); // 영어면 영문 안내로
   await pc.ev("document.getElementById('lang').click()");
-  assert.ok(await pc.ev("document.documentElement.lang === 'ko' && document.querySelector('h1').textContent === 'PDF 고르기'"));
+  assert.ok(await pc.ev("document.documentElement.lang === 'ko' && document.querySelector('h1').textContent === '발표 자료 열기'"));
   await pc.shot("app-pc-empty.png");
   const { root } = await pc.send("DOM.getDocument");
   const { nodeId } = await pc.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#file" });
   // #24 PDF 아닌 파일: 화면 가운데 오류 문구
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "make-fixtures.py")] });
   await pc.waitFor("document.getElementById('msg').style.display === 'block'");
-  assert.equal(await pc.ev(txt("msg")), "PDF, PPTX, 이미지(PNG·JPG·WebP)만 열 수 있어요. KEY·ODP·HWP 같은 다른 형식은 PDF로 내보내서 올려 주세요");
+  assert.equal(await pc.ev(txt("msg")), "PDF, PPTX, .cue, 이미지(PNG·JPG·WebP)만 열 수 있어요. KEY·ODP·HWP 같은 다른 형식은 PDF로 내보내서 올려 주세요");
   assert.ok(await pc.ev("document.body.innerText.includes('PPT는 PDF로 내보내면 돼요') && [...document.querySelectorAll('a')].some((a) => a.href === 'https://guide.cue-present.workers.dev/#how')")); // #38
   // #21 PDF를 열면 QR이 바로 뜸(방 만들기 버튼 없음), 300px 이상, 툴바는 폰이 붙기 전 숨지 않음
   await pc.send("DOM.setFileInputFiles", { nodeId, files: [join(dir, "fixtures/notes-page.pdf")] });
