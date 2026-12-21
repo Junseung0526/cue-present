@@ -275,7 +275,7 @@ const toggle = (/** @type {HTMLElement} */ b, /** @type {boolean} */ on) => { b.
 const flip = (/** @type {HTMLElement} */ b) => toggle(b, b.getAttribute("aria-pressed") !== "true");
 $("more").onclick = () => $("md").showModal();
 $("mdx").onclick = () => $("md").close();
-const light = (/** @type {boolean} */ on) => { document.documentElement.classList.toggle("light", on); toggle($("lt"), on); /** @type {HTMLMetaElement} */ (document.querySelector("meta[name=theme-color]")).content = on ? "#f3f6fc" : "#0b1121"; };
+const light = (/** @type {boolean} */ on) => { document.documentElement.classList.toggle("light", on); toggle($("lt"), on); /** @type {HTMLMetaElement} */ (document.querySelector("meta[name=theme-color]")).content = on ? "#f5f5f6" : "#101011"; };
 light(!!localStorage.light);
 $("lt").onclick = () => { localStorage.light = localStorage.light ? "" : "1"; light(!!localStorage.light); };
 toggle($("vo"), !!localStorage.vo);
