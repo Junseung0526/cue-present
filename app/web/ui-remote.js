@@ -46,6 +46,9 @@ if (st && notes) {
 if (pgb) {
   const fill = () => {
     const a = +(pgb.getAttribute("aria-valuenow") || 0), b = +(pgb.getAttribute("aria-valuemax") || 1);
+    // 장마다 한 칸씩 구분하되, 좁은 칸이 너무 많으면 연속 막대로 표시한다.
+    pgb.style.setProperty("--step", b > 1 && b <= 36 ? (100 / b) + "%" : "100%");
+    st?.classList.toggle("long", a >= 100 || b >= 1000);
     pgb.style.setProperty("--p", String(b ? Math.min(a / b, 1) : 0));
   };
   new MutationObserver(fill).observe(pgb, { attributes: true, attributeFilter: ["aria-valuenow", "aria-valuemax"] }); fill();
