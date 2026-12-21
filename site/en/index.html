@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cue — Your phone is the presentation remote</title>
 <meta name="description" content="Open a PDF, a PPTX or web slides in your browser, scan one QR code, and your phone becomes the remote, with speaker notes, next-slide preview, a timer and AI scripts. Your file is never uploaded.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1121">
 <link rel="alternate" hreflang="ko" href="https://guide.cue-present.workers.dev/">
 <link rel="alternate" hreflang="en" href="https://guide.cue-present.workers.dev/en/">
 <link rel="alternate" hreflang="x-default" href="https://guide.cue-present.workers.dev/">
@@ -27,16 +26,17 @@
 <meta name="twitter:title" content="Cue — Your phone is the presentation remote">
 <meta name="twitter:description" content="Open a PDF, scan once. Your phone becomes the remote. Nothing to install.">
 <meta name="twitter:image" content="https://guide.cue-present.workers.dev/assets/media/og.jpg">
-<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon.svg?v=studio1" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <style>
 /* 토큰: design/디자인가이드.md 와 같은 이름·값 */
 :root{
-  --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
-  --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
-  --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
-  --ok:#15803d; --warn:#a16207; --bad:#b91c1c;
+  color-scheme:dark;
+  --bg:#0b1121; --surface:#111b30; --line:#263553; --line-strong:#435677;
+  --fg:#f3f6fc; --fg-2:#bfcee7; --fg-3:#96a9c7;
+  --accent:#91b4ff; --accent-fg:#fff; --accent-weak:#1d3263;
+  --ok:#54e7b4; --warn:#facc15; --bad:#f87171;
   --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
   --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
@@ -50,12 +50,7 @@
   --ls-body:-.005em; --lh-body:1.7;
   --ls-sm:0; --lh-sm:1.5;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#3d3d3a;
-  --fg:#ededea; --fg-2:#bdbdb8; --fg-3:#93938e;
-  --accent:#6ea8fe; --accent-fg:#0b1220; --accent-weak:#13213a;
-  --ok:#4ade80; --warn:#facc15; --bad:#f87171;
-}}
+
 *{box-sizing:border-box}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs-md)/var(--lh-body) var(--font);letter-spacing:var(--ls-body);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
@@ -196,31 +191,78 @@ footer a:hover{color:var(--fg)}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
-<link rel="stylesheet" href="../assets/story.css">
+<link rel="stylesheet" href="../assets/type.css">
+<link rel="stylesheet" href="../assets/story.css?v=studio1">
+<link rel="stylesheet" href="../assets/guide.css?v=studio1">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img decoding="async" src="../assets/logo.svg" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
+    <a class="brand" href="./"><img decoding="async" src="../assets/logo.svg?v=studio1" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="Page sections">
-      <a href="#new">What’s new</a><a href="#story">How it works</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#use">Use cases</a><a href="#how">Setup</a><a href="#env">Requirements</a><a href="#faq">FAQ</a>
+      <a href="#setup">Setup</a><a href="#deck">Demo</a><a href="#story">Walkthrough</a><a href="#features">Features</a><a href="#faq">FAQ</a>
     </nav>
+    <button class="find-guide" type="button" aria-haspopup="dialog" aria-controls="guide-index" hidden>Find a guide</button>
     <a class="lang" href="../" hreflang="ko" lang="ko">KO</a>
     <a class="btn sm" href="https://cue.cue-present.workers.dev/?lang=en">Start</a>
   </div>
   <div class="readbar" aria-hidden="true"><i></i></div>
 </header>
+<dialog id="guide-index" aria-labelledby="guide-heading">
+  <div class="find-head">
+    <h2 id="guide-heading">Find a guide</h2>
+    <form method="dialog"><button aria-label="Close">×</button></form>
+  </div>
+  <input type="search" autofocus aria-label="Search guides" placeholder="QR, .cue, notes, connection…">
+  <p role="status"></p>
+  <nav aria-label="Guide topics"></nav>
+</dialog>
 
 <main id="main">
-  <section class="deck dark" id="deck" aria-labelledby="h-hero">
+  <section class="launch" aria-labelledby="launch-title">
+    <div class="launch-inner">
+      <div>
+        <h1 id="launch-title">Your phone.<br><em>Your remote.</em></h1>
+        <p>Open slides on a computer and scan the QR code. Your phone shows your notes, the next slide and the time left.</p>
+        <div class="launch-links">
+          <a class="btn" href="https://cue.cue-present.workers.dev/?lang=en">Start presenting ↗</a>
+          <a href="#deck">Try the remote ↓</a>
+        </div>
+      </div>
+      <figure class="product" aria-label="Slide 2 on the monitor and the same slide’s speaker notes on the remote">
+        <div class="display-frame">
+          <img fetchpriority="high" src="../assets/media/display-en.webp" width="1440" height="810" alt="Audience view">
+        </div>
+        <img class="phone-frame" fetchpriority="high" src="../assets/media/phone-en.webp" width="390" height="844" alt="Presenter view">
+      </figure>
+    </div>
+  </section>
+  <section class="setup" id="setup" aria-labelledby="setup-title">
+    <div class="setup-inner">
+      <h2 id="setup-title">From rehearsal to the stage</h2>
+      <div class="setup-grid">
+        <div>
+          <details name="setup" open><summary>Pack your talk into one file</summary><p>Open a PDF, PPTX or images. After rehearsal, choose Presentation setup → Save .cue. Take your slides, notes, time target and up to ten rehearsals to another PC. Save again after edits.</p><a href="#formats">Supported files →</a></details>
+          <details name="setup"><summary>Check the room before you start</summary><p>Open the .cue file on the presentation PC. Scan its QR code, then open Presentation setup to check slide readability, notes and phone response time.</p><a href="#how">Connect your phone →</a></details>
+          <details name="setup"><summary>See when you’ll finish</summary><p>Time every slide for at least one second in rehearsal. Once paired, your phone uses your latest complete run to estimate the total time and show the difference from your target.</p><a href="#rehearsal">Run a rehearsal →</a></details>
+        </div>
+        <figure><img loading="lazy" src="../assets/shots/pc-rehearsal-en.webp" width="1440" height="900" alt="Rehearsal"><img loading="lazy" src="../assets/shots/pc-qr-en.webp" width="1440" height="900" alt="Scan QR"><img loading="lazy" src="../assets/shots/pc-summary-en.webp" width="1440" height="900" alt="Timing summary"></figure>
+      </div>
+    </div>
+  </section>
+  <section class="deck dark" id="deck" aria-labelledby="deck-title">
+    <div class="demo-intro wrap">
+      <h2 id="deck-title">Try the remote.</h2>
+      <p>Tap Next on the remote below to change the slide and its notes.</p>
+    </div>
     <div class="deck-pin" tabindex="0" aria-label="Seven slides. Use the arrow keys or the phone’s Next button">
       <div class="deck-stage">
         <div class="monitor">
         <div class="sl-frame">
-          <article class="sl" data-note="This page is the presentation. Tap Next, scroll, or use the arrow keys.">
+          <article class="sl" data-note="This page is the presentation. Tap Next or use the arrow keys.">
             <p class="sl-k"><span>Cue · The remote you don’t install</span><span>01 / 07</span></p>
-            <h1 id="h-hero"><mark class="hl">Tap your phone</mark>, the slide moves.</h1>
+            <h2 id="h-hero"><mark class="hl">Tap your phone</mark>, the slide moves.</h2>
             <p class="sl-p">Open a PDF or PPTX in your browser, scan one QR code, and your phone is the remote. Free, no sign-up.</p>
             <div class="actions"><a class="btn" href="https://cue.cue-present.workers.dev/?lang=en">Start presenting</a></div>
           </article>
@@ -244,10 +286,10 @@ footer a:hover{color:var(--fg)}
             <h2>No install. No account. <mark class="hl">Just a browser</mark>.</h2>
             <p class="sl-p">The PC needs a browser, the phone needs a camera. Works on locked-down school and venue PCs.</p>
           </article>
-          <article class="sl" data-note="If asked: the server only relays slide numbers and small previews, and stores nothing.">
+          <article class="sl" data-note="The server relays notes and previews to the phone. Original files stay on the PC.">
             <p class="sl-k"><span>Privacy</span><span>06 / 07</span></p>
             <h2>Your file <mark class="hl warm">never leaves this PC</mark>.</h2>
-            <p class="sl-p">PDFs and PPTX files are never uploaded. Only small signals like the slide number travel.</p>
+            <p class="sl-p">PDFs and PPTX files are never uploaded. Cue relays slide numbers, notes and previews to the phone.</p>
           </article>
           <article class="sl" data-note="Last slide. Keep scrolling for the details.">
             <p class="sl-k"><span>Get started</span><span>07 / 07</span></p>
@@ -274,7 +316,7 @@ footer a:hover{color:var(--fg)}
 
   <div class="wrap">
     <figure class="flowvid mask">
-      <video muted loop playsinline preload="none" poster="../assets/media/flow-video-poster-en.jpg" width="1280" height="720"
+      <video controls muted playsinline preload="none" poster="../assets/media/flow-video-poster-en.jpg" width="1280" height="720"
         aria-label="An 8-second loop: open a PDF, connect the phone with a QR code, tap Next and the slide on the PC moves">
         <source src="../assets/media/flow-video-en.webm" type="video/webm">
         <source src="../assets/media/flow-video-en.mp4" type="video/mp4">
@@ -282,7 +324,7 @@ footer a:hover{color:var(--fg)}
     </figure>
     <dl class="facts">
       <div><dt>Nothing to install</dt><dd>A browser on the PC, a camera on the phone. No admin rights needed.</dd></div>
-      <div><dt>Files stay local</dt><dd>PDFs and PPTX files are never uploaded. The server relays slide numbers and small previews only.</dd></div>
+      <div><dt>Files stay local</dt><dd>PDFs and PPTX files are never uploaded. The server relays slide numbers, notes and previews.</dd></div>
       <div><dt>Notes on your phone</dt><dd>Pick the .pptx too, or use a notes-page PDF, and your notes appear on the phone.</dd></div>
       <div><dt>Keeps going offline</dt><dd>If the Wi-Fi drops, it reconnects on its own and syncs the slide. A page refresh picks up where you were.</dd></div>
     </dl>
@@ -295,7 +337,7 @@ footer a:hover{color:var(--fg)}
       <ol class="news-list">
         <li class="rv"><p><a href="#formats">Upload <mark class="hl sv">just a PPTX</mark> and present.</a></p><span>Slides are drawn inside the browser. If there are many charts or SmartArt graphics, save a PDF and pick it too.</span></li>
         <li class="rv"><p><a href="#web">Web slides open <mark class="hl sv">from a link</mark> alone.</a></p><span>reveal.js, Marp and Slidev are recognized automatically. Any other HTML needs one script line.</span></li>
-        <li class="rv"><p><a href="#ai">Edit AI scripts slide by slide and the phone updates <mark class="hl sv">instantly</mark>.</a></p><span>Rewrite a single slide, copy the script or save it as a text file. Scripts stay in this browser only.</span></li>
+        <li class="rv"><p><a href="#ai">Edit AI scripts slide by slide and the phone updates <mark class="hl sv">instantly</mark>.</a></p><span>Rewrite a single slide, copy the script or save it as a text file. Scripts can travel in a .cue file.</span></li>
         <li class="rv"><p><a href="#ai">Text inside images is read <mark class="hl sv">inside this browser</mark>.</a></p><span>Even a PDF whose text is only in images can get a script. The images are never sent anywhere.</span></li>
         <li class="rv"><p><a href="#offline">If the connection drops <mark class="hl sv">it reconnects</mark> on its own.</a></p><span>A refresh picks up where you were, and if you don’t want to wait, tap "Reconnect now" on the phone.</span></li>
         <li class="rv"><p><a href="#features">The air pointer follows your hand <mark class="hl sv">faster</mark>.</a></p><span>Ending a rehearsal keeps the phone connected, so you can go again right away.</span></li>
@@ -328,14 +370,19 @@ footer a:hover{color:var(--fg)}
 
   <section class="story dark" id="story" aria-labelledby="h-story">
     <h2 id="h-story" class="wrap story-h">One talk, start to finish</h2>
+    <div class="story-controls wrap" hidden>
+      <button type="button" class="back">← Back</button>
+      <span role="status"></span>
+      <button type="button" class="forward">Next →</button>
+    </div>
     <div class="stage" aria-hidden="true" data-s="4">
-      <div class="caption"><span class="cn"></span><b class="ct"></b><span class="cp"></span><span class="cnext"></span></div>
+      <div class="caption"><b class="ct"></b><span class="cp"></span></div>
       <div class="devices">
         <div class="pc">
           <div class="pc-bar"><i></i><i></i><i></i><span>cue.cue-present.workers.dev</span></div>
           <div class="pc-scr">
             <div class="home">
-              <div class="h-bar"><img decoding="async" src="../assets/logo.svg" alt="" width="24" height="24">Cue</div>
+              <div class="h-bar"><img decoding="async" src="../assets/logo.svg?v=studio1" alt="" width="24" height="24">Cue</div>
               <div class="h-body">
                 <span class="h-step">01</span>
                 <b class="h-t">Pick a PDF</b>
@@ -395,7 +442,7 @@ footer a:hover{color:var(--fg)}
       <li class="beat" data-s="4"><div class="cap"><h3><mark class="hl">Tap your phone</mark>, the slide moves</h3><p>Walk away from the podium and keep going. The PC and phone always agree on the slide.</p></div></li>
       <li class="beat" data-s="5"><div class="cap"><h3>Notes and the next slide stay <mark class="hl">on your phone</mark> </h3><p>The audience sees the slide. Your phone shows this slide’s notes and a preview of the next.</p></div></li>
       <li class="beat" data-s="6"><div class="cap"><h3>Pause and <mark class="hl">black out the screen</mark></h3><p>Taking questions? Tap Black out. The screen goes dark; tap again to come back.</p></div></li>
-      <li class="beat" data-s="7"><div class="cap"><h3><mark class="hl">Time left</mark> and pace, at a glance</h3><p>The timer starts on your first tap. Set a target and you’ll see the time left and whether you’re ahead or behind.</p></div></li>
+      <li class="beat" data-s="7"><div class="cap"><h3><mark class="hl">Time left</mark> and pace, at a glance</h3><p>Timing starts when paired with a complete rehearsal, or on your first slide change otherwise. Set a target and you’ll see the time left and whether you’re ahead or behind.</p></div></li>
       <li class="beat" data-s="8"><div class="cap"><h3><mark class="hl">Clickers and keyboards</mark> still work</h3><p>Arrow keys, the space bar or a USB clicker on the PC: the phone follows along.</p></div></li>
       <li class="beat" data-s="9"><div class="cap"><h3>PPTX notes are read <mark class="hl">in your browser</mark> </h3><p>Cue pulls per-slide notes from the original .pptx and warns you if the slide count doesn’t match the PDF.</p></div></li>
       <li class="beat" data-s="10"><div class="cap"><h3>When you finish, you get <mark class="hl">time per slide</mark></h3><p>End from the phone or the PC and the connection closes with a per-slide time summary you can download as CSV.</p></div></li>
@@ -449,9 +496,9 @@ footer a:hover{color:var(--fg)}
   <div class="wrap">
     <section class="flow" aria-labelledby="h-flow">
       <h2 id="h-flow">Your file <mark class="hl sv warm">never leaves this PC</mark></h2>
-      <p class="flow-l">The PDF only opens inside the browser on your PC. Only small signals like the slide number pass through the server, and it stores none of them.</p>
+      <p class="flow-l">The PDF only opens inside the browser on your PC. The server keeps slide position and screen state for reconnection. It relays notes and previews without storing them.</p>
       <figure class="link-map">
-        <svg viewBox="0 0 600 132" role="img" aria-label="Diagram linking the presenting PC, a relay server and your phone. Only small signals like the slide number pass through the server; the PDF never leaves the PC.">
+        <svg viewBox="0 0 600 132" role="img" aria-label="Diagram linking the presenting PC, a relay server and your phone. Slide numbers, notes and previews go through the relay. The PDF stays on the PC.">
           <g class="lm-line"><path d="M165 70H246"/><path d="M354 70H450"/></g>
           <g class="lm-flow"><path d="M165 70H246"/><path d="M354 70H450"/></g>
           <g class="lm-dev">
@@ -564,6 +611,7 @@ footer a:hover{color:var(--fg)}
         <table>
           <thead><tr><th scope="col">Format</th><th scope="col">How it opens</th><th scope="col">Notes on the phone</th></tr></thead>
           <tbody>
+            <tr><td>.cue</td><td>Open one project up to 256 MB. Save it again after editing.</td><td>Saved notes and AI scripts</td></tr>
             <tr><td>PDF</td><td>Opens exactly as it looks. The most accurate.</td><td>The lower half of a notes-page PDF</td></tr>
             <tr><td>PPTX alone</td><td>Pick just a .pptx and the slides are drawn inside the browser. If it has charts, SmartArt, video or animations, save a PDF and pick it too.</td><td>Speaker notes from the PPTX</td></tr>
             <tr><td>PDF + PPTX (for notes)</td><td>Slides come from the PDF; only the notes come from the .pptx. You get a warning if hidden slides make the counts differ.</td><td>Speaker notes from the PPTX</td></tr>
@@ -643,7 +691,7 @@ footer a:hover{color:var(--fg)}
         <table style="margin-top:var(--sp-5)">
           <thead><tr><th scope="col">Good to know</th><th scope="col">What it does</th></tr></thead>
           <tbody>
-            <tr><td>Saving</td><td>Scripts are saved only in this browser and come back when you reopen the same file. "Delete AI scripts" removes them.</td></tr>
+            <tr><td>Saving</td><td>Local slides restore scripts in this browser. Save .cue projects again after editing. "Delete AI scripts" removes them.</td></tr>
             <tr><td>Taking it with you</td><td>"Copy script" or "Save as text file" takes the whole script with you.</td></tr>
             <tr><td>Text in images</td><td>For a PDF whose text is only in images, the text is read inside this browser (OCR). Progress is shown, and the images are never sent anywhere.</td></tr>
             <tr><td>Empty slides</td><td>A slide with too little text to go on, like a one-word title, is left blank instead of made up.</td></tr>
@@ -658,7 +706,7 @@ footer a:hover{color:var(--fg)}
       <h2 id="h-rehearsal">Rehearsal<small>Practice alone</small></h2>
       <div class="body">
         <p>Press "Rehearse" (the clock icon) on the PC toolbar and set a goal time per slide (optional). While you practice, the phone shows time spent on this slide against its goal and alerts you when you go over.</p>
-        <p>When you finish, the time summary per slide shows the difference from each goal and your last rehearsal, and you can download it as CSV. Records stay in this browser only. Ending a rehearsal keeps the phone connected, so you can practice again or start the talk right away.</p>
+        <p>When you finish, the time summary per slide shows the difference from each goal and your last rehearsal, and you can download it as CSV. Save a .cue file to take the history with you. Ending a rehearsal keeps the phone connected, so you can practice again or start the talk right away.</p>
         <figure class="shot r-pc" style="margin-top:var(--sp-4)"><img decoding="async" width="1440" height="900" src="../assets/shots/pc-rehearsal-en.webp" alt="Rehearse window on the PC with a goal time (minutes) per slide" loading="lazy"></figure>
       </div>
     </section>
@@ -754,7 +802,7 @@ footer a:hover{color:var(--fg)}
         <details><summary>Does it work on school or office Wi-Fi?</summary><p>Usually, since it uses plain HTTPS like any website. If it’s blocked, switch the phone to mobile data and it still connects. The PC and phone don’t need to share a network.</p></details>
         <details><summary>What if someone else scans the QR code?</summary><p>The remote is bound to the first phone that connects, so nobody else can join with the same code. To switch phones, choose "Show QR again" on the PC toolbar, or "Hand off to another phone" under More on your phone.</p></details>
         <details><summary>What about Keynote, Google Slides or other formats?</summary><p>Export to PDF. Notes are read from a PPTX, a notes-page PDF or web slides.</p></details>
-        <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser’s memory, and reading text inside images (OCR) happens in the browser too. The server only relays the slide number, that slide’s note text and a small preview of the next slide, and stores none of it. The source is public, so you can check. The one exception: when you press "Write script with AI" and agree, each slide’s text and notes go to the department AI server, which returns a script and stores nothing.</p></details>
+        <details><summary>Is my file really never uploaded?</summary><p>Yes. PDFs and PPTX files open only in the PC browser’s memory, and reading text inside images (OCR) happens in the browser too. Cue opens .cue files locally as well. The relay keeps the slide number, slide count and blackout state for reconnection. It forwards notes, previews and timing information without storing them. The source is public, so you can check. The one exception: when you press "Write script with AI" and agree, each slide’s text and notes go to the department AI server, which returns a script and stores nothing.</p></details>
         <details><summary>What if my phone screen turns off?</summary><p>Supported browsers keep the screen on while you present. If it turns off and back on, or you refresh, it reconnects and syncs to the PC’s current slide.</p></details>
         <details><summary>Is it free?</summary><p>Yes, for now. The source is public, so you can also host it yourself.</p></details>
       </div>
@@ -783,6 +831,6 @@ footer a:hover{color:var(--fg)}
     <a href="https://github.com/Junseung0526/cue-present/issues/new/choose">Report a bug</a>
   </div>
 </footer>
-<script src="../assets/story.js" defer></script>
+<script src="../assets/story.js?v=studio1" defer></script>
 </body>
 </html>
