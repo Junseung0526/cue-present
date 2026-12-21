@@ -5,23 +5,41 @@ import { docxText, groups, isNotePdf, pdfNotes, pptxNotes, scriptNotes, thumb } 
 import { deckUrl, webDeck } from "./web-deck.js";
 import { $, demo, doc, err, hooks, nextStart, toast } from "./state.js";
 import { makeRoom, net, send, sendState } from "./room.js";
-import { finish, resetRec, startRec, turn } from "./rehearsal.js";
+import { attachProject, readProject } from "./project.js";
+import { finish, loadHistory, resetRec, startRec, turn } from "./rehearsal.js";
 import { aiReq, aiReset, matchAsk, mix } from "./ai.js";
+const newSession = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 // 화면 오류 이름만 익명 수집(#59). 메시지·스택·URL은 보내지 않음. 같은 이름은 탭 세션당 한 번
 const report = (/** @type {any} */ x) => { const n = typeof x?.name === "string" ? x.name : "other"; if (sessionStorage["err_" + n]) return; sessionStorage["err_" + n] = 1; fetch("/err", { method: "POST", body: JSON.stringify({ n, at: "pc" }), keepalive: true }).catch(() => {}); };
 addEventListener("error", (e) => report(e.error)); addEventListener("unhandledrejection", (e) => { if (e.reason?.name === "AbortError") return e.preventDefault(); report(e.reason); }); // AbortError: 이전 문서를 닫을 때(pdf.js destroy) 진행 중이던 내부 요청이 끊긴 것. 사용자 영향 없음
 
-/** @param {{ doc?: import("./state.js").Doc, data?: ArrayBuffer, url?: string }} src @param {import("./state.js").Notes | null} [notes] */
+/** @param {{ doc?: import("./state.js").Doc, data?: ArrayBuffer, url?: string, files?: File[], project?: import("./project.js").Manifest }} src @param {import("./state.js").Notes | null} [notes] */
 async function open(src, notes) {
-  const old = doc.pdf, pdf = doc.pdf = src.doc || /** @type {import("./state.js").Doc} */ (await pdfjs.getDocument({ isEvalSupported: false, ...src }).promise); // src.doc: PPTX·이미지 어댑터(#96)
+  const old = doc.pdf, pdf = src.doc || /** @type {import("./state.js").Doc} */ (await pdfjs.getDocument({ isEvalSupported: false, ...(src.url ? { url: src.url } : { data: src.data }) }).promise); // src.doc: PPTX·이미지 어댑터(#96)
+  const m = src.project;
+  if (m && m.pages !== pdf.numPages) {
+    await pdf.destroy?.();
+    throw new Error(tr("cueInvalid"));
+  }
+  const notePdf = !pdf.noNote && (m?.notePdf ?? await isNotePdf(pdf));
+  deck?.stop();
+  deck = null;
+  document.body.classList.remove("web");
+  doc.pdf = pdf;
+  doc.session = newSession();
+  doc.minutes = m?.minutes;
   if (old !== pdf) old?.destroy?.().catch(() => {}); // 이전 pdf.js 문서의 워커·메모리를 놓음. PPTX·이미지 어댑터는 destroy가 없어 건너뜀
   doc.pptx = notes || null;
-  tcache.clear(); doc.grp = null; titles = {}; outline = null; resetRec(); $("rh").style.display = "none"; doc.fp = pdf.fingerprints?.[0] || ""; aiReset();
-  doc.notePdf = $("npm").checked = !pdf.noNote && await isNotePdf(pdf); // 자동 감지, 체크박스로 수동 변경
+  tcache.clear(); doc.grp = null; titles = {}; outline = null; resetRec(); $("rh").style.display = "none"; doc.fp = m ? "" : pdf.fingerprints?.[0] || "";
+  aiReset();
+  if (m) doc.aiNotes = m.ai;
+  loadHistory(m?.history);
+  doc.notePdf = $("npm").checked = notePdf; // 자동 감지, 체크박스로 수동 변경
   $("msg").style.display = "none";
   document.body.classList.add("has-pdf"); $("qrw").hidden = false; poke();
   await show(1); calcGroups();
+  attachProject(src.files ?? []);
   if (doc.pptx && doc.pptx.length !== pdf.numPages) { toast(tr("mismatch", { a: doc.pptx.length, b: pdf.numPages }), false, 9000); $("toast").className = "warn"; matchAsk(); }
   await makeRoom(); // PDF를 열면 방과 QR을 바로 만든다
 }
@@ -174,22 +192,55 @@ const fsSync = () => {
   b.querySelector("path")?.setAttribute("d", on ? "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" : "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
 };
 document.addEventListener("fullscreenchange", fsSync); document.addEventListener("webkitfullscreenchange", fsSync);
-$("file").onchange = async (/** @type {Event} */ e) => {
-  const fs = [.../** @type {FileList} */ (/** @type {HTMLInputElement} */ (e.target).files)], by = (/** @type {RegExp} */ re) => fs.find((f) => re.test(f.name)), f = by(/\.pdf$/i), x = by(/\.pptx$/i), s = by(/\.(txt|md|docx)$/i);
-  const imgs = fs.filter((f) => /\.(png|jpe?g|webp)$/i.test(f.name));
-  if (!f && !x && !imgs.length) return err(null, tr("nopdf"));
+let opening = false;
+$("file").onchange = async () => {
+  const selected = Array.from(/** @type {FileList} */ ($("file").files));
+  $("file").value = "";
+  if (!selected.length || opening) return;
+  opening = true;
   $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
-  // 노트: PPTX가 있으면 PPTX, 없으면 대본 파일(TXT/MD/DOCX)(#96)
-  const notes = async () => x ? pptxNotes(await x.arrayBuffer()) : s ? Object.assign(scriptNotes(/\.docx$/i.test(s.name) ? await docxText(await s.arrayBuffer()) : await s.text()), { script: true }) : null;
-  if (!f && !x) { // 이미지 묶음(#96)
-    try { await open({ doc: await (await import("./img-doc.js")).openImages(imgs) }, await notes()); } catch (e) { err(e, tr("imgFail")); }
-    return;
+  const cue = selected.find(f => /\.cue$/i.test(f.name));
+  let failure;
+  try {
+    if (cue && selected.length !== 1) throw new Error(tr("cueInvalid"));
+    const project = cue ? await readProject(cue) : undefined;
+    const files = project?.files ?? selected;
+    const pdf = files.find(f => /\.pdf$/i.test(f.name));
+    const pptx = files.find(f => /\.pptx$/i.test(f.name));
+    const script = files.find(f => /\.(txt|md|docx)$/i.test(f.name));
+    const imgs = files.filter(f => /\.(png|jpe?g|webp)$/i.test(f.name));
+    if (!pdf && !pptx && !imgs.length) return err(new Error(tr("nopdf")), tr("nopdf"));
+    const src = { files: pdf ? [pdf] : pptx ? [pptx] : imgs, project: project?.manifest };
+    /** @type {import("./state.js").Notes | null} */
+    let notes = project?.notes ?? null;
+    const bytes = await pptx?.arrayBuffer();
+    if (!project && bytes) notes = await pptxNotes(bytes);
+    if (!project && !pptx && script) {
+      failure = tr("scriptFail");
+      const text = /\.docx$/i.test(script.name) ? await docxText(await script.arrayBuffer()) : await script.text();
+      notes = Object.assign(scriptNotes(text), { script: true });
+      failure = undefined;
+    }
+    if (pdf) await open({ ...src, data: await pdf.arrayBuffer() }, notes);
+    else if (bytes) {
+      failure = tr("pptxFail");
+      const d = await (await import("./pptx-doc.js")).openPptx(bytes);
+      await open({ ...src, doc: d }, notes);
+      if (d.lossy) { toast(tr("pptxLossy"), false, 9000); $("toast").className = "warn"; }
+    } else {
+      failure = tr("imgFail");
+      const { openImages, orderImages } = await import("./img-doc.js");
+      // Keep the original slide order even if the presenting PC uses a different locale.
+      if (!project) src.files = orderImages(imgs);
+      await open({ ...src, doc: await openImages(src.files, true) }, notes);
+    }
+  } catch (e) {
+    const message = cue ? tr("cueInvalid") : failure || tr("readFail");
+    if (doc.pdf) toast(message);
+    else err(e, message);
+  } finally {
+    opening = false;
   }
-  if (!f) { // PPTX만: 브라우저 안에서 장을 그림(#96). 렌더러는 이때만 불러옴
-    try { const b = await /** @type {File} */ (x).arrayBuffer(), d = await (await import("./pptx-doc.js")).openPptx(b); await open({ doc: d }, await pptxNotes(b)); if (d.lossy) { toast(tr("pptxLossy"), false, 9000); $("toast").className = "warn"; } } catch (e) { err(e, tr("pptxFail")); }
-    return;
-  }
-  try { await open({ data: await f.arrayBuffer() }, await notes()); } catch (e) { err(e, s && !x ? tr("scriptFail") : undefined); }
 };
 // 발표 중 바는 마우스를 움직일 때만 보이고 3초 뒤 숨김
 /** @type {ReturnType<typeof setTimeout> | undefined} */ let hideT;
@@ -240,6 +291,10 @@ $("wf").onsubmit = (/** @type {Event} */ e) => {
   if (!u) return err(null, tr("webHttps"));
   deck?.stop(); doc.pdf?.destroy?.().catch(() => {}); doc.pdf = null; doc.pptx = doc.aiNotes = doc.grp = null; doc.notePdf = false; doc.fp = ""; resetRec();
   document.body.classList.add("web"); $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
+  $("projectBtn").hidden = true;
+  doc.session = newSession();
+  doc.minutes = undefined;
+  loadHistory();
   deck = webDeck(u, $("deckf"), onDeck, (k) => { if (!doc.pdf) { deck?.stop(); deck = null; document.body.classList.remove("web"); err(null, tr(k)); } });
 };
 $("embc").textContent = `<script src="${location.origin}/embed.js"></script>`;
