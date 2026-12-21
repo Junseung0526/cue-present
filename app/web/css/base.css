@@ -1,7 +1,10 @@
 /* 두 화면 공통 바탕: 리셋, 글자 기본, 포커스, 선택색, 스크롤바, 누르는 버튼 움직임 */
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-tap-highlight-color:transparent}
+html{-webkit-tap-highlight-color:transparent;font-family:var(--font);text-rendering:optimizeLegibility}
+button,input,textarea,select{font-family:inherit}
+button:enabled{cursor:pointer}
+button:disabled{cursor:default}
 html,body{margin:0;background:var(--bg);color:var(--fg);word-break:keep-all;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 :focus:not(:focus-visible){outline:none}
