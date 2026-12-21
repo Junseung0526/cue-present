@@ -1,4 +1,5 @@
 // @ts-check
+import { forecast } from "./pace.js";
 /** @import { AiStatus, FromRemote, ToRemote } from "../types/msg.js" */
 const h = new URLSearchParams(location.hash.slice(1));
 if (h.has("lang")) { h.delete("lang"); history.replaceState(null, "", "#" + h); } // 언어는 i18n.js가 읽고 저장함. 주소에 남기면 폰에서 바꾼 언어를 새로고침이 덮음
@@ -69,6 +70,7 @@ function connect() {
     last = Date.now();
     if (e.data === "pong") return;
     const m = /** @type {ToRemote} */ (JSON.parse(e.data));
+    if (m.t === "probe") return sendMsg(m);
     if (m.t === "paired") { localStorage[/** @type {string} */ (room)] = m.key; if (h.has("h")) { h.delete("h"); history.replaceState(null, "", "#" + h); } if (waiting) { waiting = false; connect(); } return; } // 넘겨받은 1회용 h는 주소에서 지움. 새로고침하면 세션 키로 붙음. PC가 허용했으면(#100) 닫힘을 기다리지 않고 새 키로 바로 다시 붙음
     if (m.t === "handoff") return showHandoff(m); // 넘겨주기 QR(#36)
     if (m.t === "denied") { halt = true; if (ws) { ws.onclose = null; ws.close(); } return lock(m.busy ? "lBusy" : "lDenied"); } // PC가 거부·시간초과, 또는 다른 폰이 대기 중(#100)
@@ -85,7 +87,7 @@ function connect() {
     }
     if (m.t === "ais") return aiStatus(m); // AI 대본 진행 상태(#73)
     if (m.t !== "state") return;
-    if (m.page !== pg) { scr().scrollTop = pos = 0; pt = Date.now(); pw = 0; if (pg && !t0) setT0(pt); } // 장이 바뀌면 대본 맨 위로, 장 시간 다시 잼. 첫 장 변경(폰·PC 키보드 어느 쪽이든)에 타이머 시작(#88)
+    syncSession(m);
     if (m.total !== tot) { tc.clear(); treq.clear(); } // 장 수가 바뀌면 다른 파일: 썸네일 캐시 비움
     gl = m.goal || 0;
     info = `${m.page} / ${m.total}`; st.replaceChildren(String(m.page), Object.assign(document.createElement("span"), { textContent: ` / ${m.total}` })); pg = m.page; tot = m.total;
@@ -131,7 +133,69 @@ function toast(msg, label, fn, ms = 5000) {
   if (label) { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { fn?.(); e.hidden = true; }; e.append(b); }
   e.hidden = false; clearTimeout(tt); tt = setTimeout(() => (e.hidden = true), ms);
 }
-// 타이머: 첫 장 변경에 시작
+// 리허설 기록이 있는 발표는 연결부터 재고, 나머지는 기존처럼 첫 장 변경에 시작한다.
+let session = "";
+/** @type {[number, number, number] | undefined} */
+let pace;
+/** @param {import("../types/msg.js").State} m */
+function syncSession(m) {
+  const changed = !!m.session && session !== m.session;
+  if (changed && m.session) {
+    const previous = session || sessionStorage["deck:" + room];
+    if (previous && previous !== m.session) {
+      setT0(0);
+      warned = pg = 0;
+      tc.clear();
+      treq.clear();
+      for (const id of ["rem", "pace", "forecast", "gt", "tmsg"]) $(id).textContent = "";
+      $("el").textContent = "00:00";
+    }
+    session = m.session;
+    try { sessionStorage["deck:" + room] = session; } catch {}
+  }
+  if (changed && m.minutes === undefined) {
+    // 일반 자료에만 폰의 기본값을 적용한다. 프로젝트의 명시적인 0은 목표 해제다.
+    $("min").value = localStorage.min || "";
+    if (+$("min").value > 0) sendDuration();
+  } else if (m.minutes !== undefined && +$("min").value !== m.minutes && document.activeElement !== $("min")) {
+    $("min").value = m.minutes || "";
+    warned = 0;
+  }
+  const now = Date.now();
+  if (m.page !== pg) {
+    scr().scrollTop = pos = 0;
+    pt = now;
+    pw = 0;
+    if (pg && !t0) setT0(pt);
+  }
+  // 중계기가 보관한 기본 state에는 세션과 페이스가 없다. PC가 보낸 최신 상태에서만 복원한다.
+  if (!m.session) return;
+  if (m.pace && (!pace || changed)) {
+    pt = now;
+    if (changed && t0) {
+      try {
+        const saved = JSON.parse(sessionStorage["slide:" + room]);
+        if (saved.session === session && saved.page === m.page && Number.isSafeInteger(saved.at) &&
+            saved.at >= t0 && saved.at <= now) pt = saved.at;
+      } catch {}
+    } else setT0(now);
+    warned = 0;
+  }
+  if (m.pace && (!pace || changed || m.page !== pg)) saveSlideStart(m.page);
+  pace = m.pace;
+}
+
+/** @param {number} page */
+function saveSlideStart(page) {
+  try { sessionStorage["slide:" + room] = JSON.stringify({ session, page, at: pt }); } catch {}
+}
+
+function sendDuration() {
+  const minutes = Math.max(0, Math.min(1440, Math.round(+$("min").value || 0)));
+  $("min").value = minutes || "";
+  if (session) sendMsg({ t: "duration", session, minutes });
+}
+
 let t0 = +sessionStorage["t0:" + room] || 0, warned = 0, pos = 0, pt = 0, pw = 0, gl = 0; // 새로고침해도 경과 시간이 이어지게 탭에 저장(#89)
 const setT0 = (/** @type {number} */ v) => { t0 = v; try { sessionStorage["t0:" + room] = v; } catch {} };
 const goal = () => (+$("min").value || 0) * 60000;
@@ -153,17 +217,31 @@ setInterval(() => {
   });
   const gap = g && tot ? (pg - 1) / tot - d / g : 0; // 끝낸 장 비율 - 시간 비율
   $("rem").textContent = g ? (d <= g ? tr("left", { t: mss(Math.ceil((g - d) / 1000)) }) : tr("over", { t: pad(Math.floor((d - g) / 1000)) })) : "";
-  $("pace").textContent = g ? tr("pace", { p: tr(gap > 0.1 ? "fast" : gap < -0.1 ? "slow" : "fine") }) : "";
+  $("pace").textContent = !pace && g ? tr("pace", { p: tr(gap > 0.1 ? "fast" : gap < -0.1 ? "slow" : "fine") }) : "";
   $("pace").className = gap > 0.1 ? "fast" : gap < -0.1 ? "slow" : "";
+  if (pace) {
+    const { finish, gap } = forecast(pace, s, Math.floor((Date.now() - pt) / 1000), g / 1000);
+    const ko = lang() === "ko";
+    const baseline = ko ? (g ? "목표" : "연습") : (g ? "target" : "rehearsal");
+    const delta = (gap > 0 ? "+" : gap < 0 ? "−" : "±") + mss(Math.abs(gap));
+    const label = ko ? "예상 종료" : "Est. total";
+    $("forecast").textContent = label + " " + mss(finish) + " · " + baseline + " " + delta;
+    $("forecast").className = gap > 0 ? "slow" : "";
+  } else $("forecast").textContent = "";
   $("gt").textContent = gl && pt ? tr("thisSlide", { a: mss(Math.floor((Date.now() - pt) / 1000)), b: mss(gl) }) : "";
   if (gl && !pw && pt && Date.now() - pt >= gl * 1000) { pw = 1; alarm(tr("goalOver")); } // 리허설 장별 목표 초과
 }, 500);
 $("min").value = localStorage.min || "";
-$("min").onchange = () => { localStorage.min = $("min").value; warned = 0; };
+$("min").onchange = () => { sendDuration(); localStorage.min = $("min").value; warned = 0; };
 $("rst").onclick = () => {
-  const o = [t0, warned]; setT0(0); warned = 0; $("md").close();
-  for (const k of ["rem", "pace", "gt", "tmsg"]) $(k).textContent = ""; $("el").textContent = "00:00";
-  toast(tr("resetDone"), tr("undo"), () => { setT0(o[0]); warned = o[1]; });
+  const o = [t0, warned, pt];
+  pt = Date.now();
+  setT0(pace ? pt : 0);
+  if (pace) saveSlideStart(pg);
+  warned = 0;
+  $("md").close();
+  for (const k of ["rem", "pace", "forecast", "gt", "tmsg"]) $(k).textContent = ""; $("el").textContent = "00:00";
+  toast(tr("resetDone"), tr("undo"), () => { setT0(o[0]); warned = o[1]; pt = o[2]; if (pace) saveSlideStart(pg); });
 };
 let fz = +localStorage.fz || 1.25;
 const setFz = (/** @type {number} */ d) => { fz = Math.min(3, Math.max(0.875, fz + d)); localStorage.fz = fz; $("notes").style.fontSize = fz + "rem"; };
@@ -197,7 +275,7 @@ const toggle = (/** @type {HTMLElement} */ b, /** @type {boolean} */ on) => { b.
 const flip = (/** @type {HTMLElement} */ b) => toggle(b, b.getAttribute("aria-pressed") !== "true");
 $("more").onclick = () => $("md").showModal();
 $("mdx").onclick = () => $("md").close();
-const light = (/** @type {boolean} */ on) => { document.documentElement.classList.toggle("light", on); toggle($("lt"), on); /** @type {HTMLMetaElement} */ (document.querySelector("meta[name=theme-color]")).content = on ? "#F2F1EE" : "#0D0D0E"; };
+const light = (/** @type {boolean} */ on) => { document.documentElement.classList.toggle("light", on); toggle($("lt"), on); /** @type {HTMLMetaElement} */ (document.querySelector("meta[name=theme-color]")).content = on ? "#f3f6fc" : "#0b1121"; };
 light(!!localStorage.light);
 $("lt").onclick = () => { localStorage.light = localStorage.light ? "" : "1"; light(!!localStorage.light); };
 toggle($("vo"), !!localStorage.vo);
