@@ -46,19 +46,15 @@ export const demo = () => {
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   /** @type {any} */ (window).__demo = anims; // 캡처·측정용(정해진 시점으로 옮겨 보기)
   if (matchMedia("(pointer: fine)").matches) {
-    const stage = q(".stage"), scr = q(".scr"), lzm = q(".lzm");
-    let tx = 0, ty = 0, rx = 0, ry = 0, mx = 0, my = 0, lx = -1, ly = -1, onScr = false, raf2 = 0;
+    const scr = q(".scr"), lzm = q(".lzm");
+    let mx = 0, my = 0, lx = -1, ly = -1, onScr = false, raf2 = 0;
     const tick = () => {
-      rx += (tx - rx) * 0.08; ry += (ty - ry) * 0.08;
-      stage.style.transform = `rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
       if (onScr) { lx = lx < 0 ? mx : lx + (mx - lx) * 0.3; ly = ly < 0 ? my : ly + (my - ly) * 0.3; lzm.style.transform = `translate(${lx}px,${ly}px)`; }
-      raf2 = Math.abs(tx - rx) + Math.abs(ty - ry) > 0.01 || (onScr && Math.abs(mx - lx) + Math.abs(my - ly) > 0.3) ? requestAnimationFrame(tick) : 0;
+      raf2 = (onScr && Math.abs(mx - lx) + Math.abs(my - ly) > 0.3) ? requestAnimationFrame(tick) : 0;
     };
     const kick = () => { if (!raf2) raf2 = requestAnimationFrame(tick); };
     addEventListener("pointermove", (e) => {
       if (!seen || document.body.classList.contains("has-pdf")) return;
-      const r = demo.getBoundingClientRect(), nx2 = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (innerWidth / 2))), ny2 = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (innerHeight / 2)));
-      tx = -ny2 * 2.5; ty = nx2 * 2.5;
       const vp = /** @type {HTMLElement} */ (scr.firstElementChild).getBoundingClientRect();
       const inS = getComputedStyle(scr).display !== "none" && e.clientX >= vp.left && e.clientX <= vp.right && e.clientY >= vp.top && e.clientY <= vp.bottom;
       if (inS !== onScr) { onScr = inS; lzm.style.opacity = inS ? "1" : "0"; if (!inS) { lx = ly = -1; } }
