@@ -1,14 +1,15 @@
 /* 법적 문서 페이지. 토큰은 site/index.html, design/디자인가이드.md 와 같은 이름·값 */
 :root{
-  --bg:#ffffff; --surface:#f6f6f4; --line:#e4e4e0; --line-strong:#cfcfca;
-  --fg:#1a1a18; --fg-2:#4a4a46; --fg-3:#6b6b66;
-  --accent:#1a73e8; --accent-fg:#ffffff; --accent-weak:#eaf2fd;
-  --warn:#a16207; --warn-weak:#fbf5e6;
-  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+  --bg:#0b1121; --surface:#111b30; --line:#263553; --line-strong:#435677;
+  --fg:#f3f6fc; --fg-2:#bfcee7; --fg-3:#96a9c7;
+  --accent:#91b4ff; --accent-fg:#fff; --accent-weak:#1d3263;
+  --warn:#ffda75; --warn-weak:#2a241b;
+  --font:"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
   --fs-xs:13px; --fs-sm:15px; --fs-md:17px; --fs-lg:20px; --fs-xl:28px; --fs-2xl:40px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
-  --r-sm:4px; --r-md:8px; --r-lg:12px;
+  --r-sm:6px; --r-md:10px; --r-lg:18px;
   --w-page:1080px;
   /* 글자 리듬: 디스플레이(60px+) / 섹션 제목 / 소제목 / 본문 / 작은 글자. 개별 요소는 이 값만 쓴다 */
   --ls-display:-.03em; --lh-display:1.1;
@@ -17,12 +18,6 @@
   --ls-body:-.005em; --lh-body:1.7;
   --ls-sm:0; --lh-sm:1.5;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#111111; --surface:#1a1a19; --line:#2c2c2a; --line-strong:#3d3d3a;
-  --fg:#ededea; --fg-2:#bdbdb8; --fg-3:#93938e;
-  --accent:#6ea8fe; --accent-fg:#0b1220; --accent-weak:#13213a;
-  --warn:#facc15; --warn-weak:#221d0c;
-}}
 *{box-sizing:border-box}
 html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -37,14 +32,14 @@ a:hover{text-decoration-color:currentColor}
 
 /* 공통 머리·바닥(메인 사이트와 같은 결) */
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-header.top .wrap{display:flex;align-items:center;gap:var(--sp-5);height:56px}
-.brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:700;text-decoration:none;letter-spacing:var(--ls-h3)}
-.brand img{width:22px;height:22px}
+header.top .wrap{display:flex;align-items:center;height:70px;max-width:1248px;gap:clamp(12px,3vw,24px)}
+.brand{font-size:24px;display:flex;align-items:center;gap:var(--sp-2);font-weight:700;text-decoration:none;letter-spacing:var(--ls-h3)}
+.brand img{width:30px;height:30px}
 .hub-link{font-size:var(--fs-sm);color:var(--fg-2);text-decoration:none}
 .hub-link:hover{color:var(--fg)}
-.btn{display:inline-block;padding:10px 18px;border-radius:var(--r-md);background:var(--accent);color:var(--accent-fg);font-weight:600;font-size:var(--fs-sm);line-height:var(--lh-sm);text-decoration:none;border:1px solid var(--accent)}
+.btn{display:inline-block;padding:10px 18px;border-radius:999px;background:#2855f5;color:var(--accent-fg);font-weight:600;font-size:var(--fs-sm);line-height:var(--lh-sm);text-decoration:none;border:1px solid #2855f5}
 .btn:hover{filter:brightness(1.08)}
-.btn.sm{padding:6px 12px;margin-left:auto}
+.btn.sm{padding:8px clamp(10px,3vw,20px);margin-left:auto}
 footer{border-top:1px solid var(--line);margin-top:var(--sp-8);padding:var(--sp-6) 0 var(--sp-8);font-size:var(--fs-sm);color:var(--fg-3)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-5)}
 footer .wrap>span{margin-right:auto}
@@ -62,15 +57,15 @@ article,main>*{max-width:740px}
 .toc-d a,.toc-m a{display:block;padding:5px 0 5px var(--sp-3);color:var(--fg-2);text-decoration:none;border-left:2px solid var(--line)}
 .toc-d a:hover,.toc-m a:hover{color:var(--fg)}
 .toc-d li.d3 a,.toc-m li.d3 a{padding-left:var(--sp-5);font-size:var(--fs-xs)}
-.toc-d a.current{color:var(--fg);font-weight:600;border-left-color:var(--accent)}
+.toc-d a.current{background:var(--accent-weak);color:var(--accent);font-weight:600;border-left-color:var(--accent)}
 .toc-m{display:none}
 
 /* 문서 머리 */
 .crumb{margin:0 0 var(--sp-3);font-size:var(--fs-sm)}
 .crumb a{color:var(--fg-3);text-decoration:none}
 .crumb a:hover{color:var(--fg)}
-h1{font-size:var(--fs-xl);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);margin:0 0 var(--sp-4);font-weight:700}
-.hub h1{font-size:var(--fs-xl)}
+h1{font-size:clamp(28px,4vw,44px);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);margin:0 0 var(--sp-4);font-weight:700}
+.hub h1{font-size:clamp(28px,4vw,44px)}
 .meta{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);margin:0 0 var(--sp-3);font-size:var(--fs-sm)}
 .meta div{display:flex;gap:var(--sp-2)}
 .meta dt{color:var(--fg-3)}
@@ -84,8 +79,8 @@ h1{font-size:var(--fs-xl);line-height:var(--lh-h2);letter-spacing:var(--ls-h2);m
 .band{border:1px solid var(--warn);background:var(--warn-weak);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin:0 0 var(--sp-5);font-size:var(--fs-sm);line-height:var(--lh-body)}
 .band p{margin:0}
 .band p+p{margin-top:var(--sp-1)}
-.summary{border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line);padding:var(--sp-4) 0;margin:0 0 var(--sp-6)}
-.summary-title{margin:0 0 var(--sp-2);font-size:var(--fs-sm);font-weight:700}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(16px,3vw,28px);margin:0 0 var(--sp-6)}
+.summary-title{color:var(--accent);margin:0 0 var(--sp-2);font-size:var(--fs-sm);font-weight:700}
 .summary ul{margin:0;padding-left:1.2em;font-size:var(--fs-sm);line-height:var(--lh-body);color:var(--fg-2)}
 .summary li+li{margin-top:var(--sp-1)}
 .summary .basis{margin-left:var(--sp-1);font-size:var(--fs-xs);color:var(--fg-3);white-space:nowrap}
@@ -188,7 +183,7 @@ html.js .totop.on{opacity:1;pointer-events:auto}
 /* 인쇄 */
 @media print{
   @page{margin:18mm 16mm}
-  :root{--bg:#fff;--fg:#000;--fg-2:#222;--fg-3:#444;--line:#bbb;--line-strong:#888;--warn-weak:#fff;--warn:#000}
+  :root{color-scheme:light;--accent:#111;--surface:#fff;--bg:#fff;--fg:#000;--fg-2:#222;--fg-3:#444;--line:#bbb;--line-strong:#888;--warn-weak:#fff;--warn:#000}
   body{font-size:11pt}
   header.top,footer,.toc-d,.toc-m,.totop,.skip,.crumb,.head-links,.pager,.contact,.anchor,.summary-note{display:none!important}
   .page{display:block;padding:0}
