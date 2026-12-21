@@ -26,7 +26,7 @@
 <meta name="twitter:title" content="Cue — Your phone is the presentation remote">
 <meta name="twitter:description" content="Open a PDF, scan once. Your phone becomes the remote. Nothing to install.">
 <meta name="twitter:image" content="https://guide.cue-present.workers.dev/assets/media/og.jpg">
-<link rel="icon" href="../assets/favicon.svg?v=studio2" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon.svg?v=stage3" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <style>
@@ -192,14 +192,14 @@ footer a:hover{color:var(--fg)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 <link rel="stylesheet" href="../assets/type.css">
-<link rel="stylesheet" href="../assets/story.css?v=studio2">
-<link rel="stylesheet" href="../assets/guide.css?v=studio2">
+<link rel="stylesheet" href="../assets/story.css?v=stage3">
+<link rel="stylesheet" href="../assets/guide.css?v=stage3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img decoding="async" src="../assets/logo.svg?v=studio2" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
+    <a class="brand" href="./"><img decoding="async" src="../assets/logo.svg?v=stage3" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="Page sections">
       <a href="#setup">Setup</a><a href="#deck">Demo</a><a href="#story">Walkthrough</a><a href="#features">Features</a><a href="#faq">FAQ</a>
     </nav>
@@ -221,10 +221,11 @@ footer a:hover{color:var(--fg)}
 
 <main id="main">
   <section class="launch" aria-labelledby="launch-title">
+    <canvas class="signal" aria-hidden="true"></canvas>
     <div class="launch-inner">
       <div>
         <h1 id="launch-title">Change slides<br><em>from your phone.</em></h1>
-        <p>Open slides on a computer and scan the QR code. Your phone shows your notes, the next slide and the time left.</p>
+        <p>Open your slides and scan the QR code.<br>Only you see the notes and the next slide.</p>
         <div class="launch-links">
           <a class="btn" href="https://cue.cue-present.workers.dev/?lang=en">Start presenting ↗</a>
           <a href="#deck">Try the remote ↓</a>
@@ -240,13 +241,13 @@ footer a:hover{color:var(--fg)}
             <div class="sample-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           </div>
         </div>
-        <div class="phone-frame" aria-hidden="true">
-          <div><b>1</b> / 3 <time>00:00</time></div>
+        <div class="phone-frame">
+          <div><b>1</b> / 3 <time aria-hidden="true">00:00</time></div>
           <div class="sample-progress"></div>
           <div class="sample-note">We served 248 cups a day, up 32 from May.</div>
           <div class="sample-note" hidden>Most orders came in at lunch. Let’s add a shift at noon.</div>
           <div class="sample-note" hidden>Seven in ten took their coffee to go. Could we widen the pickup counter?</div>
-          <span>Previous</span><span>Next</span>
+          <button type="button">Previous</button><button type="button">Next</button>
         </div>
         <button class="sample-toggle" type="button" hidden>Pause</button>
       </figure>
@@ -396,7 +397,7 @@ footer a:hover{color:var(--fg)}
           <div class="pc-bar"><i></i><i></i><i></i><span>cue.cue-present.workers.dev</span></div>
           <div class="pc-scr">
             <div class="home">
-              <div class="h-bar"><img decoding="async" src="../assets/logo.svg?v=studio2" alt="" width="24" height="24">Cue</div>
+              <div class="h-bar"><img decoding="async" src="../assets/logo.svg?v=stage3" alt="" width="24" height="24">Cue</div>
               <div class="h-body">
                 <span class="h-step">01</span>
                 <b class="h-t">Pick a PDF</b>
@@ -845,6 +846,6 @@ footer a:hover{color:var(--fg)}
     <a href="https://github.com/Junseung0526/cue-present/issues/new/choose">Report a bug</a>
   </div>
 </footer>
-<script src="../assets/story.js?v=studio2" defer></script>
+<script src="../assets/story.js?v=stage3" defer></script>
 </body>
 </html>
