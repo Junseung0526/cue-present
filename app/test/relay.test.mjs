@@ -66,6 +66,32 @@ test("2. remote next -> screen 수신, screen state -> remote 수신", async () 
   screen.close(); remote.close();
 });
 
+test("리허설 페이스·발표 시간과 왕복 점검은 중계만 하고 다시 붙을 때 저장된 상태에는 빠진다", async (t) => {
+  const { room, screen: st, remote: rt } = await newRoom();
+  const pc = await open(room, "screen", st);
+  const phone = await open(room, "remote", rt);
+  t.after(() => { pc.close(); phone.close(); });
+  const session = "test-session";
+  const base = { t: "state", page: 1, total: 3, black: false };
+  const state = { ...base, minutes: 5, session, pace: [0, 30, 240] };
+  pc.send(JSON.stringify(state));
+  assert.deepEqual(await until(() => phone.queue.find(m => m.t === "state")), state);
+  const probe = { t: "probe", id: 12 };
+  pc.send(JSON.stringify(probe));
+  assert.deepEqual(await until(() => phone.queue.find(m => m.t === "probe")), probe);
+  phone.send(JSON.stringify(probe));
+  assert.deepEqual(await until(() => pc.queue.find(m => m.t === "probe")), probe);
+  const duration = { t: "duration", session, minutes: 6 };
+  phone.send(JSON.stringify({ ...duration, minutes: -1 }));
+  phone.send(JSON.stringify(duration));
+  assert.deepEqual(await until(() => pc.queue.find(m => m.t === "duration")), duration);
+  pc.send(JSON.stringify({ ...base, page: 2, pace: [12, 10, 5], minutes: -1 }));
+  assert.deepEqual(await until(() => phone.queue.find(m => m.page === 2)), { ...base, page: 2 });
+  const next = await open(room, "remote", rt, await key(phone));
+  t.after(() => next.close());
+  assert.deepEqual(await until(() => next.queue.find(m => m.t === "state")), { ...base, page: 2 });
+});
+
 test("3. 잘못된 토큰 401 (Worker 단계)", async () => {
   const { room } = await newRoom();
   const r = await fetch(`${BASE}/rooms/${room}/ws?role=remote&token=${"0".repeat(32)}`);
