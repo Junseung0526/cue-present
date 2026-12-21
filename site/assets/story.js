@@ -1,4 +1,4 @@
-// 안내 사이트 스크롤 이야기. 글(.beat)이 화면 가운데를 지나면 고정 무대의 PC·폰 상태를 그 장면으로 바꾼다.
+// 안내 사이트의 단계별 시연과 리모컨 체험.
 // CSP: 외부 스크립트 파일만 쓴다(인라인 금지).
 (function () {
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -110,7 +110,67 @@
       root.dataset.sig = fwd ? s.sig || "" : "";
       if (fwd) restart(root, "act");
     }
-    return { show: show, setT: setT, busy: function () { return !!raf; } };
+    return { show: show, setT: setT };
+  }
+
+  // Each section owns a short stretch of ordinary document scroll. Moving the
+  // playhead for a click also updates the native scroll position so the next
+  // wheel or keyboard event continues from the visible slide.
+  const wide = matchMedia("(min-width: 901px) and (min-height: 740px) and (prefers-reduced-motion: no-preference)");
+  function timeline(section, count, render) {
+    const scene = document.createElement("div");
+    scene.className = "cinema-scene";
+    scene.append(...section.childNodes);
+    section.append(scene);
+    section.style.setProperty("--steps", count - 1);
+    let frame = 0;
+    let previous = 0;
+    const clamp = x => Math.max(0, Math.min(1, x));
+    function measure() {
+      const rect = section.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(scene).top);
+      return { offset: top - rect.top, span: rect.height - scene.offsetHeight };
+    }
+    function update() {
+      frame = 0;
+      if (!section.classList.contains("cinema")) return;
+      const { offset, span } = measure();
+      if (span <= 0) return;
+      const progress = clamp(offset / span);
+      if (previous === progress) return;
+      previous = progress;
+      const position = progress * (count - 1);
+      const index = Math.round(position);
+      scene.style.setProperty("--played", progress.toFixed(4));
+      render(index);
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    function adapt() {
+      section.classList.toggle("cinema", wide.matches);
+      previous = null;
+      if (wide.matches) schedule();
+    }
+    wide.addEventListener("change", adapt);
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) {
+        window.addEventListener("scroll", schedule, { passive: true });
+        schedule();
+      } else {
+        window.removeEventListener("scroll", schedule);
+      }
+    });
+    observer.observe(section);
+    window.addEventListener("resize", schedule);
+    adapt();
+    return index => {
+      if (wide.matches) {
+        const { offset, span } = measure();
+        window.scrollBy({ top: span * index / (count - 1) - offset, behavior: "instant" });
+      }
+      render(index);
+    };
   }
 
   var V = view(stage), cur = 0;
@@ -119,57 +179,46 @@
     var prev = cur; cur = n;
     stage.dataset.s = n;
     var cap = beats[n - 1].querySelector(".cap");
-    q(".cn").textContent = n + " / " + beats.length;
     q(".ct").innerHTML = cap.querySelector("h3").innerHTML; // 우리 마크업(형광펜 mark)만 들어 있음
-    q(".cnext").textContent = beats[n] ? L("다음: ", "Next: ") + beats[n].querySelector("h3").textContent : "";
     q(".cp").textContent = cap.querySelector("p").textContent;
     restart(q(".caption"), "swap");
     V.show(S[n], n > prev);
   }
 
-  // 화면 가운데 가로선을 지나는 글을 현재 장면으로
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) go(+e.target.dataset.s); });
-  }, { rootMargin: "-50% 0px -50% 0px" });
-  beats.forEach(function (el) { io.observe(el); });
-  go(1);
-
-  // 장면 사이에서도 스크롤하는 만큼 폰 타이머가 흐른다(발표가 진행되는 느낌)
-  var tq = false;
-  addEventListener("scroll", function () {
-    if (tq) return; tq = true;
-    requestAnimationFrame(function () {
-      tq = false;
-      if (!cur) return;
-      var a = S[cur], b = S[cur + 1];
-      var r = beats[cur - 1].getBoundingClientRect(), k = Math.min(1, Math.max(0, (innerHeight / 2 - r.top) / r.height));
-      q(".caption").classList.toggle("peek", k > 0.62 && cur < beats.length);
-      if (!a || !b || a.t === undefined || b.t === undefined || V.busy()) return;
-      V.setT(Math.round(a.t + (b.t - a.t) * k * 0.9));
-    });
-  }, { passive: true });
-
-  // 헤더 바로 아래 1px 줄에 다크 섹션이 걸려 있으면 헤더도 어둡게
-  // shortcut: rootMargin은 로드 때 창 높이로 고정, 창 크기를 크게 바꾸면 경계가 어긋남
-  var head = document.querySelector("header.top"), darks = new Set();
-  if (head) {
-    var hio = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { e.isIntersecting ? darks.add(e.target) : darks.delete(e.target); });
-      head.classList.toggle("dark", darks.size > 0);
-      if (!head.classList.contains("ready")) requestAnimationFrame(function () { requestAnimationFrame(function () { head.classList.add("ready"); }); });
-    }, { rootMargin: "-56px 0px -" + Math.max(0, innerHeight - 57) + "px 0px" });
-    document.querySelectorAll("main .dark").forEach(function (x) { hio.observe(x); });
+  var controls = document.querySelector(".story-controls");
+  var back = controls.querySelector(".back"), forward = controls.querySelector(".forward");
+  function step(n) {
+    if (n === cur) return;
+    go(n);
+    back.disabled = n === 1;
+    forward.textContent = n === beats.length ? L("처음으로 ↺", "Replay ↺") : L("다음 →", "Next →");
+    var status = controls.querySelector("span");
+    status.textContent = n + " / " + beats.length;
+    var description = document.createElement("span");
+    description.className = "sr";
+    description.textContent = beats[n - 1].textContent;
+    status.append(description);
   }
+  const seekStory = timeline(stage.closest(".story"), beats.length, index => step(index + 1));
+  back.onclick = () => { if (cur > 1) seekStory(cur - 2); };
+  forward.onclick = () => seekStory(cur === beats.length ? 0 : cur);
+  controls.addEventListener("keydown", event => {
+    if (event.key === "ArrowRight" && cur < beats.length) seekStory(cur);
+    else if (event.key === "ArrowLeft" && cur > 1) seekStory(cur - 2);
+    else return;
+    event.preventDefault();
+  });
+  controls.hidden = false;
+  step(1);
 
-  // 대표 연출: 이 페이지 자체가 발표. 스크롤 위치가 곧 장 번호이고, 폰의 다음·방향키는 그 위치로 스크롤한다
   (function () { // 이야기 무대 코드와 변수 이름(N, go 등)이 섞이지 않게 따로 둔다
   var deck = document.getElementById("deck");
-  if (deck && !reduce.matches) {
+  if (deck) {
     document.documentElement.classList.add("deck-on");
-    var pin = deck.querySelector(".deck-pin"), sls = deck.querySelectorAll(".sl"), N = sls.length, at = -1;
+    var sls = deck.querySelectorAll(".sl"), N = sls.length, at = -1;
     var rm = deck.querySelector(".remote"), dq = function (c) { return rm.querySelector(c); };
     var dTitle = function (i) { return sls[i].querySelector("h1,h2").textContent; };
-    var dLive = document.getElementById("deck-live"), dT0 = Date.now(), dSeen = true;
+    var dLive = document.getElementById("deck-live"), dT0 = 0, dSeen = false;
     function dShow(i) {
       if (i === at) return;
       var fwd = i > at;
@@ -181,7 +230,7 @@
       if (i < N - 1) { nx.style.visibility = ""; dq(".rm-th b").textContent = dq(".rm-nl b").textContent = dTitle(i + 1); dq(".rm-nl small").textContent = L("다음 장 ", "Next ") + (i + 2) + " / " + N; }
       else nx.style.visibility = "hidden";
       dq(".rm-prev").disabled = i === 0;
-      dq(".rm-next").textContent = i === N - 1 ? L("끝", "End") : L("다음", "Next");
+      dq(".rm-next").textContent = i === N - 1 ? L("다시 보기", "Replay") : L("다음", "Next");
       // 모바일은 슬라이드 안 본문·버튼을 숨기고 모니터 아래에 같은 내용을 보여 준다
       var cap = deck.querySelector(".deck-cap");
       if (cap) { cap.textContent = ""; sls[i].querySelectorAll(".sl-p,.actions").forEach(function (n) { cap.append(n.cloneNode(true)); }); }
@@ -189,30 +238,17 @@
       if (at >= 0) dLive.textContent = L(N + "장 중 " + (i + 1) + "장: ", "Slide " + (i + 1) + " of " + N + ": ") + dTitle(i);
       at = i;
     }
-    function dTop() { return deck.getBoundingClientRect().top + scrollY - 56; }
-    function dSpan() { return deck.offsetHeight - pin.offsetHeight; }
-    // 버튼·키로 넘길 때는 부드러운 스크롤이 끝날 때까지 위치 계산을 멈춘다(중간 장이 끼어들어 버벅이던 문제)
-    var lock = -1, lockT = 0;
-    function unlock() { lock = -1; clearTimeout(lockT); }
-    function dSync() {
-      var i = Math.max(0, Math.min(N - 1, Math.floor((scrollY - dTop()) / dSpan() * N)));
-      if (lock >= 0) { if (i !== lock) return; unlock(); }
-      dShow(i);
-    }
+    const seekDeck = timeline(deck, N, dShow);
     function dGo(i) {
       if (i < 0 || i >= N) return false;
-      lock = i; clearTimeout(lockT); lockT = setTimeout(function () { unlock(); dSync(); }, 1200);
-      scrollTo({ top: dTop() + (i + 0.5) / N * dSpan(), behavior: "smooth" });
-      dShow(i); return true;
+      seekDeck(i);
+      return true;
     }
-    addEventListener("scroll", dSync, { passive: true });
-    addEventListener("scrollend", function () { if (lock >= 0) { unlock(); dSync(); } });
-    // 휠·터치로 직접 스크롤하면 잠금을 바로 풀어 사용자 조작을 우선
-    addEventListener("wheel", unlock, { passive: true });
-    addEventListener("touchstart", unlock, { passive: true });
-    addEventListener("resize", dSync);
-    dq(".rm-next").addEventListener("click", function () { if (!dGo(at + 1)) scrollTo({ top: dTop() + dSpan() + pin.offsetHeight, behavior: "smooth" }); });
-    dq(".rm-prev").addEventListener("click", function () { dGo(at - 1); });
+    dq(".rm-next").onclick = function () {
+      if (at === N - 1) dT0 = Date.now();
+      seekDeck((at + 1) % N);
+    };
+    dq(".rm-prev").onclick = function () { dGo(at - 1); };
     // 방향키는 무대에 포커스가 있을 때만. 첫·마지막 장 밖으로는 평소처럼 스크롤
     deck.addEventListener("keydown", function (e) {
       var d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
@@ -222,19 +258,14 @@
     new IntersectionObserver(function (es) { dSeen = es[0].isIntersecting; }).observe(deck);
     setInterval(function () {
       if (!dSeen || document.hidden) return;
+      if (!dT0) dT0 = Date.now();
       var s = Math.floor((Date.now() - dT0) / 1000), r = Math.max(0, 300 - s);
       var mm = function (x) { return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
       dq(".rm-el").textContent = mm(s); dq(".rm-rem").textContent = L("남은 ", "") + mm(r).replace(/^0/, "") + L("", " left");
     }, 1000);
-    dSync();
+    dShow(0);
   }
   })();
-
-  // 8초 흐름 영상: 보일 때만 재생. 움직임 줄이기면 포스터만
-  var fv = document.querySelector(".flowvid video");
-  if (fv && !reduce.matches) new IntersectionObserver(function (es) {
-    es[0].isIntersecting ? fv.play().catch(function () {}) : fv.pause();
-  }, { threshold: 0.3 }).observe(fv);
 
   // 직접 눌러 보기: 이야기 무대의 기기를 복제해 진짜 버튼을 단다
   var tryBox = document.getElementById("try-stage");
@@ -317,4 +348,76 @@
       bar.style.transform = "scaleX(" + (h > 0 ? scrollY / h : 0) + ")"; tick = false;
     });
   }, { passive: true });
+})();
+
+// 검색 결과는 화면에 있는 제목과 본문에서 만든다. 링크와 FAQ를 추가해도 별도 색인이 필요 없다.
+(function () {
+  const dialog = document.getElementById("guide-index");
+  if (!dialog?.showModal) return;
+  const trigger = document.querySelector(".find-guide");
+  const input = dialog.querySelector("input");
+  const results = dialog.querySelector("nav");
+  const status = dialog.querySelector("[role=status]");
+  const en = document.documentElement.lang === "en";
+  const normalize = text => text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  const items = [];
+  function register(element, title) {
+    const link = document.createElement("a");
+    link.href = "#" + element.id;
+    link.textContent = title.trim();
+    link.addEventListener("click", () => {
+      dialog.close();
+      if (element.tagName === "DETAILS") element.open = true;
+      element.tabIndex = -1;
+      element.focus({ preventScroll: true });
+    });
+    items.push({ link, title: normalize(title), body: normalize(element.textContent) });
+  }
+  for (const section of document.querySelectorAll("main section[id]")) {
+    const heading = section.querySelector("h2");
+    if (!heading) continue;
+    const title = heading.cloneNode(true);
+    title.querySelector("small")?.remove();
+    register(section, title.textContent);
+  }
+  document.querySelectorAll("#faq details").forEach((item, i) => {
+    item.id ||= "question-" + (i + 1);
+    register(item, item.querySelector("summary").textContent);
+  });
+  function revealQuestion() {
+    const item = document.getElementById(location.hash.slice(1));
+    if (item?.matches("#faq details")) item.open = true;
+  }
+  revealQuestion();
+  window.addEventListener("hashchange", revealQuestion);
+  function filter() {
+    const words = normalize(input.value).split(" ");
+    const matches = items.filter(item => words.every(word => item.body.includes(word)));
+    const score = item => words.filter(word => item.title.includes(word)).length;
+    matches.sort((a, b) => score(b) - score(a));
+    results.replaceChildren(...matches.map(item => item.link));
+    results.scrollTop = 0;
+    status.textContent = matches.length
+      ? (en ? matches.length + " topics" : "주제 " + matches.length + "개")
+      : (en ? "No matches. Try a shorter keyword." : "결과가 없어요. 짧은 단어로 검색해 보세요.");
+  }
+  input.oninput = filter;
+  input.onkeydown = event => {
+    if (event.isComposing || !results.firstChild) return;
+    if (event.key === "Enter") results.firstChild.click();
+    if (event.key === "ArrowDown") results.firstChild.focus();
+  };
+  trigger.hidden = false;
+  trigger.onclick = () => {
+    input.value = "";
+    filter();
+    dialog.showModal();
+    input.focus();
+  };
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  };
 })();
