@@ -433,23 +433,104 @@
   const phone = product.querySelector(".phone-frame");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const en = document.documentElement.lang === "en";
-  let paused = reduced.matches, visible = false, elapsed = 0, timer;
-  function tick() {
-    elapsed = (elapsed + 1) % (pages.length * 4);
-    phone.querySelector("time").textContent = "00:" + String(elapsed).padStart(2, "0");
-    if (elapsed % 4) return;
-    const index = elapsed / 4;
+  let paused = reduced.matches, visible = false, timer;
+  const canvas = document.querySelector(".signal");
+  const ctx = canvas?.getContext("2d");
+  const controls = phone.querySelectorAll("button");
+  let frame, last = 0, phase = 0, pulse = Infinity;
+  // Draw behind the hardware. No layout reads on animation frames.
+  function draw() {
+    if (!ctx) return;
+    const w = canvas.width, h = canvas.height;
+    const compact = w < h;
+    const t = phase / 1800;
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "lighter";
+    const wave = Math.sin(t) * .045;
+    const ink = ctx.createLinearGradient(0, 0, w, 0);
+    ink.addColorStop(0, "#246ae5");
+    ink.addColorStop(.32, "#073baf");
+    ink.addColorStop(.65, "#247cff");
+    ink.addColorStop(1, "#589eff");
+    ctx.strokeStyle = ink;
+    for (let j = 0; j < 56; j++) {
+      const f = j / 55;
+      const y = compact ? .81 : .89;
+      ctx.beginPath();
+      ctx.moveTo(-.1*w, (y + .16*f + wave)*h);
+      ctx.bezierCurveTo(.19*w, (y - .28*f + wave)*h, .41*w, (1.12 - .29*f)*h, .67*w, (.67 + .15*f - wave)*h);
+      ctx.bezierCurveTo(.89*w, (.50 + .25*f - wave)*h, .86*w, (.04 + .6*f + wave)*h, 1.1*w, (.12 + .27*f)*h);
+      ctx.globalAlpha = j === 0 ? .65 : .11 + .32 * (1-f)**4;
+      ctx.lineWidth = (j === 0 ? 1.8 : 1.1) * Math.max(1, w / 1300);
+      ctx.stroke();
+    }
+    const u = pulse / 850;
+    if (u < 1) {
+      const x = w * ((compact ? .84 : .91) - u * (compact ? .6 : .36));
+      const y = h * ((compact ? .87 : .69) - .14 * Math.sin(Math.PI*u));
+      const radius = Math.min(w,h) * .48;
+      const glow = ctx.createRadialGradient(x,y,0,x,y,radius);
+      glow.addColorStop(0, "#408bff");
+      glow.addColorStop(1, "transparent");
+      ctx.globalAlpha = .78 * Math.sin(Math.PI*u);
+      ctx.fillStyle = glow;
+      ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (ctx) new ResizeObserver(([entry]) => {
+    const {width,height} = entry.contentRect;
+    const ratio = Math.min(devicePixelRatio, 1800 / width, 2);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    draw();
+  }).observe(canvas);
+  function animate(now) {
+    if (now - last >= 32) {
+      const delta = Math.min(now - last, 60);
+      phase += delta;
+      pulse += delta;
+      last = now;
+      draw();
+    }
+    if ((visible && !paused || pulse < 850) && !document.hidden && !reduced.matches) frame = requestAnimationFrame(animate);
+  }
+  function show(index, direction = 1) {
     product.dataset.slide = index;
     pages.forEach((page, i) => { page.hidden = notes[i].hidden = i !== index; });
     phone.querySelector("b").textContent = index + 1;
     phone.style.setProperty("--part", (index + 1) / pages.length * 100 + "%");
-    if (!reduced.matches) phone.lastElementChild.animate(
-      [{ transform: "scale(1)" }, { transform: "scale(.92)" }, { transform: "scale(1)" }],
-      300
-    );
+    if (reduced.matches) return;
+    pulse = 0;
+    controls[direction > 0 ? 1 : 0]?.animate(
+      [{ transform: "scale(1)" }, { transform: "scale(.92)" }, { transform: "scale(1)" }], 300);
+    product.querySelector(".display-frame").animate([
+      { boxShadow: "0 0 0 1px #767679, 0 2cqw 6cqw #0007" },
+      { boxShadow: "0 0 0 1px #99d5ff, 0 0 5cqw #207cffaa", offset: .42 },
+      { boxShadow: "0 0 0 1px #767679, 0 2cqw 6cqw #0007" }
+    ], 850);
+  }
+  let index = 0, seconds = 0;
+  function advance(direction) {
+    index = (index + direction + pages.length) % pages.length;
+    show(index, direction);
+  }
+  controls.forEach((control, i) => control.onclick = () => {
+    paused = true;
+    advance(i ? 1 : -1);
+    sync();
+  });
+  function tick() {
+    seconds = (seconds + 1) % 3600;
+    phone.querySelector("time").textContent = [Math.floor(seconds / 60), seconds % 60]
+      .map(n => String(n).padStart(2, "0")).join(":");
+    if (seconds % 4 === 0) advance(1);
   }
   function sync() {
     clearInterval(timer);
+    cancelAnimationFrame(frame);
+    if (reduced.matches || !visible || document.hidden) { pulse = Infinity; draw(); }
+    else if (ctx && (!paused || pulse < 850)) frame = requestAnimationFrame(animate);
     if (visible && !paused && !document.hidden) timer = setInterval(tick, 1000);
     button.toggleAttribute("data-paused", paused);
     button.textContent = paused ? (en ? "Play" : "재생") : (en ? "Pause" : "일시정지");
