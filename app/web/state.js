@@ -15,6 +15,9 @@ export const doc = {
   /** @type {Doc | null} */ pdf: null,
   page: 1, target: 1, rendering: false, black: false,
   notePdf: false,
+  /** @type {number | undefined} */ minutes: undefined,
+  session: "",
+  /** @type {number[]} */ timing: [],
   /** @type {Notes | null} */ pptx: null,
   fp: "", // 문서 지문(localStorage 키)
   /** @type {number[] | null} */ grp: null, // 단계 묶음 첫 장들(#37)
