@@ -188,6 +188,11 @@ const endAt = (v) => v.until ?? v.w + WIN;
 const win = async (s, k, now) => { const v = (await s.get(k)) || { w: now, n: 0 }; if (now - v.w >= WIN) { v.w = now; v.n = 0; } return v; };
 
 const unit = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
+const validSession = (v) => typeof v === "string" && /^[a-zA-Z0-9-]{1,64}$/.test(v);
+const validMinutes = (v) => Number.isInteger(v) && v >= 0 && v <= 1440;
+const validPace = (v) => Array.isArray(v) && v.length === 3 &&
+  v.every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 8640000000) &&
+  v[1] > 0 && v[0] + v[1] <= v[2];
 const int = (n) => Number.isInteger(n) && n >= 1 && n <= 100000;
 
 export class Room extends DurableObject {
@@ -381,6 +386,19 @@ export class Room extends DurableObject {
     if (!m || typeof m !== "object") return drop("shape");
     if (isPtr && m.t !== "ptr") return drop("shape"); // 접두어만 ptr로 꾸며 조작 제한을 피하는 것 방지(중복 키)
 
+    // 사전 점검·목표 시간은 현재 연결에만 전달하고 첫 조작 통계와 저장에서 제외한다.
+    if (m.t === "probe") {
+      if (!int(m.id)) return drop("probe", m);
+      const out = JSON.stringify(/** @satisfies {ToScreen & ToRemote} */ ({ t: "probe", id: m.id }));
+      for (const peer of live(this.ctx, a.role === "remote" ? "screen" : "remote")) send(peer, out);
+      return;
+    }
+    if (a.role === "remote" && m.t === "duration") {
+      if (!validMinutes(m.minutes) || !validSession(m.session)) return drop("duration", m);
+      const out = JSON.stringify(/** @satisfies {ToScreen} */ ({ t: "duration", minutes: m.minutes, session: m.session }));
+      for (const screen of live(this.ctx, "screen")) send(screen, out);
+      return;
+    }
     if (a.role === "remote" && m.t === "handoff") { // 다른 폰에 넘겨주기(#36): 1회용 h를 이 폰에만 알려 줌. 2분 뒤 만료, 새로 만들면 이전 h는 무효
       if (m.off !== undefined && m.off !== true) return drop("remote", m);
       if (m.off) { await this.ctx.storage.delete("ho"); return; } // PC의 repair 창은 건드리지 않음
@@ -430,6 +448,9 @@ export class Room extends DurableObject {
     } else if (m.t === "state" && int(m.page) && int(m.total) && typeof m.black === "boolean") {
       // 선택 필드가 잘못되면 그 필드만 빼고 장 번호는 계속 전달(#87). 모두 저장 안 함
       const opt = (k, ok) => { if (m[k] === undefined || ok(m[k])) return m[k]; drop(k, m); return undefined; };
+      const session = opt("session", validSession);
+      const minutes = opt("minutes", validMinutes);
+      const pace = opt("pace", validPace);
       const notes = opt("notes", (v) => typeof v === "string" && v.length <= 8000);
       const thumb = opt("thumb", (v) => typeof v === "string" && v.startsWith("data:image/jpeg;base64,") && v.length <= 60000);
       const goal = opt("goal", (v) => Number.isInteger(v) && v >= 1 && v <= 86400); // 리허설 장별 목표(초)
@@ -439,7 +460,7 @@ export class Room extends DurableObject {
       const base = /** @satisfies {ToRemote} */ ({ t: "state", page: m.page, total: m.total, black: m.black });
       const saved = JSON.stringify(base); // notes·thumb·goal·title은 저장 안 함
       if (saved !== (await this.ctx.storage.get("state"))) await this.ctx.storage.put("state", saved);
-      const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ ...base, notes, thumb, goal, title, sg, nx }));
+      const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ ...base, notes, thumb, goal, title, sg, nx, session, minutes, pace }));
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else drop("screen", m); // 허용 안 된 종류 또는 잘못된 state
   }
