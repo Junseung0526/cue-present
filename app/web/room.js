@@ -1,6 +1,7 @@
 // @ts-check
 // 방·WebSocket·재연결·QR/코드·폰 짝짓기와 허용 대화상자(#105에서 app.js에서 나눔)
 /** @import { FromScreen, ToScreen } from "../types/msg.js" */
+import { rehearsalPace } from "./pace.js";
 import { $, demo, doc, hooks, nextStart, sgf, toast } from "./state.js";
 
 /** 방 연결. ws가 없거나 방을 닫으면 null @type {{ ws: WebSocket | null, room: string | null, screen: string, remote: string, exp: number }} */
@@ -9,7 +10,39 @@ export const net = { ws: null, room: null, screen: "", remote: "", exp: 0 };
 let last = 0, repairing = false, everPaired = false, swap = false; // repairing: QR 다시 보기 창이 열려 기존 폰을 유지하는 중
 
 export const send = (/** @type {FromScreen} */ m) => net.ws?.readyState === 1 && net.ws.send(JSON.stringify(m));
-export const sendState = () => { const { pdf, page } = doc; if (!doc.rendering && pdf) send({ t: "state", page, total: pdf.numPages, black: doc.black, goal: doc.rh?.goals[page - 1] || undefined, sg: sgf(), nx: nextStart(page) <= pdf.numPages ? nextStart(page) : undefined, ...doc.cur }); };
+export function sendState() {
+  const { pdf, page, session, minutes, timing } = doc;
+  if (doc.rendering || !pdf) return;
+  send({
+    t: "state", page, total: pdf.numPages, black: doc.black,
+    session: session || undefined, minutes, pace: rehearsalPace(timing, page, pdf.numPages),
+    goal: doc.rh?.goals[page - 1] || undefined, sg: sgf(),
+    nx: nextStart(page) <= pdf.numPages ? nextStart(page) : undefined, ...doc.cur
+  });
+}
+
+let probeId = 0;
+/** @type {Map<number, () => void>} */
+const pending = new Map();
+/** PC → 중계 → 폰 → 중계 → PC 왕복 시간(ms). @returns {Promise<number | null>} */
+export async function probePhone() {
+  const ws = net.ws;
+  if (!peerOn || ws?.readyState !== 1) return null;
+  const id = probeId = probeId % 100000 + 1;
+  const start = performance.now();
+  return new Promise((resolve) => {
+    const timeout = setTimeout(() => {
+      pending.delete(id);
+      resolve(null);
+    }, 2500);
+    pending.set(id, () => {
+      pending.delete(id);
+      clearTimeout(timeout);
+      resolve(net.ws === ws ? Math.round(performance.now() - start) : null);
+    });
+    send({ t: "probe", id });
+  });
+}
 
 const warn = (/** @type {string} */ k) => { $("warn").dataset.k = k; $("warn").textContent = tr(k); $("warn").style.display = "block"; };
 const live = () => net.room && net.exp * 1000 - Date.now() > 600000; // 10분 넘게 남은 방만 QR로 보여 줌(#84)
@@ -26,6 +59,15 @@ function connect() {
     last = Date.now();
     if (e.data === "pong") return;
     const m = /** @type {ToScreen} */ (JSON.parse(e.data));
+    if (m.t === "probe") return pending.get(m.id)?.();
+    if (m.t === "duration") {
+      if (m.session === doc.session && doc.minutes !== m.minutes) {
+        doc.minutes = m.minutes;
+        window.dispatchEvent(new Event("cue-minutes"));
+        sendState();
+      }
+      return;
+    }
     if (m.t === "next") hooks.show(doc.target + 1);
     else if (m.t === "prev") hooks.show(doc.target - 1);
     else if (m.t === "go") hooks.show(m.page);
