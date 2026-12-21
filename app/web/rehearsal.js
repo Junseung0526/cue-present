@@ -15,8 +15,26 @@ $("eb").onclick = () => { const p = $("ed").querySelector("p"); p.dataset.i18n =
 $("edy").onclick = () => { $("ed").close(); finish(); };
 // 리허설 기록(장별 목표·지난 기록)은 이 브라우저 localStorage에만 저장. 파일 내용은 저장 안 함
 /** @typedef {{ goals?: number[], runs?: { at: number, secs: number[] }[] }} Store */
-const store = () => { try { return /** @type {Store} */ (JSON.parse(localStorage["cue-rh-" + doc.fp]) || {}); } catch { return /** @type {Store} */ ({}); } };
-const save = (/** @type {Store} */ o) => { try { localStorage["cue-rh-" + doc.fp] = JSON.stringify(o); } catch {} };
+const localHistory = () => { try { return /** @type {Store} */ (JSON.parse(localStorage["cue-rh-" + doc.fp]) || {}); } catch { return /** @type {Store} */ ({}); } };
+/** @type {Store | undefined} */
+let imported;
+const store = () => imported ?? localHistory();
+export const historyForProject = store;
+
+function refreshTiming() {
+  const runs = store().runs ?? [];
+  doc.timing = [...runs].reverse().find(r => r.secs.length === doc.pdf?.numPages && r.secs.every(v => v > 0))?.secs ?? [];
+}
+
+/** @param {Store} [history] */
+export function loadHistory(history) {
+  imported = history;
+  refreshTiming();
+}
+
+const save = (/** @type {Store} */ o) => {
+  if (imported) { imported = o; return; }
+  try { localStorage["cue-rh-" + doc.fp] = JSON.stringify(o); } catch {} };
 $("rb").onclick = () => {
   const g = store().goals || [], f = document.createDocumentFragment();
   for (let i = 1; i <= (doc.pdf?.numPages ?? 0); i++) {
@@ -44,7 +62,7 @@ export function finish(fromPhone = false) {
   lap(doc.page);
   const n = doc.pdf?.numPages ?? 0, secs = Array.from({ length: n }, (_, i) => Math.round((rec[i + 1] || 0) / 1000)), sum = (/** @type {(number | undefined)[]} */ a) => a.reduce((/** @type {number} */ x, y) => x + (y || 0), 0);
   const st = store(), prev = rh && st.runs?.at(-1), goals = rh?.goals.some(Boolean) ? rh.goals : null;
-  if (rh) { st.runs = [...(st.runs || []), { at: Date.now(), secs }].slice(-10); save(st); }
+  if (rh) { st.runs = [...(st.runs || []), { at: Date.now(), secs }].slice(-10); save(st); refreshTiming(); }
   const diff = (/** @type {number} */ v, /** @type {number | undefined} */ g) => (g ? (v > g ? "+" : v < g ? "-" : "") + mmss(Math.abs(v - g)) : "-");
   const head = [tr("hSlide"), tr("hTime"), ...(goals ? [tr("hGoal"), tr("hDiff")] : []), ...(prev ? [tr("hPrev")] : [])];
   const line = (/** @type {string} */ label, /** @type {number} */ v, /** @type {number | undefined} */ g, /** @type {number | undefined} */ pv) => [label, mmss(v), ...(goals ? [g ? mmss(g) : "-", diff(v, g)] : []), ...(prev ? [pv === undefined ? "-" : mmss(pv)] : [])];
