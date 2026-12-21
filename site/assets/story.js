@@ -421,3 +421,43 @@
         event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
   };
 })();
+
+// Keep both screens on the same slide, including after a tab switch.
+(() => {
+  const product = document.querySelector(".product");
+  if (!product || !window.IntersectionObserver) return;
+  const button = product.querySelector(".sample-toggle");
+  if (!button) return;
+  const pages = product.querySelectorAll(".sample-page");
+  const notes = product.querySelectorAll(".sample-note");
+  const phone = product.querySelector(".phone-frame");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const en = document.documentElement.lang === "en";
+  let paused = reduced.matches, visible = false, elapsed = 0, timer;
+  function tick() {
+    elapsed = (elapsed + 1) % (pages.length * 4);
+    phone.querySelector("time").textContent = "00:" + String(elapsed).padStart(2, "0");
+    if (elapsed % 4) return;
+    const index = elapsed / 4;
+    product.dataset.slide = index;
+    pages.forEach((page, i) => { page.hidden = notes[i].hidden = i !== index; });
+    phone.querySelector("b").textContent = index + 1;
+    phone.style.setProperty("--part", (index + 1) / pages.length * 100 + "%");
+    if (!reduced.matches) phone.lastElementChild.animate(
+      [{ transform: "scale(1)" }, { transform: "scale(.92)" }, { transform: "scale(1)" }],
+      300
+    );
+  }
+  function sync() {
+    clearInterval(timer);
+    if (visible && !paused && !document.hidden) timer = setInterval(tick, 1000);
+    button.toggleAttribute("data-paused", paused);
+    button.textContent = paused ? (en ? "Play" : "재생") : (en ? "Pause" : "일시정지");
+  }
+  button.hidden = false;
+  button.onclick = () => { paused = !paused; sync(); };
+  reduced.addEventListener("change", () => { paused = reduced.matches; sync(); });
+  document.addEventListener("visibilitychange", sync);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(product);
+  sync();
+})();
