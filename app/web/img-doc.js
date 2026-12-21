@@ -1,7 +1,10 @@
 // 이미지 묶음 열기(#96): PNG/JPG/WebP 여러 장을 파일 이름 순(자연 정렬)으로 한 장씩. pdf.js 문서와 같은 모양(numPages·getPage·render)
 // 글자가 없어서(getTextContent 빈 목록) AI 대본은 기존 OCR 경로를 탐. 파일은 PC 밖으로 나가지 않는다.
-export async function openImages(files) {
-  const fs = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+export function orderImages(files) {
+  return [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+}
+export async function openImages(files, ordered = false) {
+  const fs = ordered ? files : orderImages(files);
   const key = new TextEncoder().encode(fs.map((f) => `${f.name}|${f.size}|${f.lastModified}`).join("\n"));
   const fp = [...new Uint8Array(await crypto.subtle.digest("SHA-1", key))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const getPage = async (n) => {
