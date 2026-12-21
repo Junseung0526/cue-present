@@ -6,7 +6,7 @@
 <title>Cue — 설치 없이 폰을 발표 리모컨으로</title>
 <meta name="description" content="발표 PC 브라우저에서 PDF·PPTX나 웹 슬라이드를 열고 QR을 찍으면 폰이 리모컨이 됩니다. 노트, 다음 장, 타이머, AI 대본까지. 발표 파일은 서버에 올라가지 않습니다.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b1121">
+<meta name="theme-color" content="#101011">
 <link rel="alternate" hreflang="ko" href="https://guide.cue-present.workers.dev/">
 <link rel="alternate" hreflang="en" href="https://guide.cue-present.workers.dev/en/">
 <link rel="alternate" hreflang="x-default" href="https://guide.cue-present.workers.dev/">
@@ -26,16 +26,16 @@
 <meta name="twitter:title" content="Cue — 설치 없이 폰을 발표 리모컨으로">
 <meta name="twitter:description" content="PDF를 열고 QR 한 번. 설치 없이 폰이 발표 리모컨이 됩니다.">
 <meta name="twitter:image" content="https://guide.cue-present.workers.dev/assets/media/og.jpg">
-<link rel="icon" href="assets/favicon.svg?v=studio1" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.svg?v=studio2" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <style>
 /* 토큰: design/디자인가이드.md 와 같은 이름·값 */
 :root{
   color-scheme:dark;
-  --bg:#0b1121; --surface:#111b30; --line:#263553; --line-strong:#435677;
-  --fg:#f3f6fc; --fg-2:#bfcee7; --fg-3:#96a9c7;
-  --accent:#91b4ff; --accent-fg:#fff; --accent-weak:#1d3263;
+  --bg:#101011; --surface:#19191b; --line:#303033; --line-strong:#49494e;
+  --fg:#f5f5f6; --fg-2:#d1d1d4; --fg-3:#a4a4ab;
+  --accent:#80b4ff; --accent-fg:#fff; --accent-weak:#1a304f;
   --ok:#54e7b4; --warn:#facc15; --bad:#f87171;
   --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
@@ -192,14 +192,14 @@ footer a:hover{color:var(--fg)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 <link rel="stylesheet" href="assets/type.css">
-<link rel="stylesheet" href="assets/story.css?v=studio1">
-<link rel="stylesheet" href="assets/guide.css?v=studio1">
+<link rel="stylesheet" href="assets/story.css?v=studio2">
+<link rel="stylesheet" href="assets/guide.css?v=studio2">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img decoding="async" src="assets/logo.svg?v=studio1" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
+    <a class="brand" href="./"><img decoding="async" src="assets/logo.svg?v=studio2" alt="" width="22" height="22" onerror="this.remove()">Cue</a>
     <nav class="toc" aria-label="페이지 목차">
       <a href="#setup">발표 준비</a><a href="#deck">체험</a><a href="#story">발표 흐름</a><a href="#features">기능</a><a href="#faq">FAQ</a>
     </nav>
@@ -223,24 +223,38 @@ footer a:hover{color:var(--fg)}
   <section class="launch" aria-labelledby="launch-title">
     <div class="launch-inner">
       <div>
-        <h1 id="launch-title">발표는 자유롭게.<br><em>리모컨은 내 폰에.</em></h1>
-        <p>PC에서 자료를 열고 QR을 찍으세요. 슬라이드를 넘기며 대본과 다음 장, 남은 시간을 폰에서 확인하세요.</p>
+        <h1 id="launch-title">슬라이드는<br><em>폰으로 넘겨요.</em></h1>
+        <p>PC에서 발표 자료를 열고 폰으로 QR을 찍으세요. 청중에게는 슬라이드만, 내 손에는 대본과 다음 장이 보입니다.</p>
         <div class="launch-links">
           <a class="btn" href="https://cue.cue-present.workers.dev/?lang=ko">발표 시작하기 ↗</a>
           <a href="#deck">리모컨 체험하기 ↓</a>
         </div>
       </div>
-      <figure class="product" aria-label="발표 화면 2장과 같은 장의 대본이 표시된 폰 리모컨">
-        <div class="display-frame">
-          <img fetchpriority="high" src="assets/media/display-ko.webp" width="1440" height="810" alt="청중 화면">
+      <figure class="product" aria-label="예시 발표와 폰의 대본이 함께 넘어가는 모습">
+        <div class="display-frame" aria-hidden="true">
+          <div class="sample-screen">
+            <small>성수점  /  6월 영업 보고</small>
+            <div class="sample-page"><b>하루 평균 주문</b><strong>248</strong></div>
+            <div class="sample-page" hidden><b>가장 바쁜 시간</b><strong>12–1 PM</strong></div>
+            <div class="sample-page" hidden><b>테이크아웃 비율</b><strong>72%</strong></div>
+            <div class="sample-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
         </div>
-        <img class="phone-frame" fetchpriority="high" src="assets/media/phone-ko.webp" width="390" height="844" alt="발표자 화면">
+        <div class="phone-frame" aria-hidden="true">
+          <div><b>1</b> / 3 <time>00:00</time></div>
+          <div class="sample-progress"></div>
+          <div class="sample-note">하루 평균 248잔이 나갔어요. 지난달보다 32잔 늘었습니다.</div>
+          <div class="sample-note" hidden>점심 한 시간에 주문이 몰려요. 이때 한 명을 더 배치해 봅시다.</div>
+          <div class="sample-note" hidden>열 명 중 일곱은 커피를 들고 나가요. 픽업대를 넓히면 어떨까요?</div>
+          <span>이전</span><span>다음</span>
+        </div>
+        <button class="sample-toggle" type="button" hidden>일시정지</button>
       </figure>
     </div>
   </section>
   <section class="setup" id="setup" aria-labelledby="setup-title">
     <div class="setup-inner">
-      <h2 id="setup-title">연습한 그대로, 무대까지.</h2>
+      <h2 id="setup-title">발표 전에 해둘 일</h2>
       <div class="setup-grid">
         <div>
           <details name="setup" open><summary>연습한 발표를 한 파일에</summary><p>PDF, PPTX 또는 이미지를 열고 리허설을 마친 뒤 도구 막대에서 ‘발표 준비 → .cue 저장’을 누르세요. 자료, 노트, 목표 시간과 최근 연습 10회가 함께 담겨요. 수정 후에는 다시 저장하세요.</p><a href="#formats">지원하는 파일 보기 →</a></details>
@@ -335,7 +349,7 @@ footer a:hover{color:var(--fg)}
   <section class="news" id="new" aria-labelledby="h-new">
     <div class="wrap">
       <p class="news-k">새로 생긴 것</p>
-      <h2 id="h-new" class="news-h">PDF가 없어도,<br>노트가 비어 있어도.</h2>
+      <h2 id="h-new" class="news-h">자료와 대본 준비하기</h2>
       <ol class="news-list">
         <li class="rv"><p><a href="#formats">PPTX 파일 <mark class="hl sv">하나만</mark> 올려도 발표합니다.</a></p><span>장은 브라우저 안에서 그립니다. 차트·SmartArt가 많으면 PDF로 저장해 같이 고르세요.</span></li>
         <li class="rv"><p><a href="#web">웹 슬라이드는 <mark class="hl sv">주소만</mark> 넣으면 열립니다.</a></p><span>reveal.js·Marp·Slidev는 알아서 알아보고, 그 밖의 HTML은 연결 스크립트 한 줄이면 됩니다.</span></li>
@@ -386,7 +400,7 @@ footer a:hover{color:var(--fg)}
           <div class="pc-bar"><i></i><i></i><i></i><span>cue.cue-present.workers.dev</span></div>
           <div class="pc-scr">
             <div class="home">
-              <div class="h-bar"><img decoding="async" src="assets/logo.svg?v=studio1" alt="" width="24" height="24">Cue</div>
+              <div class="h-bar"><img decoding="async" src="assets/logo.svg?v=studio2" alt="" width="24" height="24">Cue</div>
               <div class="h-body">
                 <span class="h-step">01</span>
                 <b class="h-t">PDF 고르기</b>
@@ -466,7 +480,7 @@ footer a:hover{color:var(--fg)}
 
   <section class="compare" id="compare" aria-labelledby="h-compare">
     <div class="wrap">
-      <h2 id="h-compare">클리커가 못 보여 주는 것: <mark class="hl sv">노트, 다음 장, 남은 시간</mark></h2>
+      <h2 id="h-compare"><mark class="hl sv">발표자에게만</mark> 보이는 것들</h2>
       <p class="cmp-lead">무선 프레젠터와 폰 리모컨은 잘하는 일이 다릅니다. 둘 다 있으면 같이 쓰면 됩니다.</p>
       <table class="cmp">
         <caption class="sr">폰 리모컨(Cue)과 무선 프레젠터 비교. ✓는 더 나은 쪽, –는 부족한 쪽</caption>
@@ -836,6 +850,6 @@ footer a:hover{color:var(--fg)}
     <a href="https://github.com/Junseung0526/cue-present/issues/new/choose">버그 신고</a>
   </div>
 </footer>
-<script src="assets/story.js?v=studio1" defer></script>
+<script src="assets/story.js?v=studio2" defer></script>
 </body>
 </html>
