@@ -1,16 +1,23 @@
 /* 장별 노트 확인(#nd): 노트 목록, AI 대본 칸(#82), 장 경계 옮기기(#110), AI 버튼 진행 표시 */
 .nl{margin:0 0 var(--sp-3);padding:0;list-style:none}
-.nl li{position:relative;padding:var(--sp-2) 0;white-space:pre-wrap;font-size:var(--fs-sm)}
+.nl li{position:relative;padding:var(--sp-4) 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-sm)}
 .nl li+li::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
 .nl li.none{color:var(--fg-3)}
 .nl .mv{grid-column:1/-1;display:flex;gap:var(--sp-3);white-space:normal} .nl .mv button.link{min-height:32px}
 .nl li.ail{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--sp-1) var(--sp-2);white-space:normal} /* 장 번호·다시 만들기 한 줄, 아래 입력칸 */
 .nl li.ail label{font-weight:600;color:var(--fg-2)}
 .nl li.ail button.link{min-height:32px;padding:0 var(--sp-1)}
-.nl textarea{grid-column:1/-1;width:100%;min-height:72px;resize:vertical;font:var(--fs-sm)/1.5 var(--font);color:var(--fg);background:var(--surface);border:0;border-radius:12px;padding:var(--sp-2)}
+.nl textarea{grid-column:1/-1;width:100%;min-height:72px;resize:vertical;font:var(--fs-sm)/1.5 var(--font);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:var(--sp-3)}
 .nl textarea:focus-visible{outline:2px solid var(--accent);outline-offset:0}
 .nl textarea::placeholder{color:var(--fg-3)}
 #aiq{justify-content:flex-start;margin-top:0} #aiclr{margin-left:auto}
 button[aria-busy=true],#ai.busy{cursor:progress}
 #ai.busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:var(--sp-2);vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 @media (prefers-reduced-motion:reduce){#ai.busy::before{animation:none}}
+
+#nd .nl button.link { color: var(--accent); }
+#mw, #aiw { padding: 18px; border-radius: var(--r-lg); background: var(--surface); }
+#mw { margin-bottom: 16px; }
+#mw .row { margin-top: 10px; }
+#aiw #aiclr { color: var(--bad); }
+#ais:not(:empty), #mws:not(:empty) { font-weight: 620; color: var(--fg); }
