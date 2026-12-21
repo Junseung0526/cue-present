@@ -542,3 +542,82 @@
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(product);
   sync();
 })();
+
+// Decorative echoes, and a hands-off preview until the reader takes control.
+(() => {
+  const root = document.documentElement;
+  const setup = document.querySelector(".setup");
+  if (!setup || !window.IntersectionObserver) return;
+  const figure = setup.querySelector("figure");
+  const echo = document.createElement("div");
+  echo.className = "echo";
+  echo.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 22; i++) {
+    const ring = document.createElement("i");
+    ring.style.animationDelay = -i * 6 / 22 + "s";
+    ring.style.transform = "scale(" + (.16 + .84 * i / 22) + ")";
+    echo.append(ring);
+  }
+  document.querySelector(".cta")?.append(echo);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const en = root.lang === "en";
+  const play = document.createElement("a");
+  play.className = "echo-play";
+  play.href = "https://cue.cue-present.workers.dev/?demo=1&lang=" + (en ? "en" : "ko");
+  play.title = en ? "Open sample presentation" : "샘플로 발표해 보기";
+  play.setAttribute("aria-label", play.title);
+  echo.parentElement?.append(play);
+  const caption = document.createElement("figcaption");
+  caption.setAttribute("aria-hidden", "true");
+  figure.append(caption);
+  const images = [...figure.querySelectorAll("img")];
+  function label() {
+    caption.textContent = images.find(img => getComputedStyle(img).display !== "none")?.alt || "";
+  }
+  setup.addEventListener("toggle", label, true);
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "guide-pause";
+  document.body.append(toggle);
+  let active = false, reading = false, paused = false, timer;
+  function cycle() {
+    clearTimeout(timer);
+    label();
+    setup.removeAttribute("data-cycle");
+    if (reading || !active || paused || reduced.matches || document.hidden) return;
+    // Only rotate the illustration. Leave the text and open choices alone.
+    void figure.offsetWidth;
+    setup.dataset.cycle = "";
+    timer = setTimeout(() => {
+      const i = images.findIndex(img => getComputedStyle(img).display !== "none");
+      images.forEach((img, j) => { img.style.display = j === (i + 1) % images.length ? "block" : "none"; });
+      cycle();
+    }, 7000);
+  }
+  function stopPreview() {
+    reading = true;
+    figure.querySelectorAll("img").forEach(img => img.style.removeProperty("display"));
+    cycle();
+  }
+  setup.addEventListener("focusin", stopPreview, { once: true });
+  setup.addEventListener("pointerdown", stopPreview, { once: true });
+  setup.addEventListener("click", stopPreview, { once: true });
+  new IntersectionObserver(([entry]) => { active = entry.isIntersecting; cycle(); }, {threshold: .35}).observe(figure);
+  let atIntro = true;
+  new IntersectionObserver(([entry]) => {
+    atIntro = entry.intersectionRatio > .25;
+    toggle.hidden = atIntro || reduced.matches;
+  }, {threshold:.25}).observe(document.querySelector(".launch"));
+  function sync() {
+    root.classList.toggle("guide-still", paused || reduced.matches);
+    toggle.textContent = paused ? "▶" : "Ⅱ";
+    toggle.title = paused ? (en ? "Resume effects" : "배경 효과 재생") : (en ? "Pause effects" : "배경 효과 정지");
+    toggle.setAttribute("aria-label", toggle.title);
+    toggle.hidden = atIntro || reduced.matches;
+    cycle();
+  }
+  toggle.onclick = () => { paused = !paused; sync(); };
+  reduced.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", cycle);
+  sync();
+})();
