@@ -1,18 +1,12 @@
 /* PC 도구 막대(#bar): 떠 있는 아이콘 막대. 로고(#grip)로 끌면 가까운 가장자리에 붙고(위·아래면 가로), 누르면 접힘. 라벨은 마우스를 올리면 펼쳐짐. 진행 링과 장 번호 */
 #bar{
-  --bg:#151517; --raise:#232326; --fg:#F2F1EE; --fg-2:#B4B2AD; --fg-3:#8E8C87;
-  position:fixed;z-index:4;top:calc(50% - 220px);left:16px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:var(--r-xl);background:var(--bg);color:var(--fg);box-shadow:0 24px 64px rgba(0,0,0,.28);touch-action:none
+  --bg:#0c1933; --raise:#223558; --fg:#f4f8ff; --fg-2:#c3d2ee; --fg-3:#8ea2c4;
+  position:fixed;z-index:4;top:calc(50% - 220px);left:16px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:var(--r-xl);background:var(--bg);color:var(--fg);box-shadow:0 16px 48px #05133255,inset 0 0 0 1px #ffffff26;touch-action:none
 }
 #bar[data-e=t],#bar[data-e=b]{flex-direction:row}
 #bar,#bar button,#bar label,#peer{white-space:nowrap}
 @media (max-width:1000px){#bar{gap:2px}}
-/* 첫 화면: 막대 대신 왼쪽 위 로고 글자 */
-body:not(.has-pdf) #bar{top:20px!important;left:20px!important;flex-direction:row;padding:8px 16px 8px 10px;background:transparent;box-shadow:none;--fg:var(--fg)}
-body:not(.has-pdf) #bar .brand{color:var(--fg);font-size:var(--fs-md);font-weight:800;letter-spacing:-.02em;width:auto;cursor:default;pointer-events:none}
-body:not(.has-pdf) #grip .lb{display:none!important}
-body:not(.has-pdf) #full,body:not(.has-pdf) #bar label,body:not(.has-pdf) #peer,body:not(.has-pdf) #bar .pv,body:not(.has-pdf) #bar hr,body:not(.has-pdf) #pgw{display:none}
-body.scrolled:not(.has-pdf) #bar{opacity:0;pointer-events:none} /* 첫 화면을 내리면 로고는 비켜 줌(글과 겹치지 않게) */
-@media (prefers-reduced-motion:no-preference){body:not(.has-pdf) #bar{transition:opacity var(--t-base) var(--ease-out)}}
+body:not(.has-pdf) #bar { display: none; }
 .brand{display:flex;align-items:center;gap:var(--sp-2);margin:0;font-weight:700;letter-spacing:-.01em}
 .brand img{width:22px;height:22px;pointer-events:none}
 body.has-pdf .brand{font-size:0;gap:0}
@@ -23,17 +17,22 @@ body.has-pdf .brand{font-size:0;gap:0}
 #peer{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
 #bar button,#bar label,#peer{position:relative;width:40px;height:40px;min-height:40px;padding:0;border-radius:14px;justify-content:center;background:transparent;color:var(--fg-2)}
 #bar button:hover,#bar label:hover,#bar label:has(:focus-visible){background:var(--raise);color:var(--fg)}
-#bar :focus-visible,#bar label:has(:focus-visible){outline:2px solid #6ea8fe;outline-offset:2px}
+#bar :focus-visible,#bar label:has(:focus-visible){outline:2px solid #7cafff;outline-offset:2px}
 #bar label:has(:checked){background:#1F2A40;color:#cfe0ff}
 #bar svg{width:20px;height:20px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#bar #projectBtn { background: var(--brand); color: white; }
+#bar #projectBtn:hover { background: var(--brand-2); }
+#bar #grip img { width: 27px; height: 27px; }
+#bar #peer.on .dot { box-shadow: 0 0 0 5px #4ade8020; }
+#bar #qrbtn { background: var(--raise); color: var(--fg); }
 #eb{color:#f3a19b!important}
 #peer .dot{background:var(--fg-3);transition:background-color var(--t-slow) var(--ease-out)}
 #peer.on .dot{background:#4ade80}
 .qrw{display:flex;flex-direction:column;align-items:center;gap:2px}
-#bar hr{width:24px;height:0;border:0;border-top:1px solid #2A2A2E;margin:4px 0}
-#bar:is([data-e=t],[data-e=b]) hr{width:0;height:24px;border-top:0;border-left:1px solid #2A2A2E;margin:0 4px}
+#bar hr{width:24px;height:0;border:0;border-top:1px solid #2b4165;margin:4px 0}
+#bar:is([data-e=t],[data-e=b]) hr{width:0;height:24px;border-top:0;border-left:1px solid #2b4165;margin:0 4px}
 /* 라벨 */
-#bar .lb{display:block!important;position:absolute;left:calc(100% + 20px);top:50%;translate:-6px -50%;opacity:0;pointer-events:none;white-space:nowrap;padding:6px 12px;border-radius:999px;background:#151517;color:#F2F1EE;font:500 13px var(--font);letter-spacing:.01em}
+#bar .lb{display:block!important;position:absolute;left:calc(100% + 20px);top:50%;translate:-6px -50%;opacity:0;pointer-events:none;white-space:nowrap;padding:6px 12px;border-radius:10px;background:#0c1933;color:#f4f8ff;font:500 13px var(--font);letter-spacing:.01em}
 #bar[data-e=r] .lb{left:auto;right:calc(100% + 20px);translate:6px -50%}
 #bar[data-e=t] .lb{left:50%;top:calc(100% + 20px);translate:-50% -6px}
 #bar[data-e=b] .lb{left:50%;top:auto;bottom:calc(100% + 20px);translate:-50% 6px}
@@ -63,7 +62,15 @@ body.has-pdf #bar:focus-within,body.has-pdf #bar:hover,body.has-pdf #bar.drag{tr
 #bar:is([data-e=t],[data-e=b]) #pgw{flex-direction:row;margin:0 4px;gap:8px}
 #ring{width:32px;height:32px;transform:rotate(-90deg)}
 #ring circle{fill:none;stroke-width:3}
-#ring .tr{stroke:#2A2A2E}
-#ring .pr{stroke:#6ea8fe;stroke-linecap:round;stroke-dasharray:87.96;stroke-dashoffset:calc(87.96 * (1 - var(--p,0)))}
+#ring .tr{stroke:#2b4165}
+#ring .pr{stroke:#7cafff;stroke-linecap:round;stroke-dasharray:87.96;stroke-dashoffset:calc(87.96 * (1 - var(--p,0)))}
 @media (prefers-reduced-motion:no-preference){#ring .pr{transition:stroke-dashoffset var(--t-base) var(--ease-out)}}
 #info{font:700 11px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--fg-2);letter-spacing:0;white-space:nowrap}
+
+/* 화면이 짧거나 가장자리가 좁아도 모든 조작에 손이 닿게 한다. */
+@media (max-height: 600px) {
+  #bar:is([data-e=l],[data-e=r]):not(.min) { flex-wrap: wrap; max-height: calc(100vh - 32px); }
+}
+@media (max-width: 640px) {
+  #bar:is([data-e=t],[data-e=b]):not(.min) { flex-wrap: wrap; max-width: calc(100vw - 32px); }
+}
