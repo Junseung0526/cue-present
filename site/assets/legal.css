@@ -1,9 +1,9 @@
 /* 법적 문서 페이지. 토큰은 site/index.html, design/디자인가이드.md 와 같은 이름·값 */
 :root{
   color-scheme:dark;
-  --bg:#0b1121; --surface:#111b30; --line:#263553; --line-strong:#435677;
-  --fg:#f3f6fc; --fg-2:#bfcee7; --fg-3:#96a9c7;
-  --accent:#91b4ff; --accent-fg:#fff; --accent-weak:#1d3263;
+  --bg:#101011; --surface:#19191b; --line:#303033; --line-strong:#49494e;
+  --fg:#f5f5f6; --fg-2:#d1d1d4; --fg-3:#a4a4ab;
+  --accent:#80b4ff; --accent-fg:#fff; --accent-weak:#1a304f;
   --warn:#ffda75; --warn-weak:#2a241b;
   --font:"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace;
@@ -37,7 +37,7 @@ header.top .wrap{display:flex;align-items:center;height:70px;max-width:1248px;ga
 .brand img{width:30px;height:30px}
 .hub-link{font-size:var(--fs-sm);color:var(--fg-2);text-decoration:none}
 .hub-link:hover{color:var(--fg)}
-.btn{display:inline-block;padding:10px 18px;border-radius:999px;background:#2855f5;color:var(--accent-fg);font-weight:600;font-size:var(--fs-sm);line-height:var(--lh-sm);text-decoration:none;border:1px solid #2855f5}
+.btn{display:inline-block;padding:10px 18px;border-radius:999px;background:#226ce0;color:var(--accent-fg);font-weight:600;font-size:var(--fs-sm);line-height:var(--lh-sm);text-decoration:none;border:1px solid #226ce0}
 .btn:hover{filter:brightness(1.08)}
 .btn.sm{padding:8px clamp(10px,3vw,20px);margin-left:auto}
 footer{border-top:1px solid var(--line);margin-top:var(--sp-8);padding:var(--sp-6) 0 var(--sp-8);font-size:var(--fs-sm);color:var(--fg-3)}
