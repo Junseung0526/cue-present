@@ -90,8 +90,9 @@ async function chTitle(/** @type {number} */ n) {
   })();
   return titles[n];
 }
-async function show(/** @type {number} */ n) {
-  if (deck) return deck.go(n); // 웹 슬라이드(#97): 장이 바뀌면 onDeck이 받음
+/** @param {number} n @param {"next" | "prev"} [move] */
+async function show(n, move) {
+  if (deck) return deck.go(n, move); // 웹 슬라이드(#97): 장이 바뀌면 onDeck이 받음
   if (!doc.pdf) return;
   doc.target = Math.min(Math.max(1, n), doc.pdf.numPages);
   if (doc.rendering) return; // 렌더 중 요청은 target만 갱신, 끝나면 루프가 이어서 처리
@@ -253,8 +254,8 @@ for (const ev of ["dragover", "dragleave", "drop"]) $("drop").addEventListener(e
 addEventListener("keydown", (e) => {
   if (!doc.pdf || document.querySelector("dialog[open]")) return;
   if (e.key === "Escape" && $("qr").style.display === "block") $("qrclose").click();
-  if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(doc.target + 1); }
-  else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); show(doc.target - 1); }
+  if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(doc.target + 1, "next"); }
+  else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); show(doc.target - 1, "prev"); }
   else if (e.key === "Home" || e.key === "End") { e.preventDefault(); show(e.key === "Home" ? 1 : doc.pdf.numPages); }
   else if (e.code === "KeyB" || e.key.toLowerCase() === "b" || e.key === ".") setBlack(!doc.black); // 클리커의 화면 가리기 버튼은 '.'을 보냄
 });
