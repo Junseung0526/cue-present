@@ -16,8 +16,15 @@ const chrome = spawn(process.env.CHROME || (process.platform === "darwin" ? "/Ap
   ["--headless=new", "--accept-lang=ko", "--disable-features=LocalNetworkAccessChecks", /* #97: https 흉내 덱이 http://127.0.0.1의 embed.js를 불러오게 */ "--remote-debugging-port=9334", "--user-data-dir=" + profile,
     "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
 const done = (code) => {
-  chrome.once("exit", () => {
-    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+  chrome.once("exit", async () => {
+    // Chrome 하위 프로세스가 뒤늦게 파일을 만들면 디렉터리 목록부터 다시 읽는다.
+    for (let retry = 0; ; retry++) {
+      try { rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); break; }
+      catch (e) {
+        if (e.code !== "ENOTEMPTY" || retry === 3) throw e;
+        await sleep(250 * (retry + 1));
+      }
+    }
     process.exit(code);
   });
   chrome.kill();
