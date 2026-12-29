@@ -717,7 +717,8 @@ try {
   await sleep(500); // 시간 기반: 디바운스(150ms)가 끝난 뒤 더 보내지 않는지
   assert.ok([1, 2].includes(await pc4.ev("window.st")), "resize state 수 " + (await pc4.ev("window.st")));
   // #97 웹 슬라이드 주소: https://deck.test 를 CDP로 흉내(CORS 허용, GitHub Pages처럼). reveal 흉내 덱 → 폰으로 넘기기 → 연결 스크립트 덱
-  const decks = { "/reveal.html": readFileSync(join(dir, "fixtures/webdeck-reveal.html"), "utf8"), "/embed.html": readFileSync(join(dir, "fixtures/webdeck-embed.html"), "utf8").replaceAll("__BASE__", BASE), "/plain.html": "<!doctype html><p>slides?</p>" };
+  const decks = { "/plain.html": "<!doctype html><p>slides?</p>" };
+  for (const name of ["reveal", "embed", "stage"]) decks[`/${name}.html`] = readFileSync(join(dir, `fixtures/webdeck-${name}.html`), "utf8").replaceAll("__BASE__", BASE);
   const wdUrl = await tab("about:blank");
   const wd = { ...(await conn(wdUrl, (m) => {
     if (m.method !== "Fetch.requestPaused") return;
@@ -761,6 +762,20 @@ try {
   await wph.waitFor("document.getElementById('notes').textContent === 'embed note 2'");
   await wph.ev("document.getElementById('prev').click()");
   await wph.waitFor("document.getElementById('st').textContent === '1 / 2'");
+  // #/장/단계: 같은 장에서 단계만 넘어가도 폰에 응답해야 한다.
+  await wd.send("Page.reload");
+  await wd.waitFor("!!document.getElementById('wf')?.onsubmit && !document.body.classList.contains('has-pdf')");
+  await openDeck("https://deck.test/stage.html#/1/1");
+  await wph.waitFor("document.getElementById('st').textContent === '1 / 4'");
+  for (const [action, page, step] of [["next", 2, 1], ["next", 2, 2], ["next", 3, 1], ["prev", 2, 2], ["go", 3, 1], ["go", 2, 1], ["go", 4, 1]]) {
+    if (action === "go") await wph.ev(`document.getElementById('list').click(); document.querySelector('#grid [data-n="${page}"]').click()`);
+    else {
+      await sleep(160); // 같은 버튼의 150ms 이중 탭 방지
+      await wph.ev(`document.getElementById('late').hidden = false; document.getElementById('${action}').click()`);
+    }
+    await wph.waitFor(`document.getElementById('st').textContent === '${page} / 4' && document.getElementById('late').hidden`);
+    assert.equal(await deckHash(), `#/${page}/${step}`);
+  }
   await closeTab(wph); await closeTab(wd);
   assert.deepEqual(csp, [], "CSP 위반: " + csp.join(" | "));
   assert.deepEqual(errs, [], "페이지 예외: " + errs.join(" | "));
