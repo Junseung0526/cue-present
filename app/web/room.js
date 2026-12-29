@@ -68,8 +68,8 @@ function connect() {
       }
       return;
     }
-    if (m.t === "next") hooks.show(doc.target + 1);
-    else if (m.t === "prev") hooks.show(doc.target - 1);
+    if (m.t === "next") hooks.show(doc.target + 1, "next");
+    else if (m.t === "prev") hooks.show(doc.target - 1, "prev");
     else if (m.t === "go") hooks.show(m.page);
     else if (m.t === "black") hooks.setBlack(m.on);
     else if (m.t === "thumbs") hooks.sendThumbs(m);
