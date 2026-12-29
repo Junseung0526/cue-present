@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>단계가 있는 웹 슬라이드</title>
+<div id="stage">
+  <section class="sl">A</section><section class="sl">B<span data-s="2">+</span></section>
+  <section class="sl">C</section><section class="sl">D</section>
+</div>
+<script>
+const steps = ["#/1/1", "#/2/1", "#/2/2", "#/3/1", "#/4/1"];
+function show() {
+  document.querySelectorAll("#stage > section").forEach((s, i) => s.hidden = i + 1 !== +location.hash.split("/")[1]);
+  document.querySelector("[data-s]").hidden = location.hash !== "#/2/2";
+}
+addEventListener("hashchange", show);
+addEventListener("keydown", (e) => {
+  const hash = steps[steps.indexOf(location.hash) + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0)];
+  if (hash) { history.replaceState(null, "", hash); show(); }
+});
+show();
+</script>
+<script src="__BASE__/embed.js"></script>
