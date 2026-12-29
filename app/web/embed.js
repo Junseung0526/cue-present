@@ -8,14 +8,22 @@
   const CUE = new URL(me.src).origin, w = /** @type {any} */ (window);
   const rv = () => (w.Reveal?.isReady?.() ? w.Reveal : null);
   const marp = () => document.querySelectorAll("svg[data-marpit-svg]");
-  const secs = () => document.querySelectorAll(".slides > section, body > section, [data-slide]");
+  const stage = () => document.querySelectorAll("#stage > section");
+  const position = () => location.hash.match(/^#\/(\d+)\/(\d+)$/);
   const txt = (/** @type {Element | null | undefined} */ e) => e?.textContent?.trim() || "";
   /** 지금 장 번호·전체 장 수·노트. reveal.js는 API로, 그 밖엔 주소의 #번호와 장(section) 수로 */
   function state() {
     const r = rv();
     if (r) return { page: r.getSlidePastCount() + 1, total: r.getTotalSlides(), notes: r.getSlideNotes?.() || "" };
-    const total = Math.max(1, marp().length || secs().length), page = Math.min(total, Math.max(1, +(location.hash.match(/(\d+)$/)?.[1] || 1)));
-    const notes = marp().length ? [...document.querySelectorAll(`.bespoke-marp-note[data-index="${page - 1}"]`)].map(txt).join("\n") : txt(secs()[page - 1]?.querySelector("aside.notes"));
+    // #/장/단계에서는 단계만 바뀌어도 리모컨에 응답해야 한다.
+    const pos = position(), slides = stage();
+    if (pos && slides.length) {
+      const page = Math.min(slides.length, Math.max(1, +pos[1]));
+      return { page, total: slides.length, step: pos[2], notes: txt(slides[page - 1].querySelector("aside.notes")) };
+    }
+    const secs = document.querySelectorAll(".slides > section, body > section, [data-slide]");
+    const total = Math.max(1, marp().length || secs.length), page = Math.min(total, Math.max(1, +(location.hash.match(/(\d+)$/)?.[1] || 1)));
+    const notes = marp().length ? [...document.querySelectorAll(`.bespoke-marp-note[data-index="${page - 1}"]`)].map(txt).join("\n") : txt(secs[page - 1]?.querySelector("aside.notes"));
     return { page, total, notes };
   }
   let last = "";
@@ -30,7 +38,9 @@
     else if (m.t === "prev") r ? r.prev() : key(false);
     else if (m.t === "go" && Number.isInteger(m.page)) {
       if (r) { const s = r.getSlides()[m.page - 1]; if (s) { const i = r.getIndices(s); r.slide(i.h, i.v); } }
-      else for (let d = m.page - state().page, i = 0; i < Math.min(Math.abs(d), 1000); i++) key(d > 0);
+      else if (position() && stage().length) {
+        if (m.page >= 1 && m.page <= stage().length) location.hash = `#/${m.page}/1`;
+      } else for (let d = m.page - state().page, i = 0; i < Math.min(Math.abs(d), 1000); i++) key(d > 0);
     }
     setTimeout(send, 50);
   });
