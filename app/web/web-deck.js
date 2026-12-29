@@ -85,11 +85,11 @@ export function webDeck(u, frame, onState, onFail) {
   }).catch(() => {}); // CORS를 막은 곳: 연결 스크립트만 기다림
 
   return {
-    /** @param {number} n */
-    go(n) {
+    /** @param {number} n @param {"next" | "prev"} [move] 한 단계 이동과 장 번호 선택을 구분한다. */
+    go(n, move) {
       n = Math.min(Math.max(1, n), st.total);
-      if (mode === "embed") return frame.contentWindow?.postMessage({ cue: 1, t: n === st.page + 1 ? "next" : n === st.page - 1 ? "prev" : "go", page: n }, u.origin);
       if (!mode || n === st.page) return;
+      if (mode === "embed") return frame.contentWindow?.postMessage({ cue: 1, t: move || "go", page: n }, u.origin);
       // reveal.js postMessage API(기본 켜짐). 세로 묶음은 한 장으로 셈
       if (mode === "reveal") frame.contentWindow?.postMessage(JSON.stringify({ method: "slide", args: [n - 1] }), u.origin);
       else frame.src = mode === "marp" ? base.href + "#" + n : svUrl(n); // Marp는 hash만 바뀌어 다시 불러오지 않음. Slidev 경로 모드는 장마다 다시 불러옴
