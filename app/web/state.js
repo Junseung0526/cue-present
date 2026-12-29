@@ -30,7 +30,7 @@ export const doc = {
 
 /** 위 모듈 함수 자리. 순환 import 대신 app.js가 채움 */
 export const hooks = {
-  /** @type {(n: number) => unknown} */ show: () => undefined,
+  /** @type {(n: number, move?: "next" | "prev") => unknown} */ show: () => undefined,
   /** @type {(on: boolean) => void} */ setBlack: () => {},
   /** @type {(m: { from: number, n: number, big?: true }) => unknown} */ sendThumbs: () => undefined,
   /** @type {(m: Extract<import("../types/msg.js").Control, { t: "ptr" }>) => void} */ onPtr: () => {},
