@@ -20,7 +20,7 @@
     "qrcode-generator": "1.5.2",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "wrangler": "^4"
   },
   "cloudflare": {
