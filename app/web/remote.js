@@ -133,7 +133,7 @@ function toast(msg, label, fn, ms = 5000) {
   if (label) { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { fn?.(); e.hidden = true; }; e.append(b); }
   e.hidden = false; clearTimeout(tt); tt = setTimeout(() => (e.hidden = true), ms);
 }
-// 리허설 기록이 있는 발표는 연결부터 재고, 나머지는 기존처럼 첫 장 변경에 시작한다.
+let run = 0;
 let session = "";
 /** @type {[number, number, number] | undefined} */
 let pace;
@@ -150,6 +150,7 @@ function syncSession(m) {
       for (const id of ["rem", "pace", "forecast", "gt", "tmsg"]) $(id).textContent = "";
       $("el").textContent = "00:00";
     }
+    run = 0;
     session = m.session;
     try { sessionStorage["deck:" + room] = session; } catch {}
   }
@@ -166,28 +167,24 @@ function syncSession(m) {
     scr().scrollTop = pos = 0;
     pt = now;
     pw = 0;
-    if (pg && !t0) setT0(pt);
+    if (!m.clock && pg && !t0) setT0(pt);
   }
   // 중계기가 보관한 기본 state에는 세션과 페이스가 없다. PC가 보낸 최신 상태에서만 복원한다.
   if (!m.session) return;
-  if (m.pace && (!pace || changed)) {
-    pt = now;
-    if (changed && t0) {
-      try {
-        const saved = JSON.parse(sessionStorage["slide:" + room]);
-        if (saved.session === session && saved.page === m.page && Number.isSafeInteger(saved.at) &&
-            saved.at >= t0 && saved.at <= now) pt = saved.at;
-      } catch {}
-    } else setT0(now);
-    warned = 0;
+  if (m.clock) {
+    const [id, elapsed, slide] = m.clock;
+    if (id !== run || changed) {
+      warned = pw = 0;
+      $("el").textContent = pad(Math.floor(elapsed / 1000));
+      for (const k of ["rem", "pace", "forecast", "gt", "tmsg"]) $(k).textContent = "";
+    }
+    run = id;
+    setT0(id ? now - elapsed : 0);
+    pt = id ? now - slide : 0;
+    $("startClock").hidden = !!id;
+    $("elapsedLabel").hidden = !id;
   }
-  if (m.pace && (!pace || changed || m.page !== pg)) saveSlideStart(m.page);
   pace = m.pace;
-}
-
-/** @param {number} page */
-function saveSlideStart(page) {
-  try { sessionStorage["slide:" + room] = JSON.stringify({ session, page, at: pt }); } catch {}
 }
 
 function sendDuration() {
@@ -233,15 +230,20 @@ setInterval(() => {
 }, 500);
 $("min").value = localStorage.min || "";
 $("min").onchange = () => { sendDuration(); localStorage.min = $("min").value; warned = 0; };
+/** @param {import("../types/msg.js").Timer["action"]} action */
+function timerCommand(action) {
+  if (!session || locked || reco || ws?.readyState !== 1) return false;
+  sendMsg({ t: "timer", session, action });
+  return true;
+}
+$("startClock").onclick = () => timerCommand("start");
 $("rst").onclick = () => {
-  const o = [t0, warned, pt];
-  pt = Date.now();
-  setT0(pace ? pt : 0);
-  if (pace) saveSlideStart(pg);
-  warned = 0;
+  if (!timerCommand("reset")) return;
+  const deck = session, page = pg;
   $("md").close();
-  for (const k of ["rem", "pace", "forecast", "gt", "tmsg"]) $(k).textContent = ""; $("el").textContent = "00:00";
-  toast(tr("resetDone"), tr("undo"), () => { setT0(o[0]); warned = o[1]; pt = o[2]; if (pace) saveSlideStart(pg); });
+  toast(tr("resetDone"), tr("undo"), () => {
+    if (session === deck && page === pg) timerCommand("undo");
+  });
 };
 let fz = +localStorage.fz || 1.25;
 const setFz = (/** @type {number} */ d) => { fz = Math.min(3, Math.max(0.875, fz + d)); localStorage.fz = fz; $("notes").style.fontSize = fz + "rem"; };

@@ -4,14 +4,43 @@ import { $, doc, download, hooks } from "./state.js";
 import { typicalTimes } from "./pace.js";
 import { endRoom, sendState } from "./room.js";
 
-// 장별 시간 기록: 시작(폰 연결·리허설 시작) 뒤 장이 바뀔 때마다 이전 장에 시간을 더함
+// 연결은 대기만 한다. 첫 장부터 재려면 폰의 시작 또는 T키, 리허설은 즉시 시작한다.
 let t0 = 0, at = 0, cp = 1, csvData = "";
 /** @type {Record<number, number>} */ let rec = {};
 const mmss = (/** @type {number} */ s) => String(Math.floor(Math.round(s) / 60)).padStart(2, "0") + ":" + String(Math.round(s) % 60).padStart(2, "0");
 const lap = (/** @type {number} */ p) => { const n = Date.now(); if (t0) rec[cp] = (rec[cp] || 0) + n - at; at = n; cp = p; }; // 시작 전엔 장만 기억(훑어본 시간은 안 잼, #91)
-export const turn = (/** @type {number} */ p) => { if (p !== cp) lap(p); }; // 장이 바뀌었을 때만
-export const startRec = () => { if (!t0) { t0 = at = Date.now(); cp = doc.page; } };
-export const resetRec = () => { t0 = 0; rec = {}; cp = 1; doc.rh = null; }; // 새 문서
+let armed = false, run = 0;
+/** @type {{ t0: number, at: number, rec: Record<number, number>, until: number } | undefined} */
+let undo;
+export const armRec = () => { armed = true; };
+function startRec(page = doc.page) {
+  t0 = at = Date.now(); cp = page; run++; armed = true;
+}
+// 기기 시계가 달라도 같은 경과 시간이 보이도록 PC에서 잰 밀리초만 보낸다. 0회는 시작 전이다.
+/** @returns {[number, number, number]} */
+export function clock() {
+  const now = Date.now();
+  const elapsed = Math.max(0, now - t0);
+  return t0 ? [run, elapsed, Math.min(elapsed, Math.max(0, now - at))] : [0, 0, 0];
+}
+/** @param {import("../types/msg.js").Timer["action"]} action */
+export function timer(action) {
+  if (action === "start" && !t0) startRec();
+  else if (action === "reset") {
+    undo = { t0, at, rec, until: Date.now() + 6000 };
+    rec = {}; startRec();
+  } else if (action === "undo" && undo && undo.until >= Date.now()) {
+    ({ t0, at, rec } = undo); undo = undefined; run++;
+  }
+  sendState();
+}
+export const turn = (/** @type {number} */ p) => {
+  if (p === cp) return;
+  undo = undefined;
+  if (armed && !t0) startRec(p);
+  else lap(p);
+};
+export const resetRec = () => { armed = false; undo = undefined; t0 = 0; rec = {}; cp = 1; doc.rh = null; };
 $("eb").onclick = () => { const p = $("ed").querySelector("p"); p.dataset.i18n = doc.rh ? "edPRh" : "edP"; p.textContent = tr(p.dataset.i18n); $("ed").showModal(); };
 $("edy").onclick = () => { $("ed").close(); finish(); };
 // 리허설 기록(장별 목표·지난 기록)은 이 브라우저 localStorage에만 저장. 파일 내용은 저장 안 함
@@ -48,8 +77,8 @@ $("rb").onclick = () => {
 $("rds").onclick = () => {
   const goals = [.../** @type {NodeListOf<HTMLInputElement>} */ ($("rdl").querySelectorAll("input"))].map((x) => Math.min(86400, Math.max(0, Math.round(+x.value * 60) || 0))); // 서버 허용 범위(0~24시간)로 맞춤(#87)
   save({ ...store(), goals }); doc.rh = { goals };
-  t0 = 0; rec = {};
-  $("rd").close(); $("qr").style.display = "none"; document.body.classList.add("started"); hooks.show(1); startRec(); // 1장부터 다시 잼
+  undo = undefined; rec = {}; startRec(1);
+  $("rd").close(); $("qr").style.display = "none"; document.body.classList.add("started"); hooks.show(1); sendState(); // 1장부터 다시 잼
 };
 setInterval(() => {
   if (!doc.rh) return;
@@ -79,7 +108,7 @@ export function finish(fromPhone = false) {
     ...secs.map((v, i) => [i + 1, v, ...(goals ? [goals[i] || ""] : []), ...(prev ? [prev.secs[i] ?? ""] : [])]),
     [tr("total"), sum(secs), ...(goals ? [totalGoal ?? ""] : []), ...(prev ? [sum(prev.secs)] : [])]].map((r) => r.join(",")).join("\r\n");
   doc.rh = null; $("rh").style.display = "none"; $("qr").style.display = "none";
-  if (keep) { t0 = 0; rec = {}; startRec(); sendState(); } // 다음 회차·발표를 위해 지금부터 새로 잼. 폰의 장별 목표도 지움
+  if (keep) { resetRec(); cp = doc.page; armRec(); sendState(); }
   else endRoom();
   $("sd").showModal();
 }

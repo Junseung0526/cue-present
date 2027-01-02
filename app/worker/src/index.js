@@ -393,6 +393,12 @@ export class Room extends DurableObject {
       for (const peer of live(this.ctx, a.role === "remote" ? "screen" : "remote")) send(peer, out);
       return;
     }
+    if (a.role === "remote" && m.t === "timer") {
+      if (!validSession(m.session) || !["start", "reset", "undo"].includes(m.action)) return drop("timer", m);
+      const out = JSON.stringify(/** @satisfies {ToScreen} */ ({ t: "timer", action: m.action, session: m.session }));
+      for (const sc of live(this.ctx, "screen")) send(sc, out);
+      return;
+    }
     if (a.role === "remote" && m.t === "duration") {
       if (!validMinutes(m.minutes) || !validSession(m.session)) return drop("duration", m);
       const out = JSON.stringify(/** @satisfies {ToScreen} */ ({ t: "duration", minutes: m.minutes, session: m.session }));
@@ -451,6 +457,8 @@ export class Room extends DurableObject {
       const session = opt("session", validSession);
       const minutes = opt("minutes", validMinutes);
       const pace = opt("pace", validPace);
+      const clock = opt("clock", v => Array.isArray(v) && v.length === 3 &&
+        v.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 8640000000) && v[2] <= v[1]);
       const notes = opt("notes", (v) => typeof v === "string" && v.length <= 8000);
       const thumb = opt("thumb", (v) => typeof v === "string" && v.startsWith("data:image/jpeg;base64,") && v.length <= 60000);
       const goal = opt("goal", (v) => Number.isInteger(v) && v >= 1 && v <= 86400); // 리허설 장별 목표(초)
@@ -460,7 +468,7 @@ export class Room extends DurableObject {
       const base = /** @satisfies {ToRemote} */ ({ t: "state", page: m.page, total: m.total, black: m.black });
       const saved = JSON.stringify(base); // notes·thumb·goal·title은 저장 안 함
       if (saved !== (await this.ctx.storage.get("state"))) await this.ctx.storage.put("state", saved);
-      const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ ...base, notes, thumb, goal, title, sg, nx, session, minutes, pace }));
+      const out = JSON.stringify(/** @satisfies {ToRemote} */ ({ ...base, notes, thumb, goal, title, sg, nx, session, minutes, pace, clock }));
       for (const s of this.ctx.getWebSockets("remote")) send(s, out);
     } else drop("screen", m); // 허용 안 된 종류 또는 잘못된 state
   }

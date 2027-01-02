@@ -6,7 +6,7 @@ import { deckUrl, webDeck } from "./web-deck.js";
 import { $, demo, doc, err, hooks, nextStart, toast } from "./state.js";
 import { makeRoom, net, send, sendState } from "./room.js";
 import { attachProject, readProject } from "./project.js";
-import { finish, loadHistory, resetRec, startRec, turn } from "./rehearsal.js";
+import { finish, loadHistory, resetRec, armRec, clock, timer, turn } from "./rehearsal.js";
 import { aiReq, aiReset, matchAsk, mix } from "./ai.js";
 const newSession = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
 pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
@@ -177,7 +177,7 @@ function onPtr(/** @type {Parameters<typeof hooks.onPtr>[0]} */ m) {
   ptrT = setTimeout(() => { d.style.display = sp.style.display = "none"; lift = true; }, 2000);
 }
 const setBlack = (/** @type {boolean} */ on) => { doc.black = on; $("black").style.display = on ? "block" : "none"; sendState(); };
-Object.assign(hooks, { show, setBlack, sendThumbs, onPtr, startRec, finish, aiReq, matchAsk });
+Object.assign(hooks, { show, setBlack, sendThumbs, onPtr, armRec, clock, timer, finish, aiReq, matchAsk });
 
 $("npm").onchange = () => { doc.notePdf = $("npm").checked; doc.grp = null; show(doc.target); calcGroups(); };
 // 전체화면 버튼은 들어간 뒤엔 '전체화면 끝내기'로 바뀜(Esc·브라우저 메뉴로 나와도 fullscreenchange로 맞춤)
@@ -253,6 +253,7 @@ for (const ev of ["dragover", "dragleave", "drop"]) $("drop").addEventListener(e
 });
 addEventListener("keydown", (e) => {
   if (!doc.pdf || document.querySelector("dialog[open]")) return;
+  if (e.key.toLowerCase() === "t" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) timer("start");
   if (e.key === "Escape" && $("qr").style.display === "block") $("qrclose").click();
   if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(doc.target + 1, "next"); }
   else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); show(doc.target - 1, "prev"); }

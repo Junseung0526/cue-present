@@ -32,6 +32,31 @@ try {
   }
   console.log("QR placement OK");
   await pc.setViewportSize({ width: 1280, height: 800 });
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "ko-KR" });
+  phone.on("pageerror", e => errors.push(e.message));
+  await phone.goto(await pc.locator("#copy").getAttribute("data-url"));
+  await phone.locator("#startClock").waitFor();
+  await pc.waitForTimeout(1100);
+  assert.equal(await phone.locator("#el").innerText(), "00:00");
+  await phone.locator("#startClock").click();
+  await phone.waitForFunction(() => document.querySelector("#el").textContent === "00:01");
+  await phone.reload();
+  await phone.waitForFunction(() => document.querySelector("#el").textContent !== "00:00");
+  await phone.locator("#next").click();
+  await pc.waitForFunction(() => document.querySelector("#info").textContent.trim() === "2 / 2");
+  const elapsed = await pc.evaluate(async () => (await import("/rehearsal.js")).clock()[1]);
+  assert.ok(elapsed >= 1000);
+  await phone.evaluate(() => document.querySelector("#rst").click());
+  await pc.waitForFunction(async () => (await import("/rehearsal.js")).clock()[1] < 800);
+  await pc.evaluate(() => document.querySelector("#rb").click());
+  await pc.locator("#rds").click();
+  await phone.waitForFunction(() => document.querySelector("#st").textContent.startsWith("1 /"));
+  await pc.evaluate(() => document.querySelector("#eb").click());
+  await pc.locator("#edy").click();
+  await phone.locator("#startClock").waitFor();
+  assert.equal(await phone.locator("#el").innerText(), "00:00");
+  await pc.evaluate(() => document.querySelector("#sd").close());
+  console.log("Timer sync, restart, rehearsal OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
