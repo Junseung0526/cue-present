@@ -1,5 +1,5 @@
 // @ts-check
-// Cue v1: STORE ZIP. Only the presentation source and its current notes travel together.
+// Cue v1: STORE ZIP. Keep source files, notes, time settings and local rehearsal history together.
 import { $, doc, download, toast } from "./state.js";
 import { sendState } from "./room.js";
 import { historyForProject } from "./rehearsal.js";
@@ -70,7 +70,7 @@ async function readMember(zip, name) {
 
 /** @param {File} file */
 export async function readProject(file) {
-  requireValid(file.size <= maxArchive);
+  requireValid(file.size >= 22 && file.size <= maxArchive);
   const data = await file.arrayBuffer();
   // Cue writes a single directory, without a ZIP comment or duplicate names.
   const footer = new DataView(data, data.byteLength - 22);
@@ -121,7 +121,7 @@ $("saveCue").onclick = async () => {
   $("saveCue").disabled = true;
   $("saveError").hidden = true;
   try {
-    const files = sources;
+    const files = sources, session = doc.session;
     const manifest = {
       version: 1, pages: doc.pdf.numPages, names: files.map(f => f.name),
       notes: doc.pptx, script: doc.pptx?.script, slides: doc.pptx?.slides,
@@ -135,6 +135,7 @@ $("saveCue").onclick = async () => {
     files.forEach((f, i) => zip.file("source-" + i, f));
     const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
     requireValid(blob.size <= maxArchive);
+    if (session !== doc.session) return;
     download(blob, "application/zip", files[0].name.replace(/\.[^.]+$/, ".cue"));
   } catch {
     $("saveError").hidden = false;

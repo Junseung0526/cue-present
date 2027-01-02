@@ -3,9 +3,10 @@
   const D = {
     ko: {
       studioTitle: "폰 하나로, 자유롭게 발표하세요.", scriptHint: "TXT·MD·DOCX 대본을 함께 고르면 발표 노트로 열려요.",
-      currentSlide: "현재 장", elapsed: "경과 시간",
+      currentSlide: "현재 장", startClock: "시간 시작", elapsed: "경과 시간",
       project: "발표 준비", duration: "목표 시간(분)", recheck: "다시 점검", saveCue: ".cue 저장",
       saveHint: "발표 자료, 노트, 목표 시간과 최근 리허설 10회를 한 파일로 저장해요. 다른 PC에서 .cue를 열면 그대로 이어갈 수 있어요. 수정 후에는 다시 저장하세요.",
+      storageFull: "브라우저에 저장하지 못했어요. 창을 닫기 전에 발표 준비에서 .cue 파일로 저장하세요.",
       saveError: "저장할 수 없어요. 자료와 기록을 합쳐 256MB 이내인지 확인하세요.",
       cueInvalid: "프로젝트를 열 수 없어요. Cue에서 저장한 256MB 이하의 .cue 파일 하나를 선택하세요.",
       title: "Cue — 발표", rtitle: "Cue 리모컨", kr: "", guideHow: "https://guide.cue-present.workers.dev/#how", otherLang: "English", langRow: "언어 / Language",
@@ -69,9 +70,10 @@
     },
     en: {
       studioTitle: "Present from anywhere in the room.", scriptHint: "Add a TXT, MD or DOCX script to include speaker notes.",
-      currentSlide: "Current slide", elapsed: "Elapsed",
+      currentSlide: "Current slide", startClock: "Start timer", elapsed: "Elapsed",
       project: "Presentation setup", duration: "Target time (minutes)", recheck: "Check again", saveCue: "Save .cue",
       saveHint: "Keep slides, notes, timing and up to 10 rehearsals together. Open the .cue file on another PC to resume. Save again after editing.",
+      storageFull: "Browser storage unavailable. Save a .cue file in Presentation setup before closing.",
       saveError: "Could not save. Check that the project fits within 256 MB.",
       cueInvalid: "Choose a single valid .cue file saved by Cue, up to 256 MB.",
       title: "Cue — Present", rtitle: "Cue Remote", kr: " (Korean)", guideHow: "https://guide.cue-present.workers.dev/en/#how", otherLang: "한국어", langRow: "언어 / Language",

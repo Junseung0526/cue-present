@@ -49,7 +49,10 @@ function showPages(scan) {
     }
   }
   if (doc.pptx && doc.pptx.length !== total) rows.push(row(tr("mismatch", { a: doc.pptx.length, b: total }), "caution"));
-  if (pdf.lossy) rows.push(row(tr("pptxLossy"), "caution"));
+  if (pdf.lossy) {
+    const pages = pdf.lossyPages?.length ? " · " + label("확인할 장 ", "Check slides ") + pageList(pdf.lossyPages) : "";
+    rows.push(row(tr("pptxLossy") + pages, "caution"));
+  }
   $("projectBtn").toggleAttribute("data-check-error", failed.length > 0 || unreadableNotes.length > 0);
   $("checkPages").replaceChildren(...rows);
 }

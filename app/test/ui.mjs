@@ -1,4 +1,5 @@
 // PC↔폰 UI 흐름 (크롬 헤드리스 CDP). wrangler dev 필요: BASE=http://127.0.0.1:8799 node test/ui.mjs
+import { chromePath } from "./chrome.mjs";
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { deflateSync } from "node:zlib";
@@ -12,7 +13,7 @@ const dir = dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Avoid inheriting earlier runs' saved decks, AI notes or paired phones.
 const profile = mkdtempSync(join(tmpdir(), "cue-ui-"));
-const chrome = spawn(process.env.CHROME || (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome"),
+const chrome = spawn(chromePath,
   ["--headless=new", "--accept-lang=ko", "--disable-features=LocalNetworkAccessChecks", /* #97: https 흉내 덱이 http://127.0.0.1의 embed.js를 불러오게 */ "--remote-debugging-port=9334", "--user-data-dir=" + profile,
     "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
 const done = (code) => {

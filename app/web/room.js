@@ -15,7 +15,7 @@ export function sendState() {
   if (doc.rendering || !pdf) return;
   send({
     t: "state", page, total: pdf.numPages, black: doc.black,
-    session: session || undefined, minutes, pace: rehearsalPace(timing, page, pdf.numPages),
+    session: session || undefined, minutes, clock: hooks.clock(), pace: rehearsalPace(timing, page, pdf.numPages),
     goal: doc.rh?.goals[page - 1] || undefined, sg: sgf(),
     nx: nextStart(page) <= pdf.numPages ? nextStart(page) : undefined, ...doc.cur
   });
@@ -48,18 +48,25 @@ const warn = (/** @type {string} */ k) => { $("warn").dataset.k = k; $("warn").t
 const live = () => net.room && net.exp * 1000 - Date.now() > 600000; // 10분 넘게 남은 방만 QR로 보여 줌(#84)
 function connect() {
   clearTimeout(rt);
+  if (!net.room) return;
+  const prev = net.ws;
+  if (prev) { prev.onmessage = prev.onopen = prev.onclose = null; prev.close(); }
   const ws = net.ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${net.room}/ws?role=screen&token=${net.screen}&exp=${net.exp}`);
   ws.onopen = () => { last = Date.now(); $("warn").style.display = "none"; sendState(); };
   ws.onclose = (e) => {
     if (e.code === 4009) return warn("warnOther"); // 재연결하면 서로 뺏으므로 중단
     if (e.code === 4010) { delete sessionStorage.room; return makeRoom(); } // 끝낸 방을 다시 쓰려 함: 새 방
     if (net.exp * 1000 <= Date.now()) return warn("warnExp"); // 만료된 방은 다시 붙어도 401뿐
-    warn("warnOff"); rt = setTimeout(connect, 2000); };
+    warn("warnOff"); rt = setTimeout(connect, 1500); };
   ws.onmessage = (e) => {
     last = Date.now();
     if (e.data === "pong") return;
     const m = /** @type {ToScreen} */ (JSON.parse(e.data));
     if (m.t === "probe") return pending.get(m.id)?.();
+    if (m.t === "timer") {
+      if (m.session === doc.session) hooks.timer(m.action);
+      return;
+    }
     if (m.t === "duration") {
       if (m.session === doc.session && doc.minutes !== m.minutes) {
         doc.minutes = m.minutes;
@@ -86,6 +93,9 @@ function connect() {
     else if (m.t === "ai") hooks.aiReq(); // 폰에서 동의를 받고 보낸 AI 대본 요청(#73)
   };
 }
+addEventListener("online", () => {
+  if (net.room && net.ws?.readyState === 3 && $("warn").dataset.k === "warnOff" && net.exp * 1000 > Date.now()) connect();
+});
 // 20초마다 ping, 45초 무응답이면 끊고 재연결
 setInterval(() => {
   const ws = net.ws;
@@ -111,18 +121,19 @@ export async function makeRoom() {
   const ws = net.ws, same = j.room === net.room && !!ws && ws.readyState <= 1;
   if (ws && !same) { // 다른 방으로 바꿀 땐 옛 방을 닫아 폰이 버려진 방에서 기다리지 않게
     if (ws.readyState === 1) ws.send('{"t":"end"}');
-    ws.onclose = null; ws.close(); clearTimeout(offT);
+    ws.onopen = ws.onmessage = ws.onclose = null; ws.close(); clearTimeout(offT);
     peerOn = everPaired = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
   }
   ({ room: net.room, screen: net.screen, remote: net.remote, exp: net.exp } = j);
   drawQr();
   if (!peerOn) $("qr").style.display = "block"; // 같은 방에 폰이 붙어 있으면 새 PDF만 보냄
+  if (same && peerOn) hooks.armRec();
   if (!same) connect(); getCode();
 }
 // 방을 닫고 폰 연결 표시를 끔(발표 끝내기)
 export function endRoom() {
   const ws = net.ws;
-  if (ws) { clearTimeout(rt); if (ws.readyState === 1) ws.send('{"t":"end"}'); ws.onclose = null; ws.close(); net.ws = null; }
+  if (ws) { clearTimeout(rt); if (ws.readyState === 1) ws.send('{"t":"end"}'); ws.onopen = ws.onmessage = ws.onclose = null; ws.close(); net.ws = null; clearTimeout(offT); }
   net.room = null; delete sessionStorage.room;
   peerOn = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
 }
@@ -151,7 +162,7 @@ let peerOn = false;
 function onPeer(/** @type {boolean} */ on) {
   clearTimeout(offT);
   if (on) {
-    const first = !everPaired; swap = everPaired; peerOn = everPaired = true; if (!repairing) $("qr").style.display = "none"; document.body.classList.add("started"); hooks.startRec();
+    const first = !everPaired; swap = everPaired; peerOn = everPaired = true; if (!repairing) $("qr").style.display = "none"; document.body.classList.add("started"); hooks.armRec();
     $("peer").className = "on"; $("peers").textContent = tr("peerOn"); sendState();
     // 안내는 첫 연결에만(청중 화면에 재연결마다 뜨지 않게, #90). 다시 붙으면 끊김 알림만 치움
     // 장 수 안 맞는 대본이면 AI 나누기 제안을 붙이고 오래 보임(여는 순간 뜬 제안은 이 알림이 덮음)
@@ -168,7 +179,7 @@ const qrMode = (/** @type {boolean} */ on) => { // 바꾸기 모드: 새 폰이 
 };
 $("qrclose").onclick = () => {
   if (repairing) { repairing = false; qrMode(false); if (net.ws?.readyState === 1) net.ws.send('{"t":"repair","off":true}'); }
-  $("qr").style.display = "none"; document.body.classList.add("started"); hooks.startRec(); };
+  $("qr").style.display = "none"; document.body.classList.add("started"); hooks.armRec(); };
 $("rretry").onclick = makeRoom;
 // 새 폰 허용 확인(#100)
 let askId = "";
@@ -180,7 +191,7 @@ const answered = () => { askId = ""; $("ad").close(); if (repairing) $("qr").sty
 const answer = (/** @type {boolean} */ ok) => { if (askId) send({ t: "ask", ok, id: askId }); answered(); };
 $("ady").onclick = () => answer(true); $("adn").onclick = () => answer(false);
 $("ad").oncancel = (/** @type {Event} */ e) => { e.preventDefault(); answer(false); }; // Esc는 거부
-$("rclose").onclick = () => { $("rerr").style.display = "none"; document.body.classList.add("started"); hooks.startRec(); };
+$("rclose").onclick = () => { $("rerr").style.display = "none"; document.body.classList.add("started"); hooks.armRec(); };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("copy").dataset.url); $("copy").textContent = tr("copied"); setTimeout(() => ($("copy").textContent = tr("copy")), 2000); } catch { $("copy").textContent = tr("copyFail"); } };
 $("qrbtn").onclick = () => { // 짝짓기 해제 후 QR 표시. 방이 없으면(생성 실패) 다시 만든다
   if (!live()) return makeRoom(); // 방이 없거나 만료(임박)면 새로 만든다

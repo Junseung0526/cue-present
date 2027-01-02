@@ -9,7 +9,18 @@ export const qrPanel = () => {
   if (code && kb) watch(code, () => boxes(kb, (code.textContent || "").replace(/\D/g, "")));
   if (qg && qm) {
     let qx = 0, qy = 0, sx = 0, sy = 0;
-    const set = () => { qr.style.setProperty("--dx", qx + "px"); qr.style.setProperty("--dy", qy + "px"); };
+    // Keep the controls reachable after dragging, zooming or expanding a collapsed panel.
+    const set = () => {
+      if (!qr.offsetWidth) return;
+      const mx = Math.max(0, (innerWidth - qr.offsetWidth) / 2 - 8);
+      const my = Math.max(0, (innerHeight - qr.offsetHeight) / 2 - 8);
+      qx = Math.max(-mx, Math.min(mx, qx));
+      qy = Math.max(-my, Math.min(my, qy));
+      qr.style.setProperty("--dx", qx + "px");
+      qr.style.setProperty("--dy", qy + "px");
+    };
+    new ResizeObserver(set).observe(qr);
+    addEventListener("resize", set);
     drag(qg, (dx, dy) => { qx = sx + dx; qy = sy + dy; qr.classList.add("drag"); set(); }, () => qr.classList.remove("drag"), () => { sx = qx; sy = qy; });
     qg.addEventListener("keydown", (e) => {
       const k = /** @type {Record<string, [number, number]>} */ ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[e.key];
