@@ -48,13 +48,16 @@ const warn = (/** @type {string} */ k) => { $("warn").dataset.k = k; $("warn").t
 const live = () => net.room && net.exp * 1000 - Date.now() > 600000; // 10분 넘게 남은 방만 QR로 보여 줌(#84)
 function connect() {
   clearTimeout(rt);
+  if (!net.room) return;
+  const prev = net.ws;
+  if (prev) { prev.onmessage = prev.onopen = prev.onclose = null; prev.close(); }
   const ws = net.ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/rooms/${net.room}/ws?role=screen&token=${net.screen}&exp=${net.exp}`);
   ws.onopen = () => { last = Date.now(); $("warn").style.display = "none"; sendState(); };
   ws.onclose = (e) => {
     if (e.code === 4009) return warn("warnOther"); // 재연결하면 서로 뺏으므로 중단
     if (e.code === 4010) { delete sessionStorage.room; return makeRoom(); } // 끝낸 방을 다시 쓰려 함: 새 방
     if (net.exp * 1000 <= Date.now()) return warn("warnExp"); // 만료된 방은 다시 붙어도 401뿐
-    warn("warnOff"); rt = setTimeout(connect, 2000); };
+    warn("warnOff"); rt = setTimeout(connect, 1500); };
   ws.onmessage = (e) => {
     last = Date.now();
     if (e.data === "pong") return;
@@ -90,6 +93,9 @@ function connect() {
     else if (m.t === "ai") hooks.aiReq(); // 폰에서 동의를 받고 보낸 AI 대본 요청(#73)
   };
 }
+addEventListener("online", () => {
+  if (net.room && net.ws?.readyState === 3 && $("warn").dataset.k === "warnOff" && net.exp * 1000 > Date.now()) connect();
+});
 // 20초마다 ping, 45초 무응답이면 끊고 재연결
 setInterval(() => {
   const ws = net.ws;
@@ -115,7 +121,7 @@ export async function makeRoom() {
   const ws = net.ws, same = j.room === net.room && !!ws && ws.readyState <= 1;
   if (ws && !same) { // 다른 방으로 바꿀 땐 옛 방을 닫아 폰이 버려진 방에서 기다리지 않게
     if (ws.readyState === 1) ws.send('{"t":"end"}');
-    ws.onclose = null; ws.close(); clearTimeout(offT);
+    ws.onopen = ws.onmessage = ws.onclose = null; ws.close(); clearTimeout(offT);
     peerOn = everPaired = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
   }
   ({ room: net.room, screen: net.screen, remote: net.remote, exp: net.exp } = j);
@@ -127,7 +133,7 @@ export async function makeRoom() {
 // 방을 닫고 폰 연결 표시를 끔(발표 끝내기)
 export function endRoom() {
   const ws = net.ws;
-  if (ws) { clearTimeout(rt); if (ws.readyState === 1) ws.send('{"t":"end"}'); ws.onclose = null; ws.close(); net.ws = null; }
+  if (ws) { clearTimeout(rt); if (ws.readyState === 1) ws.send('{"t":"end"}'); ws.onopen = ws.onmessage = ws.onclose = null; ws.close(); net.ws = null; clearTimeout(offT); }
   net.room = null; delete sessionStorage.room;
   peerOn = false; $("peer").className = ""; $("peers").textContent = tr("peerOff");
 }

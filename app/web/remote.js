@@ -41,15 +41,18 @@ function unlock() {
 }
 function lost() { // 폰 쪽 연결이 끊김: 자동으로 다시 붙는 동안 보내지 않음
   if (!reco) vib([200, 100, 200, 100, 200]); // 재시도마다 울리지 않게 처음 끊길 때만
+  $("pd").close(); $("ld").close();
   reco = true; $("bandw").style.display = "block"; $("conn").className = "warn"; $("cs").textContent = tr(csK = "reconn"); render();
 }
 // 세션 키는 localStorage에 둔다: QR을 다시 찍어 새 탭으로 열어도 같은 폰이면 이어짐(#85). 넘겨받는 주소(h)는 새 폰이라 키를 보내지 않음
 const wsUrl = () => `${location.origin.replace(/^http/, "ws")}/rooms/${room}/ws?role=remote&token=${t}&exp=${exp}${!h.has("h") && localStorage[/** @type {string} */ (room)] ? "&session_key=" + localStorage[/** @type {string} */ (room)] : ""}${h.get("h") ? "&h=" + h.get("h") : ""}`;
 // 소켓 실패는 이유를 알 수 없어 같은 주소를 HTTP로 물어봄: 401이면 링크가 틀렸거나 만료, 그 밖(426·네트워크 오류)은 다시 시도
-const badLink = () => fetch(wsUrl().replace(/^ws/, "http")).then((r) => r.status === 401, () => false);
+const badLink = () => fetch(wsUrl().replace(/^ws/, "http"), { signal: AbortSignal.timeout(2500) }).then((r) => r.status === 401, () => false);
 function connect() {
   clearTimeout(rt);
-  if (ws) { ws.onclose = null; ws.close(); }
+  if (halt) return;
+  clearTimeout(peerT);
+  if (ws) { ws.onopen = ws.onmessage = ws.onclose = null; ws.close(); }
   ws = new WebSocket(wsUrl());
   ws.onopen = () => { everOpen = true; delay = 1000; last = Date.now(); reco = false; $("bandw").style.display = "none"; render(); }; // 연결 표시는 서버의 peer 알림을 받은 뒤
   ws.onclose = (e) => {
@@ -61,8 +64,8 @@ function connect() {
     if (everOpen) lost(); // 네트워크 문제는 멈추지 않고 최대 10초 간격으로 계속 다시 시도(#85)
     const me = ws;
     badLink().then((bad) => {
+      if (ws !== me || halt) return;
       if (bad || Number(exp) <= Date.now() / 1000) { halt = true; return lock("expired"); }
-      if (ws !== me || halt) return; // 그사이 다시 연결 버튼 등으로 새 소켓이 생김
       rt = setTimeout(connect, delay); delay = Math.min(delay * 2, 10000);
     });
   };
@@ -96,7 +99,7 @@ function connect() {
     if (m.black && !black) vib([60, 60, 60]);
     black = m.black; blackTxt(); $("black").className = black ? "on" : ""; $("black").setAttribute("aria-pressed", black);
     anyNotes ||= m.notes !== undefined; notesTxt();
-    $("notes").textContent = m.notes || "";
+    if ($("notes").textContent !== (m.notes || "")) $("notes").textContent = m.notes || "";
     $("thumb").hidden = !m.thumb; if (m.thumb) $("thumb").src = m.thumb;
     $("nx").className = (pg >= tot ? "last" : "") + (m.thumb ? "" : " nt"); $("nxn").textContent = (m.nx || pg + 1) + " / " + tot; $("nxt").textContent = typeof m.title === "string" ? m.title : "";
     $("pg").hidden = false; $("pg").setAttribute("aria-valuenow", pg); $("pg").setAttribute("aria-valuemax", tot); $("pg").firstChild.style.width = pg / tot * 100 + "%";
@@ -118,7 +121,20 @@ setInterval(() => {
   if (Date.now() - last > 45000) { lost(); return connect(); }
   ws.send("ping");
 }, 20000);
-document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && !halt && ws?.readyState !== 1 && connect());
+// A socket can remain OPEN after a suspended phone changes networks.
+const resume = () => {
+  if (halt || !room || document.hidden || ws?.readyState === 0) return;
+  if (ws?.readyState !== 1) { delay = 1000; connect(); return; }
+  const active = ws, before = last;
+  active.send("ping");
+  setTimeout(() => {
+    if (!halt && !document.hidden && active === ws && active.readyState === 1 && last === before) {
+      lost(); connect();
+    }
+  }, 1400);
+};
+addEventListener("online", resume);
+document.addEventListener("visibilitychange", resume);
 /** @param {FromRemote} m */
 const sendMsg = (m) => !locked && ws?.readyState === 1 && ws.send(JSON.stringify(m));
 const press = (/** @type {HTMLElement} */ b) => { // 누르는 즉시 눌림 표시(진동 없는 폰용)
@@ -145,6 +161,10 @@ function syncSession(m) {
     if (previous && previous !== m.session) {
       setT0(0);
       warned = pg = 0;
+      anyNotes = false;
+      $("ld").close(); $("pd").close(); $("grid").replaceChildren();
+      $("pi").removeAttribute("src"); $("thumb").removeAttribute("src");
+      $("toast")?.setAttribute("hidden", "");
       tc.clear();
       treq.clear();
       for (const id of ["rem", "pace", "forecast", "gt", "tmsg"]) $(id).textContent = "";
@@ -164,6 +184,7 @@ function syncSession(m) {
   }
   const now = Date.now();
   if (m.page !== pg) {
+    if ($("pd").open) stopTouch();
     scr().scrollTop = pos = 0;
     pt = now;
     pw = 0;
@@ -246,7 +267,12 @@ $("rst").onclick = () => {
   });
 };
 let fz = +localStorage.fz || 1.25;
-const setFz = (/** @type {number} */ d) => { fz = Math.min(3, Math.max(0.875, fz + d)); localStorage.fz = fz; $("notes").style.fontSize = fz + "rem"; };
+const setFz = (/** @type {number} */ d) => {
+  const el = $("notes"), span = el.scrollHeight - el.clientHeight;
+  const progress = span > 0 ? el.scrollTop / span : 0;
+  fz = Math.min(3, Math.max(0.875, fz + d)); localStorage.fz = fz; el.style.fontSize = fz + "rem";
+  if (d && span > 0) el.scrollTop = pos = progress * (el.scrollHeight - el.clientHeight);
+};
 setFz(0); $("fm").onclick = () => setFz(-0.125); $("fp").onclick = () => setFz(0.125);
 /** @type {Record<string, number>} */ const tap = {};
 for (const k of /** @type {("prev" | "next")[]} */ (["prev", "next"])) $(k).onclick = () => {
@@ -287,14 +313,31 @@ const zoomed = matchMedia("(max-width:359px),(orientation:portrait) and (max-hei
 const scr = () => (zoomed.matches ? document.scrollingElement : $("notes"));
 $("sp").value = localStorage.sp || 30;
 $("sp").onchange = () => (localStorage.sp = $("sp").value);
-/** @type {number | undefined} */ let autoT;
+let autoT = 0, lastFrame = 0, resumeAt = 0, touching = false;
+const pauseScroll = () => { touching = false; resumeAt = performance.now() + 1100; };
+$("notes").addEventListener("pointerdown", () => { touching = true; });
+for (const event of ["pointerup", "pointercancel", "blur"]) addEventListener(event, () => { if (touching) pauseScroll(); });
+$("notes").addEventListener("wheel", pauseScroll, { passive: true });
+/** @param {number} now */
+function scrollFrame(now) {
+  const n = scr(), dt = Math.max(0, Math.min(80, now - lastFrame));
+  lastFrame = now;
+  if (Math.abs(n.scrollTop - pos) > 2) {
+    pos = n.scrollTop;
+    resumeAt = now + 1100;
+  }
+  if (!touching && now >= resumeAt && !document.hidden && !locked && !$("md").open && !$("ld").open && !$("pd").open) {
+    const max = Math.max(0, n.scrollHeight - n.clientHeight);
+    pos = Math.min(max, pos + Number($("sp").value) * dt / 1000);
+    n.scrollTop = pos;
+  }
+  autoT = requestAnimationFrame(scrollFrame);
+}
 $("as").onclick = () => {
   const on = flip($("as"));
-  $("sp").hidden = $("stp").hidden = !on; clearInterval(autoT);
-  if (on) autoT = setInterval(() => {
-    const n = scr(); if (Math.abs(n.scrollTop - pos) > 2) pos = n.scrollTop;
-    n.scrollTop = pos += $("sp").value / 20;
-  }, 50);
+  $("sp").hidden = $("stp").hidden = !on;
+  cancelAnimationFrame(autoT);
+  if (on) { pos = scr().scrollTop; lastFrame = performance.now(); autoT = requestAnimationFrame(scrollFrame); }
 };
 $("list2").onclick = () => { $("md").close(); $("list").click(); };
 $("fm2").onclick = () => $("fm").click(); $("fp2").onclick = () => $("fp").click();
@@ -344,7 +387,7 @@ $("ldx").onclick = () => $("ld").close();
 $("end2").onclick = () => { if (!locked) { $("md").close(); $("ed").showModal(); } };
 $("edn").onclick = () => $("ed").close();
 $("edy").onclick = () => { endSent = true; sendMsg({ t: "end" }); $("ed").close(); };
-// 레이저 포인터(#35): 현재 장 큰 미리보기를 짚는 동안 좌표(0~1)를 160ms 간격으로 보냄. 떼면 끄기
+// 레이저 포인터(#35): 현재 장 큰 미리보기를 짚는 동안 좌표(0~1)를 30ms 간격으로 보냄. 떼면 끄기
 const askBig = () => { $("pi").src = tc.get(pg) || ""; sendMsg({ t: "thumbs", from: pg, n: 1, big: true }); };
 $("ptrb").onclick = $("ptrq").onclick = () => { if (locked) return; $("md").close(); $("pd").showModal(); askBig(); };
 $("pdx").onclick = () => $("pd").close();
@@ -358,6 +401,7 @@ const psend = () => { ptmr = 0; plast = Date.now(); if (pnext) sendMsg(pnext); p
 const PTR_MS = 30; // 초당 약 33회로 묶어 보냄(서버 한도 초당 40). 멈춘 자리는 늦게라도 꼭 보냄
 const ptr = (/** @type {PointerEvent} */ e) => {
   const r = $("pi").getBoundingClientRect(), c = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+  if (!r.width || !r.height || !$("pi").naturalWidth) return;
   pnext = { t: "ptr", s: pfx, x: c((e.clientX - r.left) / r.width), y: c((e.clientY - r.top) / r.height) };
   const wait = PTR_MS - (Date.now() - plast);
   if (wait <= 0) psend(); else if (!ptmr) ptmr = setTimeout(psend, wait);
@@ -365,7 +409,13 @@ const ptr = (/** @type {PointerEvent} */ e) => {
 $("pw").onpointerdown = (/** @type {PointerEvent} */ e) => { e.preventDefault(); try { $("pw").setPointerCapture(e.pointerId); } catch {} $("pw").dataset.on = 1; ptr(e); };
 $("pw").onpointermove = (/** @type {PointerEvent} */ e) => $("pw").dataset.on && ptr(e);
 $("pw").oncontextmenu = (/** @type {Event} */ e) => e.preventDefault();
-for (const ev of ["pointerup", "pointercancel"]) $("pw").addEventListener(ev, () => { delete $("pw").dataset.on; clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" }); });
+function stopTouch() {
+  if (!$("pw").dataset.on) return;
+  delete $("pw").dataset.on;
+  clearTimeout(ptmr); ptmr = 0; pnext = null; plast = 0; sendMsg({ t: "ptr" });
+}
+for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) $("pw").addEventListener(ev, stopTouch);
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stopTouch(); peek(false); } });
 // 에어 포인터(#69): deviceorientation(OS가 자이로·가속도를 합친 폰 방향)으로 가리키는 방향을 구함. 회전 속도를 쌓는 방식과 달리 오차가 쌓이지 않음(좌우는 나침반 없이 조금 흐를 수 있음). 센서·HTTPS 없으면 버튼 숨김
 // 첫 누름 때 가리키는 방향을 화면 가운데로 잡음. 레이저 창이 열려 있는 동안은 뗐다 다시 눌러도 가리키는 곳에 점이 뜸.
 // 창을 닫았다 열거나 "다시 맞추기"를 누르면 가운데를 다시 잡음

@@ -34,6 +34,12 @@ try {
   await pc.setViewportSize({ width: 1280, height: 800 });
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "ko-KR" });
   phone.on("pageerror", e => errors.push(e.message));
+  await phone.addInitScript(() => {
+    const Socket = window.WebSocket;
+    window.WebSocket = class extends Socket {
+      constructor(...args) { super(...args); window.activeSocket = this; }
+    };
+  });
   await phone.goto(await pc.locator("#copy").getAttribute("data-url"));
   await phone.locator("#startClock").waitFor();
   await pc.waitForTimeout(1100);
@@ -57,6 +63,34 @@ try {
   assert.equal(await phone.locator("#el").innerText(), "00:00");
   await pc.evaluate(() => document.querySelector("#sd").close());
   console.log("Timer sync, restart, rehearsal OK");
+  await phone.evaluate(() => {
+    window.activeSocket.close();
+  });
+  await phone.locator("#bandw").waitFor();
+  await pc.keyboard.press("ArrowRight");
+  await phone.evaluate(() => dispatchEvent(new Event("online")));
+  await phone.waitForFunction(() => document.querySelector("#st").textContent.startsWith("2 /") && document.querySelector("#conn").className === "on", null, { timeout: 3000 });
+  await phone.waitForFunction(() => document.querySelector("#notes").textContent.includes("Note B1"));
+  await phone.evaluate(() => {
+    const n = document.querySelector("#notes");
+    n.textContent = "long text\n".repeat(180);
+    n.scrollTop = (n.scrollHeight - n.clientHeight) / 2;
+    document.querySelector("#fp").click();
+  });
+  const fraction = await phone.locator("#notes").evaluate(n => n.scrollTop / (n.scrollHeight - n.clientHeight));
+  assert.ok(Math.abs(fraction - .5) < .01);
+  await phone.evaluate(() => {
+    document.querySelector("#as").click();
+    document.querySelector("#notes").dispatchEvent(new PointerEvent("pointerdown"));
+  });
+  const top = () => phone.locator("#notes").evaluate(n => n.scrollTop);
+  const before = await top();
+  await phone.waitForTimeout(300);
+  assert.equal(await top(), before);
+  await phone.evaluate(() => dispatchEvent(new PointerEvent("pointerup")));
+  await phone.waitForFunction(y => document.querySelector("#notes").scrollTop > y + 5, before);
+  await phone.evaluate(() => document.querySelector("#as").click());
+  console.log("Reconnect, note resize and manual scroll OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

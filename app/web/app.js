@@ -130,18 +130,22 @@ const thumbC = async (/** @type {number} */ n, w = 320) => {
   if (d === doc.pdf) { tcache.set(k, img); if (tcache.size > 400) tcache.delete(/** @type {string} */ (tcache.keys().next().value)); } // 그리는 사이 다른 파일을 열었으면 캐시에 넣지 않음
   return img;
 };
-const sendThumbs = (/** @type {{ from: number, n: number, big?: true }} */ m) => (tq = tq.then(async () => {
+const sendThumbs = (/** @type {{ from: number, n: number, big?: true }} */ m) => {
+  const session = doc.session;
+  return (tq = tq.then(async () => {
   while (doc.rendering) await new Promise((r) => setTimeout(r, 50));
-  if (!doc.pdf || net.ws?.readyState !== 1) return;
+  if (session !== doc.session || !doc.pdf || net.ws?.readyState !== 1) return;
   const w = m.big ? 320 : 160, list = []; let len = 0;
   for (let n = m.from; n < m.from + m.n && n <= doc.pdf.numPages; n++) {
     const img = await thumbC(n, w).catch(() => undefined); // 한 장 실패(시간 초과 등)로 묶음 전체를 버리지 않음. 폰이 3초 뒤 다시 요청
+    if (session !== doc.session) return;
     if (!img) continue;
     if (len + img.length > 65000) break;
     len += img.length; list.push({ page: n, img });
   }
   if (list.length) send({ t: "thumbs", list });
 }).catch(() => {}));
+};
 // 폰 레이저 포인터(#35, 효과 #68): 좌표는 canvas 기준 0~1. s = dot(점)·spot(스포트라이트)·trail(잔상). 2초 동안 소식이 없으면(끄기를 잃어도) 숨김
 /** @type {ReturnType<typeof setTimeout> | undefined} */ let ptrT;
 let lift = true, raf = 0;
@@ -176,7 +180,7 @@ function onPtr(/** @type {Parameters<typeof hooks.onPtr>[0]} */ m) {
   }
   ptrT = setTimeout(() => { d.style.display = sp.style.display = "none"; lift = true; }, 2000);
 }
-const setBlack = (/** @type {boolean} */ on) => { doc.black = on; $("black").style.display = on ? "block" : "none"; sendState(); };
+const setBlack = (/** @type {boolean} */ on) => { doc.black = on; if (on) onPtr({ t: "ptr" }); $("black").style.display = on ? "block" : "none"; sendState(); };
 Object.assign(hooks, { show, setBlack, sendThumbs, onPtr, armRec, clock, timer, finish, aiReq, matchAsk });
 
 $("npm").onchange = () => { doc.notePdf = $("npm").checked; doc.grp = null; show(doc.target); calcGroups(); };
