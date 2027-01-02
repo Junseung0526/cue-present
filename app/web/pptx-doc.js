@@ -27,6 +27,8 @@ function textItems(s, h) {
 export async function openPptx(buf) {
   const files = await parseZip(buf, RECOMMENDED_ZIP_LIMITS);
   const pres = buildPresentation(files), W = pres.width, H = pres.height;
+  if (!pres.slides.length || !Number.isFinite(W * H) || W <= 0 || H <= 0) throw new Error("Invalid slide dimensions");
+  const lossyPages = pres.slides.flatMap((slide, i) => LOSSY.test(files.slides.get(slide.slidePath) || "") ? [i + 1] : []);
   const slides = pres.slides.map((s) => xml(files.slides.get(s.slidePath) ?? "<x/>"));
   const fp = [...new Uint8Array(await crypto.subtle.digest("SHA-1", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const viewport = (scale) => ({ width: W * scale, height: H * scale, scale });
@@ -42,20 +44,25 @@ export async function openPptx(buf) {
         const stage = document.createElement("div"), charts = new Set();
         stage.style.cssText = "position:fixed;left:-100000px;top:0;pointer-events:none"; // 화면 밖에서 배치만
         document.body.append(stage);
-        const h = renderSlide(pres, slide, { chartInstances: charts, externalMedia: "block" });
+        let h;
         try {
+          h = renderSlide(pres, slide, { chartInstances: charts, externalMedia: "block" });
           stage.append(h.element); await h.ready;
+          // Resolve font metrics before taking the snapshot, including late Korean fallback fonts.
+          h.element.getBoundingClientRect();
+          await document.fonts.ready;
+          await Promise.all([...h.element.querySelectorAll("img")].filter(img => img.src.startsWith("data:")).map(img => img.decode().catch(() => {})));
           // 차트는 그려지는 애니메이션이 끝나야 막대가 보임
           await Promise.all([...charts].map((c) => new Promise((r) => { c.on("finished", r); setTimeout(r, 1500); })));
           const c = await domToCanvas(h.element, { scale: vp.width / W, width: W, height: H });
           ctx.drawImage(c, 0, 0, vp.width, vp.height);
-        } finally { h.dispose(); stage.remove(); }
+        } finally { stage.remove(); h?.dispose(); }
       })() }),
     };
   };
   return {
     numPages: pres.slides.length, fingerprints: [fp], getPage,
     getOutline: async () => null, getDestination: async () => null, getPageIndex: async () => 0,
-    lossy: [...files.slides.values()].some((x) => LOSSY.test(x)), // 열 때 한 번 안내용
+    lossy: lossyPages.length > 0, lossyPages, noNote: true, // 열 때 한 번 안내용
   };
 }

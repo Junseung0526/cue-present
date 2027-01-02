@@ -102,7 +102,8 @@ export async function render(pdf, n, note, w, ms = 0) {
   const go = (async () => {
     const p = await pdf.getPage(n);
     const base = p.getViewport({ scale: 1 });
-    const vp = p.getViewport({ scale: w / base.width });
+    // Cap very tall previews without distorting the page or creating a huge canvas.
+    const vp = p.getViewport({ scale: Math.min(w / base.width, 4096 / base.height) });
     const c = document.createElement("canvas");
     c.width = vp.width; c.height = note ? vp.height / 2 : vp.height;
     // intent print: pdf.js는 화면용(display)이면 requestAnimationFrame마다 조금씩 그려, PC 탭이 뒤에 있으면(초당 1번) 썸네일 1장에 1초씩 걸림
@@ -113,7 +114,7 @@ export async function render(pdf, n, note, w, ms = 0) {
   if (!ms) return go;
   go.catch(() => {}); // 시간 초과 뒤 늦게 실패해도 처리 안 된 거부로 남지 않게
   /** @type {ReturnType<typeof setTimeout> | undefined} */ let t;
-  const late = new Promise((_, no) => (t = setTimeout(() => { task?.cancel(); no(new Error("render timeout")); }, ms)));
+  const late = new Promise((_, no) => (t = setTimeout(() => { task?.cancel?.(); no(new Error("render timeout")); }, ms)));
   try { return await Promise.race([go, late]); } finally { clearTimeout(t); }
 }
 
@@ -126,13 +127,15 @@ export const ocrClean = (t) => t.split("\n").map((l) => l.split(/\s+/).filter(oc
 // 단계 묶음(#37): 이웃한 장이 같은 크기이고 뒤 장 글자가 앞 장 글자로 시작하면 한 묶음. 묶음 시작 장 번호 배열
 // shortcut: 글자 접두 비교라 그림만 바뀌는 단계는 못 묶음, 오탐 신고가 오면 제목 줄 비교로 바꿈
 export async function groups(pdf, note) {
-  const txt = [], size = [];
-  for (let n = 1; n <= pdf.numPages; n++) {
-    const p = await pdf.getPage(n), [x0, y0, x1, y1] = p.view, mid = note ? (y0 + y1) / 2 : -Infinity; // 노트 PDF는 위쪽 절반만
-    txt.push((await p.getTextContent()).items.filter((i) => i.transform[5] >= mid).map((i) => i.str).join("").replace(/\s+/g, ""));
-    size.push(`${x1 - x0}x${y1 - y0}`);
-  }
   const starts = [1];
-  for (let i = 1; i < txt.length; i++) if (!(size[i] === size[i - 1] && txt[i - 1] && txt[i].startsWith(txt[i - 1]))) starts.push(i + 1);
+  let previous = "", size = "";
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const p = await pdf.getPage(n), [x0, y0, x1, y1] = p.view, mid = note ? (y0 + y1) / 2 : -Infinity;
+    const text = (await p.getTextContent()).items.filter(i => i.transform && i.transform[5] >= mid).map(i => i.str).join("").replace(/\s+/g, "");
+    const current = (x1 - x0) + "x" + (y1 - y0);
+    if (n > 1 && !(size === current && previous && text.startsWith(previous))) starts.push(n);
+    previous = text; size = current;
+    if (n % 12 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+  }
   return starts;
 }

@@ -27,6 +27,9 @@ async function open(src, notes) {
   deck = null;
   document.body.classList.remove("web");
   doc.pdf = pdf;
+  doc.cur = {}; doc.curNt = undefined; doc.page = doc.target = 1;
+  $("links").replaceChildren();
+  trail.length = 0; onPtr({ t: "ptr" });
   doc.session = newSession();
   doc.minutes = m?.minutes;
   if (old !== pdf) old?.destroy?.().catch(() => {}); // 이전 pdf.js 문서의 워커·메모리를 놓음. PPTX·이미지 어댑터는 destroy가 없어 건너뜀
@@ -100,51 +103,86 @@ async function show(n, move) {
   const d = doc.pdf;
   try {
     do {
-      const pdf = /** @type {import("./state.js").Doc} */ (doc.pdf), page = doc.page = doc.target, notePdf = doc.notePdf;
-      turn(page);
+      const pdf = d, page = doc.target, notePdf = doc.notePdf;
       const p = await pdf.getPage(page);
       const base = p.getViewport({ scale: 1 });
       const scale = Math.min(innerWidth / base.width, innerHeight / (notePdf ? base.height / 2 : base.height)) * devicePixelRatio;
       const vp = p.getViewport({ scale });
       const h = notePdf ? vp.height / 2 : vp.height; // 노트 페이지는 위쪽 절반만 표시
-      const c = $("c"); c.width = vp.width; c.height = h;
+      // Keep the last complete frame visible until the requested page is ready.
+      const frame = document.createElement("canvas");
+      frame.width = Math.max(1, Math.floor(vp.width)); frame.height = Math.max(1, Math.floor(h));
+      const [annotations, nt] = await Promise.all([
+        p.getAnnotations({ intent: "display" }).catch(() => []),
+        doc.pptx ? doc.pptx[page - 1] || "" : notePdf ? pdfNotes(p).catch(() => undefined) : undefined,
+        p.render({ canvasContext: frame.getContext("2d"), viewport: vp }).promise,
+      ]);
+      if (d !== doc.pdf) break;
+      if (page !== doc.target || notePdf !== doc.notePdf) continue;
+      const c = $("c");
+      c.width = frame.width; c.height = frame.height;
       c.style.width = vp.width / devicePixelRatio + "px"; c.style.height = h / devicePixelRatio + "px";
-      await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-      try { showLinks(await p.getAnnotations({ intent: "display" }), vp, vp.width, h); } catch { $("links").replaceChildren(); }
+      c.getContext("2d").drawImage(frame, 0, 0);
+      frame.width = frame.height = 0;
+      if (page !== doc.page) { trail.length = 0; onPtr({ t: "ptr" }); }
+      doc.page = page; turn(page);
+      try { showLinks(annotations, vp, vp.width, h); } catch { $("links").replaceChildren(); }
       $("info").textContent = `${page} / ${pdf.numPages}`;
-      const nt = doc.pptx ? doc.pptx[page - 1] || "" : notePdf ? await pdfNotes(p) : undefined;
-      doc.curNt = nt; doc.cur = { notes: mix(nt, page - 1), thumb: await thumbC(nextStart(page)).catch(() => undefined), title: await chTitle(nextStart(page)) };
-    } while (doc.page !== doc.target);
-  } catch (e) { if (d === doc.pdf) err(e); } finally { doc.rendering = false; }
-  if (d !== doc.pdf) return show(doc.target); // 그리는 사이 다른 문서를 열었으면(옛 문서는 닫혀 실패할 수 있음) 새 문서로 다시
+      const next = nextStart(page);
+      doc.curNt = nt;
+      doc.cur = { notes: mix(nt, page - 1) };
+      // Give notes and page number priority over a slow thumbnail.
+      const preview = Promise.all([thumbC(next).catch(() => undefined), chTitle(next)]);
+      const current = doc.cur;
+      /** @type {number | undefined} */ let timeout;
+      const result = await Promise.race([preview, new Promise(resolve => { timeout = setTimeout(() => resolve(null), 100); })]);
+      clearTimeout(timeout);
+      if (d !== doc.pdf) break;
+      if (result) {
+        const [thumb, title] = await preview;
+        Object.assign(current, { thumb, title });
+      } else {
+        void preview.then(([thumb, title]) => {
+          if (doc.cur !== current || d !== doc.pdf || page !== doc.target || next !== nextStart(page)) return;
+          Object.assign(current, { thumb, title }); sendState();
+        });
+      }
+      if (page === doc.target && notePdf === doc.notePdf) break;
+    } while (d === doc.pdf);
+  } catch (e) { if (d === doc.pdf) { doc.target = doc.page; err(e); } }
+  doc.rendering = false;
+  if (d !== doc.pdf) return show(doc.target);
   sendState();
   if (nextStart(doc.page) < (doc.pdf?.numPages ?? 0)) thumbC(nextStart(nextStart(doc.page))).catch(() => {}); // 다음 넘김에 쓸 미리보기를 미리 만들어 둠(#102)
 }
 // 폰이 요청한 장들의 썸네일(#33): 메인 렌더가 끝난 뒤 차례로 만들어 보냄. 합계 65,000자에서 자르고 빠진 장은 폰이 다시 요청
-/** @type {Map<string, string | undefined>} */ const tcache = new Map(); let tq = Promise.resolve();
+/** @type {Map<string, Promise<string | undefined>>} */ const tcache = new Map(); let tq = Promise.resolve();
 // 썸네일은 문서·노트 모드·폭별로 한 번만 그림(#102). 오래된 것부터 버려 메모리 상한
 const thumbC = async (/** @type {number} */ n, w = 320) => {
   const k = `${+doc.notePdf}:${w}:${n}`;
   if (tcache.has(k)) return tcache.get(k);
-  const d = doc.pdf, img = /** @type {string | undefined} */ (await thumb(d, n, doc.notePdf, w));
-  if (d === doc.pdf) { tcache.set(k, img); if (tcache.size > 400) tcache.delete(/** @type {string} */ (tcache.keys().next().value)); } // 그리는 사이 다른 파일을 열었으면 캐시에 넣지 않음
+  const d = doc.pdf;
+  const img = /** @type {Promise<string | undefined>} */ (thumb(d, n, doc.notePdf, w));
+  tcache.set(k, img);
+  img.catch(() => { if (tcache.get(k) === img) tcache.delete(k); });
+  if (tcache.size > 400) tcache.delete(/** @type {string} */ (tcache.keys().next().value));
   return img;
 };
 const sendThumbs = (/** @type {{ from: number, n: number, big?: true }} */ m) => {
   const session = doc.session;
   return (tq = tq.then(async () => {
-  while (doc.rendering) await new Promise((r) => setTimeout(r, 50));
-  if (session !== doc.session || !doc.pdf || net.ws?.readyState !== 1) return;
-  const w = m.big ? 320 : 160, list = []; let len = 0;
-  for (let n = m.from; n < m.from + m.n && n <= doc.pdf.numPages; n++) {
-    const img = await thumbC(n, w).catch(() => undefined); // 한 장 실패(시간 초과 등)로 묶음 전체를 버리지 않음. 폰이 3초 뒤 다시 요청
-    if (session !== doc.session) return;
-    if (!img) continue;
-    if (len + img.length > 65000) break;
-    len += img.length; list.push({ page: n, img });
-  }
-  if (list.length) send({ t: "thumbs", list });
-}).catch(() => {}));
+    while (doc.rendering) await new Promise((r) => setTimeout(r, 50));
+    if (session !== doc.session || !doc.pdf || net.ws?.readyState !== 1) return;
+    const w = m.big ? 320 : 160, list = []; let len = 0;
+    for (let n = m.from; n < m.from + m.n && n <= doc.pdf.numPages; n++) {
+      const img = await thumbC(n, w).catch(() => undefined); // 한 장 실패(시간 초과 등)로 묶음 전체를 버리지 않음. 폰이 3초 뒤 다시 요청
+      if (session !== doc.session) return;
+      if (!img) continue;
+      if (len + img.length > 65000) break;
+      len += img.length; list.push({ page: n, img });
+    }
+    if (list.length) send({ t: "thumbs", list });
+  }).catch(() => {}));
 };
 // 폰 레이저 포인터(#35, 효과 #68): 좌표는 canvas 기준 0~1. s = dot(점)·spot(스포트라이트)·trail(잔상). 2초 동안 소식이 없으면(끄기를 잃어도) 숨김
 /** @type {ReturnType<typeof setTimeout> | undefined} */ let ptrT;
