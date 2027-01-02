@@ -1,6 +1,6 @@
 // @ts-check
 // 장별 시간 기록·리허설·발표 끝내기 요약(#105에서 app.js에서 나눔). 기록은 PC 메모리와 이 브라우저 localStorage에만
-import { $, doc, download, hooks } from "./state.js";
+import { $, doc, download, hooks, toast } from "./state.js";
 import { typicalTimes } from "./pace.js";
 import { endRoom, sendState } from "./room.js";
 
@@ -58,13 +58,15 @@ function refreshTiming() {
 
 /** @param {Store} [history] */
 export function loadHistory(history) {
-  imported = history;
+  imported = history ?? (doc.fp ? undefined : {});
   refreshTiming();
 }
 
 const save = (/** @type {Store} */ o) => {
   if (imported) { imported = o; return; }
-  try { localStorage["cue-rh-" + doc.fp] = JSON.stringify(o); } catch {} };
+  try { localStorage["cue-rh-" + doc.fp] = JSON.stringify(o); }
+  catch { imported = o; toast(tr("storageFull")); }
+};
 $("rb").onclick = () => {
   const g = store().goals || [], f = document.createDocumentFragment();
   for (let i = 1; i <= (doc.pdf?.numPages ?? 0); i++) {

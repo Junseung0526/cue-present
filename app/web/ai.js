@@ -1,7 +1,7 @@
 // @ts-check
 // AI 발표 대본·브라우저 안 OCR·노트 확인(편집) 창(#105에서 app.js에서 나눔)
 /** @import { AiStatus } from "../types/msg.js" */
-import { $, doc, download, hooks } from "./state.js";
+import { $, doc, download, hooks, toast } from "./state.js";
 import { net, send, sendState } from "./room.js";
 import { joinParas, ocrClean, pdfNotes, render, scriptParas } from "./notes.js";
 
@@ -20,6 +20,7 @@ $("nc").onclick = async () => {
   $("aire").hidden = !doc.aiMiss.length || aiRunning || $("ai").hidden; $("aire").textContent = tr("aiRe", { b: doc.aiMiss.length });
   /** @type {string[] | null} */ let notes = pptx || (notePdf ? [] : null);
   if (notePdf && !pptx && notes) for (let i = 1; i <= n; i++) notes.push(await pdfNotes(await pdf.getPage(i)));
+  if (doc.pdf !== pdf || !$("nd").open) return;
   ndOrig = notes; aiNotes = doc.aiNotes;
   if (pptx && pptx.length !== n) { w.textContent = tr("mismatchLong", { a: pptx.length, b: n }); w.hidden = false; }
   // 대본 파일(#110): 문단·장 경계를 한 번 셈. 장 수가 안 맞으면 경고 자리에서 AI 매칭을 제안, 맞으면 장마다 경계 옮기기 버튼
@@ -38,7 +39,7 @@ $("nc").onclick = async () => {
       const lb = document.createElement("label"), ta = document.createElement("textarea");
       li.className = "ail"; ta.id = "ain" + (i + 1); lb.htmlFor = ta.id; lb.textContent = tr("aiLine", { n: i + 1 });
       ta.value = aiNotes[i] || ""; ta.rows = 3; ta.maxLength = 3000; ta.placeholder = tr("aiEmpty");
-      ta.oninput = () => { if (!doc.aiNotes) return; doc.aiNotes[i] = ta.value; aiSave(); clearTimeout(aiT); aiT = setTimeout(aiRefresh, 300); };
+      ta.oninput = () => { if (doc.pdf !== pdf || !doc.aiNotes) return; doc.aiNotes[i] = ta.value; aiSave(); clearTimeout(aiT); aiT = setTimeout(aiRefresh, 300); };
       li.append(lb);
       if (!$("ai").hidden) {
         const b = document.createElement("button");
@@ -80,10 +81,12 @@ async function runMatch() {
   if (paras.length > 400 || paras.some((x) => x.length > 2000) || paras.join("").length > 20000) return "long";
   const per = Math.min(200, Math.floor(10000 / n)), slides = [];
   for (let i = 1; i <= n; i++) slides.push((await pageText(await d.getPage(i))).slice(0, per));
-  const r = await fetch("/script", { method: "POST", body: JSON.stringify({ mode: "match", room: net.room, exp: net.exp, token: net.screen, lang: lang(), paras, slides }) });
+  if (d !== doc.pdf || pp !== doc.pptx) return "fail";
+  const r = await fetch("/script", { method: "POST", signal: AbortSignal.timeout(90000), body: JSON.stringify({ mode: "match", room: net.room, exp: net.exp, token: net.screen, lang: lang(), paras, slides }) });
   if (d !== doc.pdf || pp !== doc.pptx) return "fail"; // 그새 다른 문서를 열었으면 버림
   if (!r.ok) return r.status === 429 ? "busy" : r.status === 409 ? "nophone" : "fail";
   const { starts, fallback } = await r.json();
+  if (d !== doc.pdf || pp !== doc.pptx) return "fail";
   // 서버가 검증하지만 옛 서버·깨진 답에 대비해 한 번 더: 길이=장 수, 1부터, 줄지 않음, 범위 안
   if (!Array.isArray(starts) || starts.length !== n || starts[0] !== 1 || !starts.every((x, i) => Number.isInteger(x) && x <= paras.length && (!i || x >= starts[i - 1]))) return "fail";
   setStarts(starts);
@@ -138,8 +141,9 @@ async function ocrPages(/** @type {number[]} */ ns, /** @type {(a: number, b: nu
     ocrW = import("./vendor/tesseract/tesseract.esm.min.js").then(({ default: T }) => T.createWorker(["kor", "eng"], 1, { workerPath: OCR + "worker.min.js", corePath: OCR + "tesseract-core-simd-lstm.js", langPath: OCR, workerBlobURL: false }));
     ocrW.catch(() => { ocrW = null; }); // 받기 실패면 다음에 다시
   }
-  const w = await ocrW, d = doc.pdf;
+  const d = doc.pdf, w = await ocrW;
   for (let k = 0; k < ns.length; k++) {
+    if (d !== doc.pdf) return;
     step(k + 1, ns.length);
     const { data } = await w.recognize(await render(doc.pdf, ns[k], doc.notePdf, OCR_W));
     if (d !== doc.pdf) return;
@@ -150,9 +154,9 @@ const allPages = () => Array.from({ length: doc.pdf?.numPages ?? 0 }, (_, i) => 
 // AI 대본 저장(#82): 이 브라우저 localStorage에만. 같은 PDF(fp)를 다시 열면 복원
 const aiKey = () => "cue-ai-" + doc.fp;
 const aiLoad = () => { try { const a = JSON.parse(localStorage[aiKey()]); return doc.fp && Array.isArray(a) && a.length === doc.pdf?.numPages && a.every((x) => typeof x === "string") ? /** @type {string[]} */ (a) : null; } catch { return null; } };
-const aiSave = () => { if (!doc.fp) return; try { if (doc.aiNotes) localStorage[aiKey()] = JSON.stringify(doc.aiNotes); else localStorage.removeItem(aiKey()); } catch {} };
+const aiSave = () => { if (!doc.fp) return; try { if (doc.aiNotes) localStorage[aiKey()] = JSON.stringify(doc.aiNotes); else localStorage.removeItem(aiKey()); } catch { toast(tr("storageFull")); } };
 // 새 문서: 저장해 둔 대본을 불러오고 OCR 결과는 비움
-export const aiReset = () => { ocrTxt.clear(); doc.aiNotes = aiLoad(); doc.aiMiss = []; };
+export const aiReset = () => { clearTimeout(aiT); ndOrig = null; ocrTxt.clear(); doc.aiNotes = aiLoad(); doc.aiMiss = []; };
 /** @type {ReturnType<typeof setTimeout> | undefined} */ let aiT;
 /** list 장들을 /script로 보내 AI 대본을 채움. 60장씩, 덱 전체 장 수(total)와 흐름 참고 장(ctx)을 함께(#82)
  * @param {number[]} list 장 번호(오름차순) @returns {Promise<[AiStatus["s"], number?, number[]?, number?]>} [상태, 노트 없는 장 중 채운 수, 못 만든 장, 글자가 부족해 비운 장 수] */
@@ -163,6 +167,7 @@ async function runAi(list) {
   if (!net.room) return ["fail"];
   /** @type {AiStatus["s"] | undefined} */ let bad;
   const a = doc.aiNotes || Array(n).fill(""), noted = new Set(), got = new Set(), blank = new Set();
+  const before = a.slice();
   if (!pptx?.slides) { // PDF·이미지만 있을 때(대본 파일 노트는 글자가 아니라 OCR 대상): 글자가 부족한 장(흐름 참고 앞 장 포함)은 먼저 브라우저 안에서 그림 속 글자를 읽음(#95)
     try {
       const weak = [];
@@ -187,11 +192,18 @@ async function runAi(list) {
       // 흐름 참고(대본은 안 씀): 장 하나면 앞뒤 2장씩, 묶음이면 바로 앞 장 하나
       const near = part.length === 1 ? [part[0] - 1, part[0] + 1, part[0] - 2, part[0] + 2] : [part[0] - 1], ctx = [];
       for (const c of near) if (c >= 1 && c <= n && !part.includes(c)) ctx.push({ n: c, text: (await pageText(await d.getPage(c))).slice(0, 300) });
-      const r = await fetch("/script", { method: "POST", body: JSON.stringify({ room: net.room, exp: net.exp, token: net.screen, lang: lang(), total: n, ctx, slides }) });
+      if (d !== doc.pdf) return ["fail"];
+      const r = await fetch("/script", { method: "POST", signal: AbortSignal.timeout(90000), body: JSON.stringify({ room: net.room, exp: net.exp, token: net.screen, lang: lang(), total: n, ctx, slides }) });
       if (d !== doc.pdf) return ["fail"]; // 그새 다른 PDF를 열었으면 버림
       if (!r.ok) { bad ??= r.status === 429 ? "busy" : r.status === 422 ? "notext" : r.status === 409 ? "nophone" : "fail"; continue; }
       const { scripts } = await r.json();
-      for (const x of scripts) if (part.includes(x.n) && typeof x.script === "string" && x.script.trim()) { a[x.n - 1] = x.script; got.add(x.n); }
+      if (d !== doc.pdf || (doc.aiNotes && doc.aiNotes !== a)) return ["fail"];
+      // 응답을 기다리는 동안 직접 편집한 문장은 그대로 둔다.
+      for (const x of scripts) {
+        if (!part.includes(x?.n) || got.has(x.n) || typeof x.script !== "string" || !x.script.trim()) continue;
+        if (a[x.n - 1] === before[x.n - 1]) a[x.n - 1] = x.script.trim().slice(0, 3000);
+        got.add(x.n);
+      }
       doc.aiNotes = a; aiSave(); hooks.show(doc.target); // 묶음마다 바로 반영
     } catch { if (d !== doc.pdf) return ["fail"]; bad ??= "fail"; }
   }
@@ -203,6 +215,8 @@ const MIN_MEAT = 10, meat = (/** @type {string} */ s) => (s.match(/[\p{L}\p{N}]/
 const AI_MSG = { done: "aiDone", fail: "aiFail", busy: "aiBusy", many: "aiMany", off: "aiOff", notext: "aiNoText", nophone: "aiNoPhone", run: "aiWait" };
 async function aiGo(/** @type {number[]} */ list) {
   if (aiRunning) return aiTell("run"); // 이미 도는 중: 두 번째 요청은 무시
+  const source = doc.pdf;
+  $("aiclr").disabled = true;
   aiRunning = true; aiTell("run");
   const btn = $("ai"), st = $("ais"), t0 = Date.now();
   for (const b of $("nd").querySelectorAll("#ndl button, #aire")) b.disabled = true;
@@ -210,9 +224,11 @@ async function aiGo(/** @type {number[]} */ list) {
   const tick = () => (st.textContent = (aiPhase || tr("aiWait")) + " " + tr("aiSec", { s: Math.round((Date.now() - t0) / 1000) }));
   tick(); const iv = setInterval(tick, 1000); // 기다리는 동안 몇 초째인지 보여 멈춘 게 아님을 알림
   const [s, a, miss = [], blank = 0] = await runAi(list);
-  if (s === "done") doc.aiMiss = [...doc.aiMiss.filter((i) => !list.includes(i)), ...miss].sort((x, y) => x - y);
-  aiPri(false); clearInterval(iv); aiRunning = false; aiTell(s, a);
+  $("aiclr").disabled = false;
+  if (source === doc.pdf && s === "done") doc.aiMiss = [...doc.aiMiss.filter((i) => !list.includes(i)), ...miss].sort((x, y) => x - y);
+  aiPri(false); clearInterval(iv); aiRunning = false; if (source === doc.pdf) aiTell(s, a);
   btn.disabled = false; btn.classList.remove("busy"); btn.removeAttribute("aria-busy"); $("aire").disabled = false;
+  if (source !== doc.pdf) { st.textContent = ""; btn.textContent = tr("aiBtn"); return; }
   if ($("nd").open) { const f = document.activeElement?.id; await $("nc").onclick(); if (f) $(f)?.focus(); } // 목록 새로 고침(발표 중 폰에서 부른 거면 창을 띄우지 않음)
   btn.textContent = tr(btn.dataset.i18n || "aiGo");
   if ($("nd").open) $("aiw").hidden = false;

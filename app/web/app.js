@@ -202,7 +202,7 @@ $("file").onchange = async () => {
   const selected = Array.from(/** @type {FileList} */ ($("file").files));
   $("file").value = "";
   if (!selected.length || opening) return;
-  opening = true;
+  opening = true; $("file").setAttribute("aria-busy", "true");
   $("msg").className = "load"; $("msg").textContent = tr("opening"); $("msg").style.display = "block";
   const cue = selected.find(f => /\.cue$/i.test(f.name));
   let failure;
@@ -244,7 +244,7 @@ $("file").onchange = async () => {
     if (doc.pdf) toast(message);
     else err(e, message);
   } finally {
-    opening = false;
+    opening = false; $("file").removeAttribute("aria-busy");
   }
 };
 // 발표 중 바는 마우스를 움직일 때만 보이고 3초 뒤 숨김

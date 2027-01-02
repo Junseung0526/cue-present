@@ -1,4 +1,5 @@
 // Use the local test worker. No live presentation files or accounts required.
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { chromePath } from "./chrome.mjs";
@@ -34,6 +35,7 @@ try {
   await pc.setViewportSize({ width: 1280, height: 800 });
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "ko-KR" });
   phone.on("pageerror", e => errors.push(e.message));
+  phone.setDefaultTimeout(8000);
   await phone.addInitScript(() => {
     const Socket = window.WebSocket;
     window.WebSocket = class extends Socket {
@@ -64,7 +66,8 @@ try {
   await pc.evaluate(() => document.querySelector("#sd").close());
   console.log("Timer sync, restart, rehearsal OK");
   await phone.evaluate(() => {
-    window.activeSocket.close();
+    // Simulate the browser signalling a dropped link without waiting for a clean close handshake.
+    window.activeSocket.dispatchEvent(new CloseEvent("close", { code: 1006 }));
   });
   await phone.locator("#bandw").waitFor();
   await pc.keyboard.press("ArrowRight");
@@ -91,6 +94,68 @@ try {
   await phone.waitForFunction(y => document.querySelector("#notes").scrollTop > y + 5, before);
   await phone.evaluate(() => document.querySelector("#as").click());
   console.log("Reconnect, note resize and manual scroll OK");
+  // Saving an edited presentation twice must not drop notes or the rehearsal history.
+  await pc.evaluate(() => {
+    const field = document.querySelector("#minutes");
+    field.value = "7";
+    field.dispatchEvent(new Event("change"));
+  });
+  const save = async () => {
+    await pc.evaluate(() => document.querySelector("#projectBtn").click());
+    const download = pc.waitForEvent("download");
+    await pc.locator("#saveCue").click();
+    const file = await download;
+    await pc.evaluate(() => document.querySelector("#project").close());
+    return { name: file.suggestedFilename(), mimeType: "application/zip", buffer: await readFile(await file.path()) };
+  };
+  for (let i = 0; i < 2; i++) {
+    await pc.waitForFunction(() => !document.querySelector("#file").hasAttribute("aria-busy"));
+    const project = await save();
+    const old = await pc.evaluate(async () => (await import("/state.js")).doc.session);
+    await pc.locator("#file").setInputFiles(project);
+    await pc.waitForFunction(async id => {
+      const { doc } = await import("/state.js");
+      return !document.querySelector("#file").hasAttribute("aria-busy") && doc.session !== id && !doc.rendering && doc.cur.notes?.includes("Note A1");
+    }, old);
+    assert.deepEqual(await pc.evaluate(async () => {
+      const { doc } = await import("/state.js");
+      return [doc.minutes, (await import("/rehearsal.js")).historyForProject().runs.length];
+    }), [7, 1]);
+  }
+  console.log("Project round trips OK");
+  await pc.waitForFunction(() => !document.querySelector("#file").hasAttribute("aria-busy"));
+  await pc.locator("#file").setInputFiles(fixture("ai3.pdf"));
+  await pc.waitForFunction(() => document.querySelector("#info").textContent.trim() === "1 / 3");
+  await pc.evaluate(async () => {
+    const { doc } = await import("/state.js");
+    doc.aiNotes = ["original", "", ""];
+    document.querySelector("#ai").hidden = false;
+    document.querySelector("#nc").click();
+  });
+  await pc.route("**/script", async route => {
+    await new Promise(resolve => setTimeout(resolve, 450));
+    await route.fulfill({ json: { scripts: [{ n: 1, script: "late answer" }] } });
+  });
+  const request = pc.waitForRequest(r => r.url().endsWith("/script"));
+  await pc.locator("#aio1").click();
+  await request;
+  await pc.locator("#ain1").fill("직접 고친 문장");
+  await pc.waitForFunction(() => !document.querySelector("#ai").disabled);
+  assert.equal(await pc.locator("#ain1").inputValue(), "직접 고친 문장");
+  await pc.evaluate(() => document.querySelector("#nd").close());
+  const archive = await save();
+  await pc.locator("#file").setInputFiles(archive);
+  await pc.waitForFunction(async () => {
+    const { doc } = await import("/state.js");
+    return !doc.fp && !doc.rendering && doc.aiNotes?.[0] === "직접 고친 문장";
+  }).catch(async error => {
+    console.error(errors, await pc.evaluate(async () => {
+      const { doc } = await import("/state.js");
+      return [doc.fp, doc.rendering, doc.aiNotes, document.querySelector("#toast").textContent];
+    }));
+    throw error;
+  });
+  console.log("Concurrent edits and saved notes OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
