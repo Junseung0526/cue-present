@@ -1,6 +1,7 @@
 // 크롬 헤드리스(CDP)로 노트 추출(PDF·PPTX)·썸네일 확인: node test/e2e.mjs
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { chromePath } from "./chrome.mjs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join, extname } from "node:path";
@@ -11,9 +12,10 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 const srv = createServer(async (q, r) => {
   try { const b = await readFile(join(root, q.url.split("?")[0])); r.writeHead(200, { "content-type": types[extname(q.url)] || "application/octet-stream" }); r.end(b); }
   catch { r.writeHead(404); r.end(); }
-}).listen(0);
+});
+await new Promise(resolve => srv.listen(0, "127.0.0.1", resolve));
 const port = srv.address().port;
-const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+const chrome = spawn(chromePath,
   ["--headless=new", "--remote-debugging-port=9333", "--user-data-dir=" + join(root, "test/.chrome-profile"), `http://127.0.0.1:${port}/test/e2e.html`], { stdio: "ignore" });
 const done = (code) => { chrome.kill(); srv.close(); process.exit(code); };
 try {
